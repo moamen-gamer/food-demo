@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة تحكم Alex Food</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
-<link rel="stylesheet" href="../styles.css?v=14">
-<link rel="stylesheet" href="admin.css?v=14">
+<link rel="stylesheet" href="../styles.css?v=18">
+<link rel="stylesheet" href="admin.css?v=18">
 </head>
 <body class="admin-body">
 
@@ -198,6 +198,17 @@
             </select>
           </div>
         </div>
+        <div class="field" id="rAreasField">
+          <label>مناطق التوصيل</label>
+          <div class="area-tools">
+            <input id="areaSearch" type="search" placeholder="دوّر على منطقة...">
+            <button type="button" class="chip-btn" id="areaAll">تحديد الكل</button>
+            <button type="button" class="chip-btn" id="areaNone">مسح</button>
+          </div>
+          <p class="hint" id="areaCount">مفيش مناطق محددة — المطعم بيوصّل لكل المناطق.</p>
+          <div class="area-list" id="areaList"></div>
+        </div>
+
         <div class="field" id="rOwnerWrap" hidden>
           <label for="rOwner">حساب المطعم (user id من Supabase)</label>
           <input id="rOwner" type="text" dir="ltr" placeholder="00000000-0000-0000-0000-000000000000">
@@ -290,9 +301,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="../restaurants.js?v=14"></script>
-<script src="admin-config.js?v=14"></script>
-<script src="data-provider.js?v=14"></script>
-<script src="admin.js?v=14"></script>
+<script src="../restaurants.js?v=18"></script>
+<script src="../areas.js?v=18"></script>
+<script src="admin-config.js?v=18"></script>
+<script src="data-provider.js?v=18"></script>
+<script src="admin.js?v=18"></script>
 </body>
 </html>

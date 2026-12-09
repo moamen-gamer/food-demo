@@ -1238,3 +1238,48 @@ body {
   .rail-card { flex-basis: 152px; }
   .cat-ico { width: 40px; height: 40px; }
 }
+
+
+/* ===== منطقة التوصيل ===== */
+.area-row { margin: 10px 0 0; }
+.area-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  color: var(--brand-deep);
+  box-shadow: var(--shadow);
+}
+.area-pick-label { font-size: 11.5px; font-weight: 800; color: var(--muted); flex: none; }
+.area-pick select {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--ink);
+  text-align: start;
+  padding: 2px 0;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.area-miss {
+  margin: 8px 0 0;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: #fff4e5;
+  color: #7a4a00;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.resto-card.no-area { opacity: 0.92; }
+.resto-card.no-area .resto-cover img { filter: grayscale(0.55); }
+.rail-card.no-area { opacity: 0.9; }
+.rail-badge.off { background: #fff4e5; color: #7a4a00; }

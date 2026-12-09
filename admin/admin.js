@@ -162,6 +162,51 @@
     };
   }
 
+  /* ---------------- مناطق التوصيل ---------------- */
+  function renderAreaPicker(picked, fees) {
+    var box = $("#areaList");
+    if (!box) return;
+    picked = picked || [];
+    fees = fees || {};
+    var html = "";
+    (window.ALEX_AREAS || []).forEach(function (g) {
+      html += '<p class="area-group-title">' + g.name + "</p>";
+      g.areas.forEach(function (a) {
+        var on = picked.indexOf(a.id) !== -1;
+        var fee = fees[a.id] != null ? fees[a.id] : "";
+        html += '<label class="area-item' + (on ? " on" : "") + '" data-name="' + a.name + '">' +
+          '<input type="checkbox" value="' + a.id + '"' + (on ? " checked" : "") + ">" +
+          "<span>" + a.name + "</span>" +
+          '<input class="area-fee" type="number" min="0" step="1" data-fee="' + a.id + '" placeholder="رسوم" value="' + fee + '">' +
+          "</label>";
+      });
+    });
+    box.innerHTML = html;
+    updateAreaCount();
+  }
+
+  function pickedAreaIds() {
+    return $$("#areaList input[type=checkbox]:checked").map(function (i) { return i.value; });
+  }
+
+  function pickedAreaFees() {
+    var out = {};
+    $$("#areaList .area-item").forEach(function (row) {
+      var cb = row.querySelector("input[type=checkbox]");
+      var fee = row.querySelector(".area-fee");
+      if (cb && cb.checked && fee && fee.value !== "") out[cb.value] = Number(fee.value);
+    });
+    return out;
+  }
+
+  function updateAreaCount() {
+    var n = pickedAreaIds().length;
+    var el = $("#areaCount");
+    if (el) el.textContent = n
+      ? "محدد " + n + " منطقة. سيب الرسوم فاضية لو نفس رسوم المطعم."
+      : "مفيش مناطق محددة — المطعم بيوصّل لكل المناطق.";
+  }
+
   function openRestoForm(resto) {
     var r = resto || blankResto();
     $("#restoFormTitle").textContent = resto ? "تعديل: " + r.name : "مطعم جديد";
@@ -182,6 +227,8 @@
     $("#rSort").value = r.sortOrder || 0;
     $("#rOpen").value = r.isOpen === false ? "closed" : "open";
     $("#rOwner").value = r.ownerId || "";
+    renderAreaPicker(r.areas || [], r.areaFees || {});
+    if ($("#areaSearch")) $("#areaSearch").value = "";
     $("#rCoverState").textContent = "";
     showError($("#restoErr"), "");
     $$("#restoForm .field").forEach(function (f) { f.classList.remove("invalid"); });
@@ -207,7 +254,9 @@
       tag: $("#rTag").value.trim(),
       isOpen: $("#rOpen").value === "open",
       sortOrder: Number($("#rSort").value || 0),
-      ownerId: ($("#rOwner").value || "").trim()
+      ownerId: ($("#rOwner").value || "").trim(),
+      areas: pickedAreaIds(),
+      areaFees: pickedAreaFees()
     };
   }
 
@@ -475,6 +524,34 @@
 
     $("#newRestoBtn").addEventListener("click", function () { openRestoForm(null); });
     $("#restoFormBack").addEventListener("click", function () { showSection("restos"); });
+    $("#areaList").addEventListener("change", function (e) {
+      var row = e.target.closest(".area-item");
+      if (row && e.target.type === "checkbox") row.classList.toggle("on", e.target.checked);
+      updateAreaCount();
+    });
+    $("#areaSearch").addEventListener("input", function () {
+      var q = this.value.trim();
+      $$("#areaList .area-item").forEach(function (row) {
+        row.classList.toggle("hide", q ? row.getAttribute("data-name").indexOf(q) === -1 : false);
+      });
+      $$("#areaList .area-group-title").forEach(function (t) { t.classList.remove("hide"); });
+    });
+    $("#areaAll").addEventListener("click", function () {
+      $$("#areaList .area-item").forEach(function (row) {
+        if (row.classList.contains("hide")) return;
+        var cb = row.querySelector("input[type=checkbox]");
+        cb.checked = true;
+        row.classList.add("on");
+      });
+      updateAreaCount();
+    });
+    $("#areaNone").addEventListener("click", function () {
+      $$("#areaList .area-item").forEach(function (row) {
+        row.querySelector("input[type=checkbox]").checked = false;
+        row.classList.remove("on");
+      });
+      updateAreaCount();
+    });
     $("#restoCancelBtn").addEventListener("click", function () { showSection("restos"); });
     $("#dishesBack").addEventListener("click", function () { showSection("restos"); });
 

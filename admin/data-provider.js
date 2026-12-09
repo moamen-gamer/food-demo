@@ -41,7 +41,9 @@
       tag: r.tag || "",
       is_open: r.isOpen !== false,
       sort_order: Number(r.sortOrder || 0),
-      owner_id: r.ownerId || null
+      owner_id: r.ownerId || null,
+      delivery_areas: Array.isArray(r.areas) ? r.areas : [],
+      area_fees: (r.areaFees && typeof r.areaFees === "object") ? r.areaFees : {}
     };
   }
   function restoFromRow(w) {
@@ -62,7 +64,9 @@
       tag: w.tag || "",
       isOpen: w.is_open !== false,
       sortOrder: w.sort_order || 0,
-      ownerId: w.owner_id || ""
+      ownerId: w.owner_id || "",
+      areas: Array.isArray(w.delivery_areas) ? w.delivery_areas : [],
+      areaFees: (w.area_fees && typeof w.area_fees === "object") ? w.area_fees : {}
     };
   }
   function dishToRow(d) {

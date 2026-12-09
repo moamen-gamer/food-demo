@@ -11,13 +11,50 @@
   var CUISINES = window.CUISINES || [{ id: "all", name: "الكل" }];
 
   var VIEWS = ["home", "restaurant", "cart", "checkout", "orders", "support", "account"];
-  var STORE = { cart: "af_cart_v2", customer: "af_customer_v1", orders: "af_orders_v2" };
+  var STORE = { cart: "af_cart_v2", customer: "af_customer_v1", orders: "af_orders_v2", area: "af_area_v1" };
 
   /* ---------------- أدوات مساعدة ---------------- */
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
   function money(n) { return Number(n).toLocaleString("en-US") + " ج.م"; }
+
+  /* ---------------- منطقة التوصيل ---------------- */
+  function areaFeeFor(r) {
+    var a = state.area;
+    if (!r || !a) return Number(r && r.deliveryFee || 0);
+    var fees = r.areaFees || {};
+    if (fees[a.id] != null && fees[a.id] !== "") return Number(fees[a.id]);
+    return Number(r.deliveryFee || 0);
+  }
+
+  // null = المطعم مش محدد مناطق (يعني بيوصّل لكل حتة)
+  function deliversTo(r) {
+    if (!r) return true;
+    var list = r.areas || [];
+    if (!list.length) return true;
+    if (!state.area) return true;
+    return list.indexOf(state.area.id) !== -1;
+  }
+
+  function areaLabel() {
+    return state.area ? state.area.name : "";
+  }
+
+  function renderAreaSelect() {
+    var sel = $("#areaSelect");
+    if (!sel || !window.ALEX_AREAS) return;
+    var cur = state.area ? state.area.id : "";
+    var html = '<option value="">كل المناطق</option>';
+    window.ALEX_AREAS.forEach(function (g) {
+      html += '<optgroup label="' + g.name + '">';
+      g.areas.forEach(function (a) {
+        html += '<option value="' + a.id + '"' + (a.id === cur ? " selected" : "") + '>' + a.name + "</option>";
+      });
+      html += "</optgroup>";
+    });
+    sel.innerHTML = html;
+  }
 
   function read(key, fallback) {
     try {
@@ -68,6 +105,7 @@
   var state = {
     cart: (savedCart && savedCart.items) ? savedCart : { restaurantId: null, items: {} },
     customer: read(STORE.customer, {}),
+    area: read(STORE.area, null),          // { id, name } المنطقة اللي بيوصّل لها
     orders: read(STORE.orders, []),
     cuisine: "all",
     query: "",
@@ -105,10 +143,11 @@
     var subtotal = cartLines().reduce(function (s, l) { return s + l.line; }, 0);
     if (!r || subtotal === 0) return { subtotal: 0, delivery: 0, total: 0, fee: 0, freeOver: 0, minOrder: 0 };
     var freeOver = Number(r.freeDeliveryOver || 0);
-    var delivery = (freeOver && subtotal >= freeOver) ? 0 : Number(r.deliveryFee || 0);
+    var baseFee = areaFeeFor(r);
+    var delivery = (freeOver && subtotal >= freeOver) ? 0 : baseFee;
     return {
       subtotal: subtotal, delivery: delivery, total: subtotal + delivery,
-      fee: Number(r.deliveryFee || 0), freeOver: freeOver, minOrder: Number(r.minOrder || 0)
+      fee: baseFee, freeOver: freeOver, minOrder: Number(r.minOrder || 0)
     };
   }
 
@@ -200,11 +239,13 @@
 
   function restoCard(entry) {
     var r = entry.resto;
+    var ok = deliversTo(r);
+    var fee = areaFeeFor(r);
     var chips = entry.dishes.map(function (d) {
       return '<button class="dish-hit" data-open-dish="' + d.id + '">' + d.name + " · " + money(d.price) + "</button>";
     }).join("");
     return '' +
-      '<article class="resto-card" data-resto="' + r.id + '">' +
+      '<article class="resto-card' + (ok ? "" : " no-area") + '" data-resto="' + r.id + '">' +
         '<div class="resto-cover">' +
           '<img src="' + r.cover + '" alt="' + r.name + '" loading="lazy" width="800" height="420">' +
           '<span class="resto-rating">' + Number(r.rating).toFixed(1) + " ★</span>" +
@@ -215,9 +256,10 @@
           '<p class="resto-cuisine">' + r.cuisineLabel + " · " + r.area + "</p>" +
           '<div class="resto-meta">' +
             "<span>" + r.deliveryTime + "</span>" +
-            "<span>توصيل " + money(r.deliveryFee) + "</span>" +
+            "<span>توصيل " + money(fee) + "</span>" +
             "<span>أقل طلب " + money(r.minOrder) + "</span>" +
           "</div>" +
+          (ok ? "" : '<p class="area-miss">مش بيوصّل لمنطقة ' + areaLabel() + "</p>") +
           (chips ? '<div class="dish-hits">' + chips + "</div>" : "") +
         "</div>" +
       "</article>";
@@ -333,8 +375,11 @@
   }
 
   function railCard(r) {
+    var railFee = areaFeeFor(r);
+    var railOk = deliversTo(r);
     var badge = "";
-    if (r.tag) badge = '<span class="rail-badge">' + r.tag + "</span>";
+    if (!railOk) badge = '<span class="rail-badge off">مش بيوصّل</span>';
+    else if (r.tag) badge = '<span class="rail-badge">' + r.tag + "</span>";
     else if (r.freeDeliveryOver) badge = '<span class="rail-badge soft">توصيل مجاني فوق ' + money(r.freeDeliveryOver) + "</span>";
     return '<button class="rail-card" type="button" data-resto="' + r.id + '">' +
       '<span class="rail-cover">' +
@@ -343,7 +388,7 @@
       "</span>" +
       '<span class="rail-body">' +
         '<span class="rail-name">' + r.name + "</span>" +
-        '<span class="rail-meta">' + r.deliveryTime + " · " + money(r.deliveryFee) + "</span>" +
+        '<span class="rail-meta">' + r.deliveryTime + " · " + money(railFee) + "</span>" +
         '<span class="rail-min">أقل طلب ' + money(r.minOrder) + "</span>" +
       "</span></button>";
   }
@@ -582,6 +627,12 @@
     $("#coSubtotal").textContent = money(t.subtotal);
     $("#coDelivery").innerHTML = t.delivery === 0 ? '<span class="free">مجاني</span>' : money(t.delivery);
     $("#coTotal").textContent = money(t.total);
+    var areaNote = $("#areaNote");
+    if (areaNote) {
+      var miss = r && !deliversTo(r);
+      areaNote.hidden = !miss;
+      if (miss) areaNote.textContent = r.name + " مش بيوصّل لمنطقة " + areaLabel() + " دلوقتي. غيّر منطقتك من فوق أو اختار مطعم تاني — الطلب هيتسجل زي ما هو.";
+    }
     $("#waNote").hidden = !(r && isPlaceholderNumber(r.whatsappNumber));
 
     var cust = state.customer || {};
@@ -868,6 +919,7 @@
     $("#areasList").innerHTML = C.deliveryAreas.map(function (a) { return "<li>" + a + "</li>"; }).join("");
 
     renderChips();
+    renderAreaSelect();
     renderGreeting();
     updateBadges();
     render();
@@ -875,6 +927,17 @@
     renderCheckout();
     renderOrders();
     renderAccount();
+
+    // منطقة التوصيل
+    var areaSel = $("#areaSelect");
+    if (areaSel) areaSel.addEventListener("change", function () {
+      var id = areaSel.value;
+      state.area = id ? { id: id, name: window.areaName(id) } : null;
+      if (state.area) write(STORE.area, state.area); else localStorage.removeItem(STORE.area);
+      renderHome();
+      renderCheckout();
+      if (state.openResto) renderRestaurant(state.openResto);
+    });
 
     // البحث
     var search = $("#searchInput");

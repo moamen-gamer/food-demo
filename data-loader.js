@@ -40,6 +40,8 @@
             whatsappNumber: w.whatsapp_number,
             phoneNumber: w.phone_number,
             tag: w.tag || "",
+            areas: Array.isArray(w.delivery_areas) ? w.delivery_areas : [],
+            areaFees: (w.area_fees && typeof w.area_fees === "object") ? w.area_fees : {},
             createdAt: w.created_at || "",
             sortOrder: w.sort_order || 0,
             dishes: (w.dishes || [])
