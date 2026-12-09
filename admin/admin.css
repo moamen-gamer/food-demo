@@ -334,50 +334,81 @@
 
 
 /* ===== مناطق التوصيل ===== */
-.area-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+/* مثبّتة على #areaList عشان قواعد .field label في styles.css ما تبوّظش الصفوف */
+.area-tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .area-tools input {
-  flex: 1 1 140px;
+  flex: 1 1 130px;
   min-width: 0;
-  height: 38px;
+  height: 40px;
   padding: 0 10px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
   font-size: 14px;
 }
-.area-tools .chip-btn { height: 38px; }
-.area-list {
-  max-height: 300px;
+.area-tools .chip-btn { height: 40px; }
+#areaList {
+  display: block;
+  max-height: 320px;
   overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #fbfdff;
-  padding: 6px;
+  padding: 8px;
 }
-.area-group-title {
+#areaList .area-group-title {
+  display: block;
   font-size: 11.5px;
   font-weight: 900;
   color: var(--brand-deep);
-  margin: 8px 4px 4px;
+  margin: 10px 4px 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--line);
 }
-.area-item {
+#areaList .area-group-title:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+#areaList .area-item {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
-  padding: 7px 8px;
-  border-radius: 9px;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 10px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: #f6fbff;
   font-size: 13.5px;
+  font-weight: 700;
+  color: #17394d;
+  cursor: pointer;
+  user-select: none;
 }
-.area-item:nth-child(odd) { background: #f4fafe; }
-.area-item input[type="checkbox"] { width: 18px; height: 18px; flex: none; accent-color: var(--brand-deep); }
-.area-item span { flex: 1 1 auto; }
-.area-item .area-fee {
-  width: 68px;
-  height: 32px;
+#areaList .area-item.on { background: #e6f6fe; border-color: #bae6fd; }
+#areaList .area-item input[type="checkbox"] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--brand-deep);
+}
+#areaList .area-item > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#areaList .area-item .area-fee {
+  flex: none;
+  width: 66px;
+  height: 34px;
+  margin: 0;
   padding: 0 6px;
   border: 1.5px solid var(--line);
   border-radius: 8px;
   font-size: 13px;
   text-align: center;
+  background: #fff;
 }
-.area-item:not(.on) .area-fee { display: none; }
-.area-item.hide { display: none; }
+#areaList .area-item:not(.on) .area-fee { display: none; }
+#areaList .area-item.hide { display: none; }
