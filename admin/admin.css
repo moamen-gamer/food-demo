@@ -304,8 +304,8 @@
   .row2, .row3 { grid-template-columns: 1fr; }
   .admin-head h2 { font-size: 17px; }
   .admin-head .btn, .admin-head .link-btn { margin-inline-start: 0; }
-  .head-actions { width: 100%; margin-inline-start: 0; }
-  .head-actions .btn { flex: 1; }
+  .head-actions { width: auto; margin-inline-start: auto; }
+  .head-actions .btn { flex: 0 0 auto; }
   .btn { min-height: 46px; }
   .link-btn { min-height: 40px; padding: 0 6px; }
   .tab-btn { min-height: 46px; padding: 12px 10px; }
