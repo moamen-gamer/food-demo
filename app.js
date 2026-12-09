@@ -868,6 +868,7 @@
     $("#areasList").innerHTML = C.deliveryAreas.map(function (a) { return "<li>" + a + "</li>"; }).join("");
 
     renderChips();
+    renderGreeting();
     updateBadges();
     render();
     renderCart();
