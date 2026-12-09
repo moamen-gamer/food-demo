@@ -85,7 +85,8 @@ body {
   gap: 12px;
   padding: 14px 16px 16px;
   color: var(--ink);
-  background: linear-gradient(135deg, #dff3fe 0%, #f2fafe 100%);
+  /* التدرّج ينتهي بلون خلفية اللوجو (#F7FAFD) عند جهة اللوجو عشان مايبانش مستطيل */
+  background: linear-gradient(90deg, #dff3fe 0%, #f7fafd 55%, #f7fafd 100%);
   border-bottom: 1px solid #d3e9f5;
   box-shadow: 0 6px 18px rgba(15, 42, 61, 0.07);
 }
