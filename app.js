@@ -174,10 +174,7 @@
 
   /* ---------------- الرئيسية: المطاعم ---------------- */
   function renderChips() {
-    $("#chips").innerHTML = CUISINES.map(function (c) {
-      var on = c.id === state.cuisine;
-      return '<button class="chip" role="tab" data-cuisine="' + c.id + '" aria-selected="' + on + '">' + c.name + "</button>";
-    }).join("");
+    renderCatGrid();
   }
 
   function dishMatches(resto, q) {
@@ -226,14 +223,171 @@
       "</article>";
   }
 
+  /* ---------------- الرئيسية الجديدة: تحية + بانرات + أقسام + شرائط ---------------- */
+  var CAT_ICONS = {
+    all: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3"/><path d="M8 12v9"/><path d="M17 3c-1.6 1-2.4 2.6-2.4 4.4 0 1.6.8 2.6 2.4 3.1V21"/></svg>',
+    egyptian: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-8 8 8 8 0 0 1-8-8Z"/><path d="M9 7c0-1.2 1-1.6 1-2.8M13 7c0-1.2 1-1.6 1-2.8"/></svg>',
+    sandwich: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12 12 4l9 8"/><path d="M5 12v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/><path d="M8 15h8"/></svg>',
+    grill: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.4 2.4 4 4.6 4 7a4 4 0 0 1-8 0c0-1 .3-1.9.9-2.8"/><path d="M5 21c1.8-2.6 4-3.9 7-3.9s5.2 1.3 7 3.9"/></svg>',
+    pizza: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c4 0 7.2 2.4 8 4L12 20 4 8c.8-1.6 4-4 8-4Z"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="12" r="1"/></svg>',
+    burger: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 16 0Z"/><path d="M4 13h16M4 17h16"/><path d="M5 20h14"/></svg>',
+    breakfast: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>',
+    offers: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5 12.5 20 4 11.5V4h7.5L20 12.5Z"/><circle cx="8.5" cy="8.5" r="1.3"/></svg>'
+  };
+
+  // بيحوّل "٢٥–٣٥ دقيقة" لرقم دقايق نقدر نرتّب بيه
+  function deliveryMinutes(r) {
+    var t = String(r.deliveryTime || "").replace(/[\u0660-\u0669]/g, function (d) {
+      return String("٠١٢٣٤٥٦٧٨٩".indexOf(d));
+    });
+    var m = t.match(/\d+/);
+    return m ? parseInt(m[0], 10) : 999;
+  }
+
+  function renderGreeting() {
+    var c = state.customer || {};
+    var full = String(c.name || "").trim();
+    var first = full ? full.split(/\s+/)[0] : "";
+    var nameEl = $("#greetName"), phoneEl = $("#greetPhone");
+    if (nameEl) nameEl.textContent = first || "بيك";
+    if (phoneEl) phoneEl.textContent = c.phone ? c.phone : "سجّل رقمك وعنوانك";
+  }
+
+  function renderCatGrid() {
+    var grid = $("#catGrid");
+    if (!grid) return;
+    var html = CUISINES.map(function (c) {
+      var on = c.id === state.cuisine;
+      return '<button class="cat-tile' + (on ? " on" : "") + '" role="tab" aria-selected="' + on + '" data-cuisine="' + c.id + '">' +
+        '<span class="cat-ico">' + (CAT_ICONS[c.id] || CAT_ICONS.all) + "</span>" +
+        '<span class="cat-label">' + (c.id === "all" ? "مطاعم" : c.name) + "</span></button>";
+    });
+    html.push('<button class="cat-tile" role="tab" aria-selected="false" data-offers="1">' +
+      '<span class="cat-ico">' + CAT_ICONS.offers + '</span><span class="cat-label">عروض</span></button>');
+    grid.innerHTML = html.join("");
+  }
+
+  var bannerTimer = null;
+  var bannerIdx = 0;
+
+  function bannerSlides() {
+    var list = RESTO.slice();
+    if (!list.length) return [];
+    var top = list.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); })[0];
+    var fast = list.slice().sort(function (a, b) { return deliveryMinutes(a) - deliveryMinutes(b); })[0];
+    var free = list.filter(function (r) { return r.freeDeliveryOver; })
+      .sort(function (a, b) { return (a.freeDeliveryOver || 0) - (b.freeDeliveryOver || 0); })[0];
+    return [
+      { cls: "b1", kicker: "توصيل مجاني", title: free ? free.name : "مطاعم إسكندرية", sub: free ? "توصيل مجاني فوق " + money(free.freeDeliveryOver) : "اطلب ووصلك للبيت", resto: free ? free.id : "" },
+      { cls: "b2", kicker: "الأعلى تقييمًا", title: top.name, sub: Number(top.rating).toFixed(1) + " ★ · " + top.area, resto: top.id },
+      { cls: "b3", kicker: "أسرع توصيل", title: fast.name, sub: fast.deliveryTime + " · توصيل " + money(fast.deliveryFee), resto: fast.id },
+      { cls: "b4", kicker: "عروض النهارده", title: "شوف كل المطاعم", sub: list.length + " مطعم في إسكندرية", resto: "" }
+    ];
+  }
+
+  function renderBanners() {
+    var track = $("#bannerTrack"), dots = $("#bannerDots"), box = $("#banners");
+    if (!track || !box) return;
+    var slides = bannerSlides();
+    if (!slides.length) { box.hidden = true; return; }
+    box.hidden = false;
+    track.innerHTML = slides.map(function (b, i) {
+      return '<button class="banner ' + b.cls + '" data-banner="' + i + '"' + (b.resto ? ' data-resto="' + b.resto + '"' : "") + ">" +
+        '<span class="banner-kicker">' + b.kicker + "</span>" +
+        '<span class="banner-title">' + b.title + "</span>" +
+        '<span class="banner-sub">' + b.sub + "</span>" +
+        '<span class="banner-go" aria-hidden="true">›</span></button>';
+    }).join("");
+    if (dots) {
+      dots.innerHTML = slides.map(function (b, i) {
+        return '<button class="banner-dot' + (i === 0 ? " on" : "") + '" data-dot="' + i + '" aria-label="بانر ' + (i + 1) + '"></button>';
+      }).join("");
+    }
+    bannerIdx = 0;
+    startBannerAuto();
+  }
+
+  function scrollBanner(i) {
+    var track = $("#bannerTrack");
+    if (!track) return;
+    var slide = track.children[i];
+    if (!slide) return;
+    bannerIdx = i;
+    if (slide.scrollIntoView) slide.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    $$("#bannerDots .banner-dot").forEach(function (d, k) { d.classList.toggle("on", k === i); });
+  }
+
+  function startBannerAuto() {
+    stopBannerAuto();
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var track = $("#bannerTrack");
+    if (!track || track.children.length < 2) return;
+    bannerTimer = setInterval(function () {
+      if (document.hidden) return;
+      scrollBanner((bannerIdx + 1) % track.children.length);
+    }, 5200);
+  }
+
+  function stopBannerAuto() {
+    if (bannerTimer) { clearInterval(bannerTimer); bannerTimer = null; }
+  }
+
+  function railCard(r) {
+    var badge = "";
+    if (r.tag) badge = '<span class="rail-badge">' + r.tag + "</span>";
+    else if (r.freeDeliveryOver) badge = '<span class="rail-badge soft">توصيل مجاني فوق ' + money(r.freeDeliveryOver) + "</span>";
+    return '<button class="rail-card" type="button" data-resto="' + r.id + '">' +
+      '<span class="rail-cover">' +
+        '<img src="' + r.cover + '" alt="' + r.name + '" loading="lazy" decoding="async" width="480" height="300">' +
+        '<span class="rail-rating">' + Number(r.rating).toFixed(1) + " ★</span>" + badge +
+      "</span>" +
+      '<span class="rail-body">' +
+        '<span class="rail-name">' + r.name + "</span>" +
+        '<span class="rail-meta">' + r.deliveryTime + " · " + money(r.deliveryFee) + "</span>" +
+        '<span class="rail-min">أقل طلب ' + money(r.minOrder) + "</span>" +
+      "</span></button>";
+  }
+
+  function renderRails() {
+    var wrap = $("#rails");
+    if (!wrap) return;
+    var list = RESTO.slice();
+    var sections = [
+      { id: "popular", title: "الأكثر طلباً", items: list.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }) },
+      { id: "fast", title: "توصيل سريع", items: list.slice().sort(function (a, b) { return deliveryMinutes(a) - deliveryMinutes(b); }) },
+      { id: "new", title: "جديد", items: list.slice().sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")) || (b.sortOrder || 0) - (a.sortOrder || 0); }) },
+      { id: "offers", title: "عروض وتوصيل مجاني", items: list.filter(function (r) { return r.freeDeliveryOver; }).sort(function (a, b) { return (a.freeDeliveryOver || 0) - (b.freeDeliveryOver || 0); }) }
+    ];
+    wrap.innerHTML = sections.filter(function (sec) { return sec.items.length; }).map(function (sec) {
+      return '<section class="rail" id="rail-' + sec.id + '">' +
+        '<div class="rail-head"><h2>' + sec.title + '</h2><span class="rail-count">' + sec.items.length + " مطعم</span></div>" +
+        '<div class="rail-track">' + sec.items.slice(0, 8).map(railCard).join("") + "</div></section>";
+    }).join("");
+  }
+
   function renderHome() {
     var list = filteredRestaurants();
+    var searching = !!state.query;
+
+    // وقت البحث بنعرض النتايج بس، ومن غير بحث بنعرض البانرات والأقسام والشرائط
+    var banners = $("#banners"), catCard = $("#catCard"), rails = $("#rails");
+    if (banners) banners.hidden = searching;
+    if (catCard) catCard.hidden = searching;
+    if (rails) rails.hidden = searching;
+    if (!searching) {
+      renderBanners();
+      renderRails();
+      renderCatGrid();
+    }
+    if (searching) stopBannerAuto();
+
     $("#restoList").innerHTML = list.map(restoCard).join("");
     $("#restoEmpty").hidden = list.length > 0;
     $("#restoCount").textContent = list.length ? list.length + " مطعم" : "";
     $("#restoTitle").textContent = state.query
       ? "نتايج البحث"
-      : (state.cuisine === "all" ? "المطاعم" : ((CUISINES.filter(function (c) { return c.id === state.cuisine; })[0] || {}).name || "المطاعم"));
+      : (state.cuisine === "all" ? "كل المطاعم" : ((CUISINES.filter(function (c) { return c.id === state.cuisine; })[0] || {}).name || "كل المطاعم"));
+    renderGreeting();
   }
 
   /* ---------------- صفحة المطعم ---------------- */
@@ -385,6 +539,8 @@
   }
 
   function updateBadges() {
+    var dot = $("#bellDot");
+    if (dot) dot.hidden = !(state.orders && state.orders.length);
     var n = cartCount();
     ["#cartBadge", "#tabCartBadge"].forEach(function (sel) {
       var el = $(sel);
@@ -698,8 +854,10 @@
     $$("[data-tagline]").forEach(function (el) { el.textContent = C.brandTagline; });
     document.title = C.brandName + " — اطلب من مطاعم إسكندرية";
 
-    $("#promoStripText").textContent = RESTO.length + " مطاعم في إسكندرية — توصيل للبيت";
-    $("#addressValue").textContent = "البيت · " + C.address;
+    var promoEl = $("#promoStripText");
+    if (promoEl) promoEl.textContent = RESTO.length + " مطاعم في إسكندرية — توصيل للبيت";
+    var addrEl = $("#addressValue");
+    if (addrEl) addrEl.textContent = "البيت · " + C.address;
     $("#supportPhoneNum").textContent = C.phoneNumber;
     $("#supportPhone").href = "tel:" + String(C.phoneNumber).replace(/[^\d+]/g, "");
     $("#supportHours").textContent = C.workingHours;
@@ -729,15 +887,29 @@
       search.value = ""; state.query = ""; $("#searchClear").hidden = true; renderHome(); search.focus();
     });
 
-    // شرائح الأقسام
-    $("#chips").addEventListener("click", function (e) {
+    // شبكة الأقسام
+    var catGrid = $("#catGrid");
+    if (catGrid) catGrid.addEventListener("click", function (e) {
+      var offers = e.target.closest("[data-offers]");
+      if (offers) {
+        state.cuisine = "all";
+        renderCatGrid();
+        var rail = document.getElementById("rail-offers");
+        if (rail && rail.scrollIntoView) rail.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
       var btn = e.target.closest("[data-cuisine]");
       if (!btn) return;
       state.cuisine = btn.dataset.cuisine;
-      renderChips();
       renderHome();
-      var active = $('[data-cuisine="' + state.cuisine + '"]', $("#chips"));
-      if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      var list = document.getElementById("restoTitle");
+      if (list && list.scrollIntoView) list.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    var catAll = $("#catAll");
+    if (catAll) catAll.addEventListener("click", function () {
+      state.cuisine = "all"; state.query = "";
+      $("#searchInput").value = ""; $("#searchClear").hidden = true;
+      renderHome();
     });
 
     $("#resetFilters").addEventListener("click", function () {
@@ -800,10 +972,54 @@
       t.addEventListener("click", function () { go(t.dataset.tab); });
     });
     $("#headerCartBtn").addEventListener("click", function () { go("cart"); });
-    $("#heroCta").addEventListener("click", function () {
-      $("#restoTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+    var greetBtn = $("#greetBtn");
+    if (greetBtn) greetBtn.addEventListener("click", function () { go("account"); });
+    var bell = $("#homeBell");
+    if (bell) bell.addEventListener("click", function () { go("orders"); });
+    var searchBtn = $("#homeSearchBtn");
+    if (searchBtn) searchBtn.addEventListener("click", function () {
+      if (parseHash().view !== "home") go("home");
+      var inp = $("#searchInput");
+      if (inp) { inp.focus(); if (inp.scrollIntoView) inp.scrollIntoView({ behavior: "smooth", block: "center" }); }
     });
-    $("#addressRow").addEventListener("click", function () { $("#areasBackdrop").hidden = false; });
+
+    // البانرات والشرائط: أي كارت بيفتح المطعم الصح
+    var bannerTrack = $("#bannerTrack");
+    if (bannerTrack) {
+      bannerTrack.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-banner]");
+        if (!b) return;
+        if (b.dataset.resto) { go("restaurant", b.dataset.resto); return; }
+        var rails = $("#rails");
+        if (rails && rails.scrollIntoView) rails.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      bannerTrack.addEventListener("pointerdown", stopBannerAuto, { passive: true });
+      bannerTrack.addEventListener("scroll", function () {
+        var track = $("#bannerTrack");
+        if (!track) return;
+        var mid = track.scrollLeft + track.clientWidth / 2;
+        var best = 0, bestD = Infinity;
+        Array.prototype.forEach.call(track.children, function (el, i) {
+          var c = el.offsetLeft + el.offsetWidth / 2;
+          var d = Math.abs(c - mid);
+          if (d < bestD) { bestD = d; best = i; }
+        });
+        bannerIdx = best;
+        $$("#bannerDots .banner-dot").forEach(function (d, k) { d.classList.toggle("on", k === best); });
+      }, { passive: true });
+    }
+    var bannerDots = $("#bannerDots");
+    if (bannerDots) bannerDots.addEventListener("click", function (e) {
+      var d = e.target.closest("[data-dot]");
+      if (!d) return;
+      stopBannerAuto();
+      scrollBanner(parseInt(d.dataset.dot, 10));
+    });
+    var railsEl = $("#rails");
+    if (railsEl) railsEl.addEventListener("click", function (e) {
+      var card = e.target.closest("[data-resto]");
+      if (card) go("restaurant", card.dataset.resto);
+    });
     $("#areasClose").addEventListener("click", function () { $("#areasBackdrop").hidden = true; });
     $("#areasBackdrop").addEventListener("click", function (e) {
       if (e.target === $("#areasBackdrop")) $("#areasBackdrop").hidden = true;

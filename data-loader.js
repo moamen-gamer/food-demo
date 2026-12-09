@@ -40,6 +40,8 @@
             whatsappNumber: w.whatsapp_number,
             phoneNumber: w.phone_number,
             tag: w.tag || "",
+            createdAt: w.created_at || "",
+            sortOrder: w.sort_order || 0,
             dishes: (w.dishes || [])
               .filter(function (d) { return d.is_available !== false; })
               .sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); })
