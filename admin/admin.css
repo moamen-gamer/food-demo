@@ -525,3 +525,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* كارت العملاء الجدد التالت بيملا الصف */
+#customersView .stat-card:nth-child(3) { grid-column: 1 / -1; }
