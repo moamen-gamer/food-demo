@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" width="300" height="220" role="img" aria-label="بيتزا مارجريتا">
+<rect width="300" height="220" fill="#FFF2E6"/><circle cx="150" cy="112" r="86" fill="#FFE2C8"/><circle cx="248" cy="34" r="26" fill="#FFFFFF" opacity="0.45"/><circle cx="40" cy="186" r="34" fill="#FFFFFF" opacity="0.35"/>
+<ellipse cx="150" cy="184" rx="88" ry="14" fill="#D9B79A" opacity="0.3"/>
+<circle cx="150" cy="112" r="82" fill="#E8A951"/>
+<circle cx="150" cy="112" r="74" fill="#F2C063"/>
+<circle cx="150" cy="112" r="62" fill="#D8442A"/>
+<circle cx="150" cy="112" r="60" fill="#E4552F"/>
+<g fill="#F7D98A">
+  <circle cx="150" cy="112" r="52" opacity="0.95"/>
+</g>
+<g fill="#FFF1C9">
+  <circle cx="150" cy="112" r="44"/>
+</g>
+<g fill="#D93B22">
+  <circle cx="120" cy="88" r="11"/><circle cx="178" cy="94" r="11"/><circle cx="132" cy="138" r="11"/>
+  <circle cx="176" cy="136" r="10"/><circle cx="150" cy="112" r="9"/>
+</g>
+<g fill="#5DA84A">
+  <ellipse cx="112" cy="126" rx="12" ry="6" transform="rotate(-20 112 126)"/>
+  <ellipse cx="186" cy="116" rx="12" ry="6" transform="rotate(24 186 116)"/>
+  <ellipse cx="150" cy="76" rx="11" ry="5" transform="rotate(6 150 76)"/>
+</g>
+<g stroke="#F7D98A" stroke-width="2.5" opacity="0.45">
+  <path d="M150 112 L120 62"/><path d="M150 112 L188 68"/>
+</g>
+<circle cx="150" cy="112" r="82" fill="none" stroke="#D99542" stroke-width="3" opacity="0.6"/>
+</svg>

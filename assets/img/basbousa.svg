@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" width="300" height="220" role="img" aria-label="بسبوسة بالمكسرات">
+<rect width="300" height="220" fill="#FFF1E8"/><circle cx="150" cy="112" r="86" fill="#FFE1CC"/><circle cx="248" cy="34" r="26" fill="#FFFFFF" opacity="0.45"/><circle cx="40" cy="186" r="34" fill="#FFFFFF" opacity="0.35"/>
+<ellipse cx="150" cy="182" rx="92" ry="14" fill="#C9A183" opacity="0.45"/>
+<ellipse cx="150" cy="140" rx="92" ry="42" fill="#FFFFFF"/>
+<ellipse cx="150" cy="136" rx="92" ry="42" fill="#FDF7F0"/>
+<ellipse cx="150" cy="136" rx="92" ry="42" fill="none" stroke="#E4D3C2" stroke-width="3"/>
+<g>
+  <rect x="96" y="104" width="50" height="42" rx="8" fill="#E9B96E"/>
+  <rect x="154" y="104" width="50" height="42" rx="8" fill="#F2C983"/>
+  <rect x="96" y="150" width="50" height="40" rx="8" fill="#F2C983"/>
+  <rect x="154" y="150" width="50" height="40" rx="8" fill="#E9B96E"/>
+</g>
+<g fill="#C98A4B">
+  <rect x="96" y="104" width="50" height="9" rx="4.5"/><rect x="154" y="104" width="50" height="9" rx="4.5"/>
+  <rect x="96" y="150" width="50" height="9" rx="4.5"/><rect x="154" y="150" width="50" height="9" rx="4.5"/>
+</g>
+<g fill="#6BA84A">
+  <circle cx="116" cy="126" r="5"/><circle cx="174" cy="124" r="5"/><circle cx="118" cy="170" r="5"/><circle cx="176" cy="168" r="5"/>
+</g>
+<g stroke="#B4691F" stroke-width="4" stroke-linecap="round" opacity="0.5" fill="none">
+  <path d="M102 116 q16 10 36 2"/><path d="M160 162 q16 10 36 2"/>
+</g>
+<path d="M110 100 q22 22 14 44" fill="none" stroke="#C0741F" stroke-width="5" opacity="0.55" stroke-linecap="round"/>
+</svg>

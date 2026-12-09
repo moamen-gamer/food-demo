@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" width="300" height="220" role="img" aria-label="بطاطس مقلية">
+<rect width="300" height="220" fill="#FFF1E6"/><circle cx="150" cy="112" r="86" fill="#FFE0C6"/><circle cx="248" cy="34" r="26" fill="#FFFFFF" opacity="0.45"/><circle cx="40" cy="186" r="34" fill="#FFFFFF" opacity="0.35"/>
+<ellipse cx="150" cy="190" rx="80" ry="12" fill="#D9B79A" opacity="0.3"/>
+<g fill="#F5C242">
+  <rect x="96" y="52" width="16" height="92" rx="7" transform="rotate(-10 96 52)"/>
+  <rect x="118" y="44" width="16" height="100" rx="7" transform="rotate(-3 118 44)"/>
+  <rect x="140" y="40" width="16" height="104" rx="7"/>
+  <rect x="162" y="46" width="16" height="98" rx="7" transform="rotate(5 162 46)"/>
+  <rect x="184" y="54" width="16" height="90" rx="7" transform="rotate(11 184 54)"/>
+</g>
+<g fill="#FFDE7A">
+  <rect x="122" y="48" width="7" height="94" rx="3.5"/>
+  <rect x="145" y="44" width="7" height="96" rx="3.5"/>
+  <rect x="167" y="50" width="7" height="90" rx="3.5"/>
+</g>
+<path d="M92 112 h116 l-16 66 q-2 8 -10 8 h-64 q-8 0 -10 -8 z" fill="#E4462B"/>
+<path d="M92 112 h116 l-4 18 h-108 z" fill="#C93A22"/>
+<circle cx="150" cy="152" r="20" fill="#FFFFFF" opacity="0.9"/>
+<path d="M150 142 q10 10 0 20 q-10 -10 0 -20 z" fill="#E4462B" opacity="0.8"/>
+<g fill="#FFFFFF" opacity="0.85"><circle cx="112" cy="150" r="3"/><circle cx="190" cy="156" r="3"/><circle cx="176" cy="170" r="2.5"/></g>
+</svg>

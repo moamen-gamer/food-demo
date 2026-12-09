@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FF681F">
+<title>مطعم البركة — اطلب أونلاين</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== شريط علوي ===== -->
+<header class="topbar">
+  <div class="demo-flag" role="note">
+    <span class="demo-flag-pill">نسخة تجريبية</span>
+    <span>بيانات وأسعار وصور أمثلة — الطلب مش هيوصل لمطعم حقيقي</span>
+  </div>
+  <div class="brand">
+    <span class="brand-logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 10h16"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M4 20h16"/><path d="M12 3v3"/>
+      </svg>
+    </span>
+    <span class="brand-text">
+      <span class="brand-name" data-brand>مطعم البركة</span>
+      <span class="brand-sub" data-tagline>أكل بيتي طازة كل يوم</span>
+    </span>
+  </div>
+  <button class="icon-btn" id="headerCartBtn" aria-label="فتح السلة">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.6 8h12.8l-1.1 11.1a2.2 2.2 0 0 1-2.2 2H8.9a2.2 2.2 0 0 1-2.2-2L5.6 8Z"/>
+      <path d="M9 8V6.4a3 3 0 0 1 6 0V8"/>
+    </svg>
+    <span class="badge" id="cartBadge" hidden>0</span>
+  </button>
+</header>
+
+<main id="main">
+
+  <!-- ===================== الرئيسية ===================== -->
+  <section class="view" id="view-home">
+    <div class="notice-strip">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9v6h4l6 4V5L8 9H4Z"/><path d="M18 9a4 4 0 0 1 0 6"/>
+      </svg>
+      <span id="promoStripText">توصيل مجاني للطلبات فوق ٢٠٠ ج.م</span>
+    </div>
+
+    <div class="hero">
+      <div class="hero-copy">
+        <span class="hero-kicker">عرض الأسبوع</span>
+        <h2 class="hero-title">أول طلب عليه خصم ١٥٪</h2>
+        <p class="hero-sub">اطلب أكلك المفضل ويوصلك سخن في <span id="heroTime">٣٥–٤٥ دقيقة</span></p>
+        <button class="hero-cta" id="heroCta">اطلب دلوقتي</button>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="hero-dot d1"></span>
+        <span class="hero-dot d2"></span>
+        <span class="hero-dot d3"></span>
+      </div>
+    </div>
+
+    <button class="address-row" id="addressRow">
+      <span class="pin" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>
+        </svg>
+      </span>
+      <span class="address-text">
+        <span class="address-label">التوصيل إلى</span>
+        <span class="address-value" id="addressValue">البيت · سموحة، الإسكندرية</span>
+      </span>
+      <span class="chev" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m14 6-6 6 6 6"/>
+        </svg>
+      </span>
+    </button>
+
+    <h1 class="search-title">محتاج إيه؟</h1>
+
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+      </svg>
+      <input id="searchInput" type="search" inputmode="search" autocomplete="off"
+             placeholder="بتدوّر على إيه؟ مطعم، أكلة..." aria-label="ابحث في المنيو">
+      <button class="search-clear" id="searchClear" hidden aria-label="مسح البحث">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="chips" id="chips" role="tablist" aria-label="أقسام المنيو"></div>
+
+    <div class="section-head">
+      <h2 id="menuTitle">المنيو</h2>
+      <span class="count" id="menuCount"></span>
+    </div>
+
+    <div class="grid" id="menuGrid"></div>
+
+    <div class="empty" id="menuEmpty" hidden>
+      <p>مفيش نتائج للبحث ده.</p>
+      <button class="link-btn" id="resetFilters">شوف المنيو كله</button>
+    </div>
+  </section>
+
+  <!-- ===================== السلة ===================== -->
+  <section class="view" id="view-cart" hidden>
+    <div class="page-head">
+      <h2>السلة</h2>
+      <button class="text-btn" id="clearCartBtn" hidden>تفريغ السلة</button>
+    </div>
+
+    <div class="empty" id="cartEmpty">
+      <span class="empty-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 7h12l-1.2 12.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/><path d="M9 7V5.6A3 3 0 0 1 12 3a3 3 0 0 1 3 2.6V7"/>
+        </svg>
+      </span>
+      <p>السلة فاضية لحد دلوقتي.</p>
+      <button class="btn btn-outline" id="goMenuBtn">اتفرج على المنيو</button>
+    </div>
+
+    <div id="cartBody" hidden>
+      <ul class="cart-list" id="cartList"></ul>
+      <div class="summary">
+        <div class="sum-row"><span>المجموع</span><span id="sumSubtotal">0 ج.م</span></div>
+        <div class="sum-row"><span>التوصيل</span><span id="sumDelivery">0 ج.م</span></div>
+        <div class="sum-row total"><span>الإجمالي</span><span id="sumTotal">0 ج.م</span></div>
+      </div>
+      <p class="hint" id="minOrderHint" hidden></p>
+      <button class="btn btn-primary btn-block" id="goCheckoutBtn">متابعة الطلب</button>
+      <p class="hint center">الدفع كاش عند الاستلام</p>
+    </div>
+  </section>
+
+  <!-- ===================== إتمام الطلب ===================== -->
+  <section class="view" id="view-checkout" hidden>
+    <div class="page-head">
+      <button class="back-btn" id="checkoutBack" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+      </button>
+      <h2>إتمام الطلب</h2>
+    </div>
+
+    <form id="checkoutForm" novalidate>
+      <div class="field">
+        <label for="fName">الاسم</label>
+        <input id="fName" name="name" type="text" autocomplete="name" placeholder="اكتب اسمك" required>
+        <span class="err" data-err="name"></span>
+      </div>
+      <div class="field">
+        <label for="fPhone">رقم الموبايل</label>
+        <input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required>
+        <span class="err" data-err="phone"></span>
+      </div>
+      <div class="field">
+        <label for="fAddress">العنوان بالتفصيل</label>
+        <textarea id="fAddress" name="address" rows="2" placeholder="المنطقة، الشارع، رقم العمارة، الدور" required></textarea>
+        <span class="err" data-err="address"></span>
+      </div>
+      <div class="field">
+        <label for="fNotes">ملاحظات (اختياري)</label>
+        <textarea id="fNotes" name="notes" rows="2" placeholder="مثال: من غير شطة، الجرس بايظ"></textarea>
+      </div>
+
+      <div class="summary">
+        <div class="sum-head">ملخص الطلب</div>
+        <ul class="sum-items" id="checkoutItems"></ul>
+        <div class="sum-row"><span>المجموع</span><span id="coSubtotal">0 ج.م</span></div>
+        <div class="sum-row"><span>التوصيل</span><span id="coDelivery">0 ج.م</span></div>
+        <div class="sum-row total"><span>الإجمالي</span><span id="coTotal">0 ج.م</span></div>
+      </div>
+
+      <p class="wa-note" id="waNote" hidden>
+        <strong>رقم واتساب تجريبي:</strong> الطلب مش هيوصل للمطعم لحد ما الرقم الحقيقي يتحدد في ملف الإعدادات.
+      </p>
+
+      <button type="submit" class="btn btn-whatsapp btn-block" id="sendOrderBtn">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.6-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.6-.7c.1-.2.1-.3 0-.5l-.7-1.6c-.1-.2-.3-.2-.5-.2h-.5c-.2 0-.5.1-.7.4-.3.3-.9 1-.9 2.1 0 1.2.9 2.4 1 2.6.1.2 1.7 2.7 4.2 3.7 1.5.6 2.1.6 2.8.5.5-.1 1.3-.5 1.5-1.1.2-.5.2-1 .1-1.1 0-.1-.1-.2-.2-.3Z"/>
+        </svg>
+        إرسال الطلب على واتساب
+      </button>
+      <p class="hint center">هيفتح واتساب برسالة جاهزة فيها تفاصيل الطلب — ابعت الرسالة عشان نستلم الطلب.</p>
+      <button type="button" class="btn btn-ghost btn-block" id="copyOrderBtn">نسخ تفاصيل الطلب</button>
+    </form>
+
+    <div id="orderDone" hidden class="done">
+      <span class="done-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg>
+      </span>
+      <h2>طلبك جاهز للإرسال</h2>
+      <p>لو واتساب مفتحش لوحده، اضغط الزرار ده وابعت الرسالة اللي اتجهزت.</p>
+      <a class="btn btn-whatsapp btn-block" id="openWaBtn" href="#" target="_blank" rel="noopener">افتح واتساب وابعت الطلب</a>
+      <button class="btn btn-outline btn-block" id="newOrderBtn">طلب جديد</button>
+    </div>
+  </section>
+
+  <!-- ===================== طلباتي ===================== -->
+  <section class="view" id="view-orders" hidden>
+    <div class="page-head"><h2>طلباتي</h2></div>
+    <div class="empty" id="ordersEmpty">
+      <span class="empty-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>
+      </span>
+      <p>مفيش طلبات سابقة على الجهاز ده.</p>
+      <button class="btn btn-outline" id="ordersGoMenu">اطلب أول حاجة</button>
+    </div>
+    <ul class="orders-list" id="ordersList"></ul>
+  </section>
+
+  <!-- ===================== الدعم الفني ===================== -->
+  <section class="view" id="view-support" hidden>
+    <div class="page-head"><h2>الدعم الفني</h2></div>
+    <p class="lead">لو في أي مشكلة في الطلب أو حابب تستفسر، كلّمنا على طول.</p>
+
+    <a class="contact-card" id="supportWa" href="#" target="_blank" rel="noopener">
+      <span class="cc-ico wa" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Z"/></svg>
+      </span>
+      <span class="cc-text"><strong>واتساب المطعم</strong><span>أسرع طريقة للتواصل</span></span>
+    </a>
+
+    <a class="contact-card" id="supportPhone" href="#">
+      <span class="cc-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1Z"/></svg>
+      </span>
+      <span class="cc-text"><strong>اتصال مباشر</strong><span id="supportPhoneNum">—</span></span>
+    </a>
+
+    <div class="info-card">
+      <div class="info-row">
+        <span class="info-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+        <span><strong>مواعيد العمل</strong><br><span id="supportHours">—</span></span>
+      </div>
+      <div class="info-row">
+        <span class="info-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        </span>
+        <span><strong>العنوان</strong><br><span id="supportAddress">—</span></span>
+      </div>
+    </div>
+
+    <h3 class="sub-head">أسئلة متكررة</h3>
+    <details class="faq">
+      <summary>التوصيل بياخد قد إيه؟</summary>
+      <p>عادة من ٣٥ لـ ٤٥ دقيقة حسب المنطقة والزحمة.</p>
+    </details>
+    <details class="faq">
+      <summary>بتوصلوا لفين؟</summary>
+      <p id="faqAreas">—</p>
+    </details>
+    <details class="faq">
+      <summary>الدفع إزاي؟</summary>
+      <p>الدفع كاش عند الاستلام. الدفع أونلاين هيتضاف بعدين لو احتجته.</p>
+    </details>
+  </section>
+
+  <!-- ===================== حسابي ===================== -->
+  <section class="view" id="view-account" hidden>
+    <div class="page-head"><h2>حسابي</h2></div>
+
+    <div class="account-card">
+      <span class="avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+      </span>
+      <div class="account-info">
+        <strong id="accName">زائر</strong>
+        <span id="accPhone">لسه مسجلتش بياناتك</span>
+        <span id="accAddress" class="muted"></span>
+      </div>
+    </div>
+
+    <ul class="menu-list">
+      <li><button id="accOrders">طلباتي<span class="li-chev">‹</span></button></li>
+      <li><button id="accAddressBtn">عنوان التوصيل<span class="li-chev">‹</span></button></li>
+      <li><button id="accSupport">الدعم الفني<span class="li-chev">‹</span></button></li>
+      <li><button id="accClear">مسح البيانات المحفوظة على الجهاز</button></li>
+    </ul>
+
+    <div class="info-card about">
+      <strong id="aboutBrand">—</strong>
+      <p>نسخة تجريبية (بروتوتايب) للموقع. المنيو والأسعار وبيانات التواصل كلها أمثلة، ولسه محتاجة بيانات المطعم الحقيقية.</p>
+    </div>
+    <p class="hint center">الإصدار 0.1 — بيانات الطلبات محفوظة على المتصفح بس</p>
+  </section>
+
+</main>
+
+<!-- ===== شريط التنقل السفلي ===== -->
+<nav class="tabbar" aria-label="التنقل الرئيسي">
+  <button class="tab" data-tab="home" aria-current="page">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg>
+    <span>الرئيسية</span>
+  </button>
+  <button class="tab" data-tab="cart">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1.2 12.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/><path d="M9 7V5.6A3 3 0 0 1 12 3a3 3 0 0 1 3 2.6V7"/></svg>
+    <span>السلة</span>
+    <span class="tab-badge" id="tabCartBadge" hidden>0</span>
+  </button>
+  <button class="tab" data-tab="orders">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>
+    <span>طلباتي</span>
+  </button>
+  <button class="tab" data-tab="support">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2.5" y="13" width="4" height="6" rx="2"/><rect x="17.5" y="13" width="4" height="6" rx="2"/><path d="M19.5 19a3.5 3.5 0 0 1-3.5 2.5H13"/></svg>
+    <span>الدعم الفني</span>
+  </button>
+  <button class="tab" data-tab="account">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    <span>حسابي</span>
+  </button>
+</nav>
+
+<!-- ===== نافذة الصنف ===== -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetName">
+    <button class="sheet-close" id="sheetClose" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <img class="sheet-img" id="sheetImg" src="" alt="">
+    <h3 id="sheetName"></h3>
+    <p class="sheet-desc" id="sheetDesc"></p>
+    <div class="sheet-foot">
+      <div class="stepper">
+        <button type="button" id="sheetMinus" aria-label="تقليل">−</button>
+        <span id="sheetQty">1</span>
+        <button type="button" id="sheetPlus" aria-label="زيادة">+</button>
+      </div>
+      <button class="btn btn-primary" id="sheetAdd">أضف للسلة · <span id="sheetPrice"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== نافذة مناطق التوصيل ===== -->
+<div class="sheet-backdrop" id="areasBackdrop" hidden>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="areasTitle">
+    <h3 id="areasTitle">مناطق التوصيل</h3>
+    <p class="sheet-desc">بنوصل للمناطق دي حاليًا. رسوم التوصيل <span id="areasFee"></span>، ومجاني للطلبات فوق <span id="areasFree"></span>.</p>
+    <ul class="area-list" id="areasList"></ul>
+    <button class="btn btn-outline btn-block" id="areasClose">تمام</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="menu.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

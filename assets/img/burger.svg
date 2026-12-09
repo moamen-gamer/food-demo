@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" width="300" height="220" role="img" aria-label="برجر لحم">
+<rect width="300" height="220" fill="#FFF0E4"/><circle cx="150" cy="112" r="86" fill="#FFDFC5"/><circle cx="248" cy="34" r="26" fill="#FFFFFF" opacity="0.45"/><circle cx="40" cy="186" r="34" fill="#FFFFFF" opacity="0.35"/>
+<ellipse cx="150" cy="190" rx="88" ry="13" fill="#D9B79A" opacity="0.3"/>
+<path d="M74 168 h152 a12 12 0 0 1 -12 12 h-128 a12 12 0 0 1 -12 -12 z" fill="#D99B4E"/>
+<path d="M70 156 h160 a14 14 0 0 0 -14 -14 h-132 a14 14 0 0 0 -14 14 z" fill="#E3AA5D"/>
+<path d="M66 148 q84 -14 168 0 q-10 -12 -22 -14 q-60 -10 -124 0 q-14 2 -22 14 z" fill="#8B4A2B"/>
+<rect x="74" y="132" width="152" height="14" rx="7" fill="#6E3A20"/>
+<path d="M72 126 h156 l-10 12 h-136 z" fill="#F7C948"/>
+<path d="M74 128 q18 12 36 0 q18 -10 34 0 q18 12 36 0 q18 -10 34 0" fill="none" stroke="#4E9F3D" stroke-width="9" stroke-linecap="round"/>
+<circle cx="104" cy="120" r="9" fill="#E4462B"/><circle cx="196" cy="118" r="9" fill="#E4462B"/>
+<path d="M62 104 q0 -46 88 -46 q88 0 88 46 q0 12 -12 12 h-152 q-12 0 -12 -12 z" fill="#E8A951"/>
+<path d="M62 104 q0 -46 88 -46 q88 0 88 46 q0 12 -12 12 h-152 q-12 0 -12 -12 z" fill="none" stroke="#D99542" stroke-width="3"/>
+<g fill="#FFF6E0">
+  <ellipse cx="118" cy="76" rx="5" ry="3.5" transform="rotate(-18 118 76)"/>
+  <ellipse cx="148" cy="66" rx="5" ry="3.5" transform="rotate(10 148 66)"/>
+  <ellipse cx="180" cy="78" rx="5" ry="3.5" transform="rotate(-8 180 78)"/>
+  <ellipse cx="96" cy="92" rx="5" ry="3.5" transform="rotate(14 96 92)"/>
+  <ellipse cx="204" cy="92" rx="5" ry="3.5" transform="rotate(-14 204 92)"/>
+</g>
+</svg>

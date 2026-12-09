@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" width="300" height="220" role="img" aria-label="طبق كشري">
+<rect width="300" height="220" fill="#FFEEDF"/><circle cx="150" cy="112" r="86" fill="#FFE0C4"/><circle cx="248" cy="34" r="26" fill="#FFFFFF" opacity="0.45"/><circle cx="40" cy="186" r="34" fill="#FFFFFF" opacity="0.35"/>
+<ellipse cx="150" cy="184" rx="84" ry="13" fill="#C9A183" opacity="0.45"/>
+<path d="M70 118 h160 l-14 44 q-6 22 -30 22 h-72 q-24 0 -30 -22 z" fill="#FFFFFF"/>
+<path d="M70 118 h160 l-4 12 h-152 z" fill="#F0E4D8"/>
+<path d="M78 122 a72 34 0 0 0 144 0 z" fill="#E3BE7E"/>
+<path d="M92 100 q58 -30 116 0 q6 22 -58 22 q-64 0 -58 -22 z" fill="#EFD49B"/>
+<path d="M104 98 q46 -22 92 0 q4 16 -46 16 q-50 0 -46 -16 z" fill="#F6E2B8"/>
+<g fill="#8B5A2B">
+  <ellipse cx="122" cy="98" rx="13" ry="7" transform="rotate(-10 122 98)"/>
+  <ellipse cx="150" cy="92" rx="14" ry="7"/>
+  <ellipse cx="178" cy="99" rx="12" ry="7" transform="rotate(8 178 99)"/>
+</g>
+<path d="M112 88 q18 18 40 4 q20 -12 38 6" fill="none" stroke="#D8442A" stroke-width="8" stroke-linecap="round"/>
+<g fill="#F7CE86">
+  <circle cx="132" cy="108" r="6"/><circle cx="162" cy="112" r="6"/><circle cx="146" cy="80" r="5"/>
+  <circle cx="176" cy="84" r="5"/><circle cx="114" cy="82" r="5"/><circle cx="190" cy="110" r="5"/>
+</g>
+<g stroke="#B4691F" stroke-width="3.5" stroke-linecap="round" fill="none">
+  <path d="M110 76 q7 -8 14 0"/><path d="M134 70 q7 -8 14 0"/><path d="M158 76 q7 -8 14 0"/><path d="M182 82 q7 -8 14 0"/>
+</g>
+<path d="M92 122 q58 12 116 0" fill="none" stroke="#E7CDA9" stroke-width="3"/>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" width="300" height="220" role="img" aria-label="ساندويتش فلافل">
+<rect width="300" height="220" fill="#FFF3E2"/><circle cx="150" cy="112" r="86" fill="#FFE3C6"/><circle cx="248" cy="34" r="26" fill="#FFFFFF" opacity="0.45"/><circle cx="40" cy="186" r="34" fill="#FFFFFF" opacity="0.35"/>
+<ellipse cx="150" cy="186" rx="84" ry="12" fill="#C9A183" opacity="0.45"/>
+<path d="M92 172 q-20 -70 12 -96 q62 -26 110 8 q18 46 -4 88 q-56 16 -118 0 z" fill="#E8C179"/>
+<path d="M92 172 q-20 -70 12 -96 q62 -26 110 8 q18 46 -4 88 q-56 16 -118 0 z" fill="none" stroke="#CFA45C" stroke-width="4"/>
+<path d="M104 92 q50 -16 96 12 q-12 30 -40 40 q-40 6 -62 -26 z" fill="#7A4A22"/>
+<g>
+  <circle cx="126" cy="108" r="15" fill="#A9713A"/><circle cx="156" cy="100" r="15" fill="#B87C42"/>
+  <circle cx="184" cy="110" r="14" fill="#A9713A"/><circle cx="146" cy="126" r="13" fill="#B87C42"/>
+</g>
+<g fill="#6B4226" opacity="0.55">
+  <circle cx="121" cy="103" r="2.2"/><circle cx="131" cy="112" r="2.2"/><circle cx="151" cy="95" r="2.2"/>
+  <circle cx="161" cy="104" r="2.2"/><circle cx="180" cy="105" r="2.2"/><circle cx="188" cy="114" r="2.2"/>
+  <circle cx="142" cy="122" r="2.2"/><circle cx="150" cy="131" r="2.2"/>
+</g>
+<g fill="#5DA84A">
+  <ellipse cx="110" cy="140" rx="22" ry="9" transform="rotate(-14 110 140)"/>
+  <ellipse cx="196" cy="132" rx="18" ry="8" transform="rotate(16 196 132)"/>
+</g>
+<circle cx="150" cy="146" r="8" fill="#E4462B"/><circle cx="176" cy="150" r="7" fill="#E4462B"/>
+<path d="M104 158 q52 16 96 -4" fill="none" stroke="#FFFFFF" stroke-width="7" opacity="0.6" stroke-linecap="round"/>
+</svg>
