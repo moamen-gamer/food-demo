@@ -81,7 +81,7 @@ self.addEventListener("fetch", function (event) {
     const isAppShell = url.pathname === self.registration.scope ||
       url.pathname === self.registration.scope + "index.html";
     event.respondWith(
-      fetch(request).then(function (response) {
+      fetch(new Request(request, { cache: "no-cache" })).then(function (response) {
         if (isAppShell && response && response.ok) {
           const copy = response.clone();
           caches.open(CACHE).then(function (cache) { cache.put("index.html", copy); });
@@ -102,7 +102,7 @@ self.addEventListener("fetch", function (event) {
   const isCode = request.destination === "script" || request.destination === "style" || /\.(json)$/.test(url.pathname);
   if (isCode) {
     event.respondWith(
-      fetch(request).then(function (response) {
+      fetch(new Request(request, { cache: "no-cache" })).then(function (response) {
         if (response && response.ok) {
           const copy = response.clone();
           caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
