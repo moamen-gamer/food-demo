@@ -14,6 +14,7 @@ const SHELL = [
   "config.js",
   "data-config.js",
   "restaurants.js",
+  "areas.js",
   "data-loader.js",
   "manifest.json",
   "privacy.html",
