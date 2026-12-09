@@ -4,7 +4,7 @@
    أي نسخة قديمة من الـ worker بتتحوّل لوحده للنسخة دي (شوف sw.js)
    غيّر رقم النسخة هنا وفي index.html لما تعدّل أي ملف من ملفات الموقع
    ========================================================================== */
-const CACHE = "alexfood-shell-v16";
+const CACHE = "alexfood-shell-v17";
 
 const SHELL = [
   "./",
@@ -24,7 +24,7 @@ const SHELL = [
   "icon-512.png",
   "icon-maskable-512.png",
   "apple-touch-icon-180.png",
-  "logo-lockup-on-orange.png",
+  "logo-lockup-on-brand.png",
   "logo-lockup-on-light.png",
   "assets/fonts/cairo-arabic.woff2",
   "assets/fonts/cairo-latin.woff2",
