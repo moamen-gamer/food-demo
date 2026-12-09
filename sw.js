@@ -2,7 +2,7 @@
    مطعم البركة — service worker (يخلي الموقع يفتح من غير نت)
    غيّر رقم النسخة لما تعدّل أي ملف من ملفات الموقع
    ========================================================================== */
-const CACHE = "alexfood-shell-v5";
+const CACHE = "alexfood-shell-v6";
 
 const SHELL = [
   "./",
@@ -85,7 +85,23 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  // ملفات: اعرض المحفوظ فورًا وحدّثه في الخلفية (stale-while-revalidate)
+  // سكربتات وستايل وملفات JSON: جرّب النت الأول عشان أي تحديث يظهر على طول،
+  // ولو مفيش نت استخدم النسخة المحفوظة
+  const isCode = request.destination === "script" || request.destination === "style" || /\.(json)$/.test(url.pathname);
+  if (isCode) {
+    event.respondWith(
+      fetch(request).then(function (response) {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+        }
+        return response;
+      }).catch(function () { return caches.match(request); })
+    );
+    return;
+  }
+
+  // صور وخطوط: اعرض المحفوظ فورًا وحدّثه في الخلفية (stale-while-revalidate)
   event.respondWith(
     caches.match(request).then(function (hit) {
       const fresh = fetch(request).then(function (response) {
