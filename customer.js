@@ -244,6 +244,7 @@
     var def = defaultAddress();
     $("#accAddress").textContent = signedIn && def ? (def.area_name + " · " + def.details) : "";
     $("#custLoginErr").textContent = S.err || "";
+    if (window.AF && window.AF.renderGreeting) window.AF.renderGreeting();
     $("#custLoginBtn").disabled = !!S.busy;
     $("#custLoginBtn").textContent = S.busy ? "بندخل..." : "دخول / إنشاء حساب";
     var clearBtn = $("#accClear");
@@ -389,6 +390,7 @@
     prefillCheckout: prefillCheckout,
     onOrderPlaced: onOrderPlaced,
     customerId: function () { return S.customer ? S.customer.id : null; },
+    account: function () { return S.customer ? { name: S.customer.name, phone: S.customer.phone } : null; },
     logout: logout,
     isSignedIn: function () { return !!S.customer; }
   };

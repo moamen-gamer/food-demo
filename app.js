@@ -287,7 +287,10 @@
   }
 
   function renderGreeting() {
-    var c = state.customer || {};
+    // لو فيه حساب مسجل، الاسم والرقم في الهيدر من الحساب مش من البروفايل القديم
+    var acc = (window.CUSTOMER_UI && window.CUSTOMER_UI.account) ? window.CUSTOMER_UI.account() : null;
+    var c = acc ? { name: acc.name, phone: acc.phone } : (state.customer || {});
+    if (c.phone) c.phone = String(c.phone).replace(/^\+20/, "0");
     var full = String(c.name || "").trim();
     var first = full ? full.split(/\s+/)[0] : "";
     var nameEl = $("#greetName"), phoneEl = $("#greetPhone");
@@ -1182,7 +1185,8 @@
     go: go, toast: toast, money: money,
     restaurantById: restaurantById, findDish: findDish,
     state: state, saveCart: saveCart, updateBadges: updateBadges, renderCart: renderCart,
-    read: read, write: write, STORE: STORE, areaLabel: areaLabel
+    read: read, write: write, STORE: STORE, areaLabel: areaLabel,
+    renderGreeting: renderGreeting, renderCheckout: renderCheckout
   };
 
   function start() {

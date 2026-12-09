@@ -339,6 +339,24 @@
     return d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
   }
 
+  var ADDR_LABEL = { home: "البيت", work: "الشغل", other: "تاني" };
+
+  function addrBlock(o) {
+    var list = o.customerAddresses || [];
+    if (!list.length) return "";
+    return '<div class="oc-addrs">' +
+      '<span class="oc-addrs-h">عناوين العميل المحفوظة</span>' +
+      list.map(function (a) {
+        return '<span class="oc-addr-chip' + (a.is_default ? " is-default" : "") + '">' +
+          esc(ADDR_LABEL[a.label] || "عنوان") +
+          (a.area_name ? " · " + esc(a.area_name) : "") +
+          (a.details ? " — " + esc(a.details) : "") +
+          (a.is_default ? ' <em>افتراضي</em>' : "") +
+          "</span>";
+      }).join("") +
+    "</div>";
+  }
+
   function orderCard(o) {
     var resto = state.restos.filter(function (r) { return r.id === o.restaurantId; })[0];
     var items = o.items.map(function (i) {
@@ -367,6 +385,7 @@
         '<ul class="oc-items">' + items + '</ul>' +
         '<div class="oc-cust">' + esc(o.customerName) + ' · <a href="tel:' + esc(o.customerPhone) + '">' + esc(o.customerPhone) + '</a></div>' +
         '<div class="oc-addr">' + esc(o.address) + '</div>' +
+        addrBlock(o) +
         (o.notes ? '<div class="oc-notes">ملاحظات: ' + esc(o.notes) + '</div>' : '') +
         '<div class="oc-total">الإجمالي ' + money(o.total) + ' <span class="muted">(توصيل ' + money(o.deliveryFee) + ')</span></div>' +
         (actions ? '<div class="oc-actions">' + actions + '</div>' : '') +

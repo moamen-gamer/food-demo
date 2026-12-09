@@ -103,6 +103,7 @@
       restaurantId: o.restaurant_id,
       customerName: o.customer_name || "",
       customerPhone: o.customer_phone || "",
+      customerId: o.customer_id || null,
       address: o.address || "",
       notes: o.notes || "",
       subtotal: Number(o.subtotal || 0),
@@ -425,7 +426,27 @@
 
       listOrders: function () {
         return api("/rest/v1/orders?select=*,order_items(*)&order=created_at.desc&limit=200").then(function (rows) {
-          return (rows || []).map(orderFromRow);
+          var orders = (rows || []).map(orderFromRow);
+          var ids = [];
+          orders.forEach(function (o) {
+            if (o.customerId && ids.indexOf(o.customerId) === -1) ids.push(o.customerId);
+          });
+          if (!ids.length) return orders;
+          // عناوين العملاء المحفوظة (البيت/الشغل) عشان المطعم يشوف الطلب رايح فين
+          return api("/rest/v1/rpc/panel_customer_addresses", {
+            method: "POST",
+            body: JSON.stringify({ p_customer_ids: ids })
+          }).then(function (rows2) {
+            var byCust = {};
+            (rows2 || []).forEach(function (a) {
+              (byCust[a.customer_id] = byCust[a.customer_id] || []).push(a);
+            });
+            orders.forEach(function (o) { o.customerAddresses = byCust[o.customerId] || []; });
+            return orders;
+          }).catch(function () {
+            orders.forEach(function (o) { o.customerAddresses = []; });
+            return orders;
+          });
         });
       },
       updateOrderStatus: function (id, status) {
