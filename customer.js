@@ -278,8 +278,9 @@
     if (!S.customer) return;
     var def = defaultAddress();
     var fName = $("#fName"), fPhone = $("#fPhone"), fAddr = $("#fAddress");
-    if (fName && !fName.value) fName.value = S.customer.name || "";
-    if (fPhone && !fPhone.value) fPhone.value = phonePretty(S.customer.phone);
+    // الحساب هو المصدر: الاسم والرقم بيتحطوا من الحساب، والعنوان بس لو الخانة فاضية
+    if (fName && S.customer.name) fName.value = S.customer.name;
+    if (fPhone && S.customer.phone) fPhone.value = phonePretty(S.customer.phone);
     if (fAddr && !fAddr.value && def) fAddr.value = [def.area_name, def.details].filter(Boolean).join("، ");
     renderCheckoutPicks();
   }
@@ -315,6 +316,7 @@
   // بعد تسجيل الطلب: نحفظ العنوان لو مش محفوظ، ونربط الطلب بالحساب
   function onOrderPlaced(order) {
     if (!S.customer) return;
+    setTimeout(refresh, 3000);
     var full = [window.areaName && window.areaName((window.AF && window.AF.state.area || {}).id), order.address].filter(Boolean).join("، ");
     var exists = S.addresses.some(function (a) { return order.address.indexOf(a.details) >= 0 && a.details.length > 3; });
     if (!exists && order.address && order.address.length >= 8) {
@@ -327,9 +329,9 @@
         p_details: order.address,
         p_is_default: S.addresses.length === 0,
         p_id: null
-      }).then(refresh).catch(function () {});
+      }).then(function () { setTimeout(refresh, 1200); }).catch(function () {});
     } else {
-      refresh();
+      setTimeout(refresh, 1200);
     }
   }
 
