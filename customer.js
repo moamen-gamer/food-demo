@@ -1,0 +1,396 @@
+/* ==========================================================================
+   حساب العميل — مربوط برقم الموبايل، محفوظ في Supabase
+   الجلسة ليها توكن، فإضافة كود تحقق (OTP) بعدين = خطوة قبل إصدار التوكن،
+   من غير أي تغيير في باقي الموقع.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var KEY = "af_session_v1";
+  var API = window.DATA_CONFIG || {};
+  var BASE = String(API.supabaseUrl || "").replace(/\/+$/, "");
+  var KEY_ANON = API.supabaseAnonKey || "";
+  var LABELS = { home: "البيت", work: "الشغل", other: "تاني" };
+  var STATUS = { new: "بانتظار التأكيد", accepted: "اتقبل", rejected: "مرفوض", delivered: "اتسلّم" };
+
+  var S = {
+    token: "",
+    customer: null,
+    addresses: [],
+    orders: [],
+    busy: false,
+    editing: null,
+    err: ""
+  };
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function money(n) { return window.AF ? window.AF.money(n) : Number(n) + " ج.م"; }
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function loadToken() {
+    try { S.token = localStorage.getItem(KEY) || ""; } catch (e) { S.token = ""; }
+    return S.token;
+  }
+  function saveToken(t) {
+    S.token = t || "";
+    try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {}
+  }
+  function rpc(name, body) {
+    if (!BASE) return Promise.reject(new Error("NO_DB"));
+    return fetch(BASE + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers: {
+        "apikey": KEY_ANON,
+        "Authorization": "Bearer " + KEY_ANON,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body || {})
+    }).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+        if (!res.ok) {
+          var msg = (data && (data.message || data.hint)) || ("HTTP " + res.status);
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  function phonePretty(p) { return String(p || "").replace(/^\+20/, "0"); }
+  function areaName(id) { return (window.areaName && window.areaName(id)) || ""; }
+
+  function fillAreas() {
+    var sel = $("#custAddrArea");
+    if (!sel || !window.ALEX_AREAS || sel.dataset.ready === "1") return;
+    var html = '<option value="">اختار المنطقة</option>';
+    window.ALEX_AREAS.forEach(function (g) {
+      html += '<optgroup label="' + esc(g.name) + '">';
+      g.areas.forEach(function (a) { html += '<option value="' + a.id + '">' + esc(a.name) + "</option>"; });
+      html += "</optgroup>";
+    });
+    sel.innerHTML = html;
+    sel.dataset.ready = "1";
+  }
+
+  /* ---------------- الجلسة ---------------- */
+  function refresh() {
+    if (!loadToken()) { S.customer = null; S.addresses = []; S.orders = []; render(); return Promise.resolve(); }
+    return rpc("customer_fetch", { p_token: S.token }).then(function (data) {
+      S.customer = data.customer;
+      S.addresses = data.addresses || [];
+      S.orders = data.orders || [];
+      render();
+    }).catch(function (e) {
+      if (String(e.message || "").indexOf("SESSION_INVALID") >= 0) saveToken("");
+      S.customer = null; S.addresses = []; S.orders = [];
+      render();
+    });
+  }
+
+  function login(phone, name) {
+    S.busy = true; S.err = ""; render();
+    return rpc("customer_start", { p_phone: phone, p_name: name }).then(function (data) {
+      saveToken(data.token);
+      return refresh();
+    }).catch(function (e) {
+      S.err = String(e.message || "").indexOf("PHONE_INVALID") >= 0
+        ? "الرقم مش صح — اكتب 11 رقم يبدأ بـ 01"
+        : "مقدرناش ندخل الحساب دلوقتي، جرب تاني";
+      throw e;
+    }).finally(function () { S.busy = false; render(); });
+  }
+
+  function logout() {
+    var t = S.token;
+    saveToken("");
+    S.customer = null; S.addresses = []; S.orders = [];
+    render();
+    if (t) rpc("customer_logout", { p_token: t }).catch(function () {});
+  }
+
+  /* ---------------- العناوين ---------------- */
+  function openAddrForm(addr) {
+    fillAreas();
+    S.editing = addr || null;
+    $("#custAddrFormTitle").textContent = addr ? "تعديل العنوان" : "عنوان جديد";
+    $("#custAddrLabel").value = addr ? addr.label : "home";
+    $("#custAddrArea").value = addr && addr.area_id ? addr.area_id : "";
+    $("#custAddrDetails").value = addr ? addr.details : "";
+    $("#custAddrDefault").checked = addr ? !!addr.is_default : S.addresses.length === 0;
+    $("#custAddrForm").hidden = false;
+    if ($("#custAddrForm").scrollIntoView) $("#custAddrForm").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function saveAddress(e) {
+    if (e) e.preventDefault();
+    var areaId = $("#custAddrArea").value;
+    var details = $("#custAddrDetails").value.trim();
+    if (!areaId) { window.AF && window.AF.toast("اختار المنطقة"); return; }
+    if (details.length < 4) { window.AF && window.AF.toast("اكتب الشارع ورقم العمارة"); return; }
+    S.busy = true; render();
+    rpc("customer_save_address", {
+      p_token: S.token,
+      p_label: $("#custAddrLabel").value,
+      p_area_id: areaId,
+      p_area_name: areaName(areaId),
+      p_details: details,
+      p_is_default: $("#custAddrDefault").checked,
+      p_id: S.editing ? S.editing.id : null
+    }).then(function () {
+      $("#custAddrForm").hidden = true;
+      S.editing = null;
+      return refresh();
+    }).then(function () {
+      window.AF && window.AF.toast("العنوان اتحفظ");
+    }).catch(function () {
+      window.AF && window.AF.toast("مقدرناش نحفظ العنوان");
+    }).finally(function () { S.busy = false; render(); });
+  }
+
+  function delAddress(id) {
+    if (!window.confirm("تحذف العنوان ده؟")) return;
+    rpc("customer_delete_address", { p_token: S.token, p_id: id }).then(refresh).catch(function () {
+      window.AF && window.AF.toast("مقدرناش نحذف العنوان");
+    });
+  }
+
+  function setDefault(id) {
+    rpc("customer_set_default", { p_token: S.token, p_id: id }).then(refresh).catch(function () {});
+  }
+
+  function defaultAddress() {
+    return S.addresses.filter(function (a) { return a.is_default; })[0] || S.addresses[0] || null;
+  }
+
+  /* ---------------- الطلبات ---------------- */
+  function reorder(order) {
+    var AF = window.AF;
+    if (!AF) return;
+    var resto = AF.restaurantById(order.restaurant_id);
+    var items = (order.items || []).filter(function (i) { return i.dish_id; });
+    if (!resto || !items.length) { AF.toast("مقدرناش نعيد الطلب ده — الأصناف اتغيرت"); return; }
+    var found = items.filter(function (i) { return AF.findDish(i.dish_id); });
+    if (!found.length) { AF.toast("الأصناف دي مش موجودة في المنيو دلوقتي"); return; }
+    AF.state.cart = { restaurantId: resto.id, items: {} };
+    found.forEach(function (i) { AF.state.cart.items[i.dish_id] = Number(i.qty) || 1; });
+    AF.saveCart();
+    AF.updateBadges();
+    AF.renderCart();
+    AF.go("cart");
+    AF.toast("رجعنا أصناف الطلب للسلة");
+  }
+
+  function orderCard(o) {
+    var st = STATUS[o.status] || o.status || "";
+    var items = (o.items || []).map(function (i) { return i.qty + " × " + i.name; }).join(" · ");
+    var when = "";
+    try {
+      when = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(o.created_at));
+    } catch (e) { when = o.created_at || ""; }
+    return '' +
+      '<li class="order-card">' +
+        '<div class="order-top">' +
+          '<span class="order-id">طلب رقم <span dir="ltr">' + esc(o.code || "") + "</span></span>" +
+          '<span class="order-status">' + esc(st) + "</span>" +
+        "</div>" +
+        (o.restaurant_name ? '<div class="order-resto">' + esc(o.restaurant_name) + "</div>" : "") +
+        '<div class="order-meta">' + esc(when) + "</div>" +
+        '<div class="order-items">' + esc(items) + "</div>" +
+        '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
+        '<button class="btn btn-outline btn-sm reorder-btn" data-reorder="' + esc(o.id) + '" type="button">أعد الطلب</button>' +
+      "</li>";
+  }
+
+  function renderOrders() {
+    var listEl = $("#ordersList");
+    var emptyEl = $("#ordersEmpty");
+    if (!listEl) return;
+    var remote = S.customer ? S.orders : [];
+    var local = (window.AF && window.AF.state.orders) || [];
+    var codes = {};
+    remote.forEach(function (o) { codes[o.code] = 1; });
+    var localOnly = local.filter(function (o) { return !codes[o.number]; });
+    var html = remote.map(orderCard).join("") + localOnly.map(function (o) {
+      return '' +
+        '<li class="order-card">' +
+          '<div class="order-top"><span class="order-id">طلب رقم <span dir="ltr">' + esc(o.number) + "</span></span>" +
+          '<span class="order-status">' + esc(o.status) + "</span></div>" +
+          (o.restaurantName ? '<div class="order-resto">' + esc(o.restaurantName) + "</div>" : "") +
+          '<div class="order-meta">' + esc(o.dateLabel) + "</div>" +
+          '<div class="order-items">' + esc((o.items || []).map(function (i) { return i.qty + " × " + i.name; }).join(" · ")) + "</div>" +
+          '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
+        "</li>";
+    }).join("");
+    listEl.innerHTML = html;
+    if (emptyEl) emptyEl.hidden = !!html;
+  }
+
+  /* ---------------- حسابي ---------------- */
+  function render() {
+    fillAreas();
+    var card = $("#accName");
+    if (!card) return;
+    var signedIn = !!S.customer;
+    $("#custLoginForm").hidden = signedIn;
+    $("#custSignedIn").hidden = !signedIn;
+    $("#custAddrForm").hidden = signedIn ? $("#custAddrForm").hidden : true;
+    $("#accName").textContent = signedIn ? (S.customer.name || "عميل") : "زائر";
+    $("#accPhone").textContent = signedIn ? phonePretty(S.customer.phone) : "لسه مسجلتش بياناتك";
+    var def = defaultAddress();
+    $("#accAddress").textContent = signedIn && def ? (def.area_name + " · " + def.details) : "";
+    $("#custLoginErr").textContent = S.err || "";
+    $("#custLoginBtn").disabled = !!S.busy;
+    $("#custLoginBtn").textContent = S.busy ? "بندخل..." : "دخول / إنشاء حساب";
+    var clearBtn = $("#accClear");
+    if (clearBtn) clearBtn.textContent = signedIn ? "خروج من الحساب على الجهاز ده" : "مسح البيانات المحفوظة على الجهاز";
+
+    var listEl = $("#custAddrList");
+    if (listEl) {
+      listEl.innerHTML = S.addresses.map(function (a) {
+        return '' +
+          '<li class="addr-card' + (a.is_default ? " is-default" : "") + '">' +
+            '<div class="addr-main">' +
+              '<span class="addr-label">' + esc(LABELS[a.label] || "عنوان") + "</span>" +
+              (a.is_default ? '<span class="addr-badge">افتراضي</span>' : "") +
+              '<div class="addr-area">' + esc(a.area_name || areaName(a.area_id) || "") + "</div>" +
+              '<div class="addr-details">' + esc(a.details) + "</div>" +
+            "</div>" +
+            '<div class="addr-actions">' +
+              (a.is_default ? "" : '<button type="button" class="link-btn" data-def="' + esc(a.id) + '">خليه افتراضي</button>') +
+              '<button type="button" class="link-btn" data-edit="' + esc(a.id) + '">تعديل</button>' +
+              '<button type="button" class="link-btn danger" data-del="' + esc(a.id) + '">حذف</button>' +
+            "</div>" +
+          "</li>";
+      }).join("");
+      var empty = $("#custAddrEmpty");
+      if (empty) empty.hidden = S.addresses.length > 0;
+    }
+    renderOrders();
+  }
+
+  /* ---------------- التوصيل من الشيك أوت ---------------- */
+  function prefillCheckout() {
+    if (!S.customer) return;
+    var def = defaultAddress();
+    var fName = $("#fName"), fPhone = $("#fPhone"), fAddr = $("#fAddress");
+    if (fName && !fName.value) fName.value = S.customer.name || "";
+    if (fPhone && !fPhone.value) fPhone.value = phonePretty(S.customer.phone);
+    if (fAddr && !fAddr.value && def) fAddr.value = [def.area_name, def.details].filter(Boolean).join("، ");
+    renderCheckoutPicks();
+  }
+
+  // شريط عناوين محفوظة في صفحة الدفع
+  function renderCheckoutPicks() {
+    var host = $("#coAddrPicks");
+    if (!host) return;
+    if (!S.customer || !S.addresses.length) { host.hidden = true; host.innerHTML = ""; return; }
+    host.hidden = false;
+    host.innerHTML = '<span class="picks-label">عناوينك:</span>' + S.addresses.map(function (a) {
+      return '<button type="button" class="pick-chip" data-pick="' + esc(a.id) + '">' +
+        esc((LABELS[a.label] || "عنوان") + " · " + (a.area_name || "")) + "</button>";
+    }).join("");
+  }
+
+  function pickAddress(id) {
+    var a = S.addresses.filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    $("#fAddress").value = [a.area_name, a.details].filter(Boolean).join("، ");
+    var AF = window.AF;
+    if (a.area_id && AF && window.ALEX_AREAS) {
+      var sel = $("#areaSelect");
+      if (sel) {
+        sel.value = a.area_id;
+        AF.state.area = { id: a.area_id, name: areaName(a.area_id) };
+        try { AF.write(AF.STORE.area, AF.state.area); } catch (e) {}
+      }
+    }
+    AF && AF.toast("استخدمنا العنوان المحفوظ");
+  }
+
+  // بعد تسجيل الطلب: نحفظ العنوان لو مش محفوظ، ونربط الطلب بالحساب
+  function onOrderPlaced(order) {
+    if (!S.customer) return;
+    var full = [window.areaName && window.areaName((window.AF && window.AF.state.area || {}).id), order.address].filter(Boolean).join("، ");
+    var exists = S.addresses.some(function (a) { return order.address.indexOf(a.details) >= 0 && a.details.length > 3; });
+    if (!exists && order.address && order.address.length >= 8) {
+      var area = (window.AF && window.AF.state.area) || null;
+      rpc("customer_save_address", {
+        p_token: S.token,
+        p_label: S.addresses.length ? "other" : "home",
+        p_area_id: area ? area.id : null,
+        p_area_name: area ? area.name : null,
+        p_details: order.address,
+        p_is_default: S.addresses.length === 0,
+        p_id: null
+      }).then(refresh).catch(function () {});
+    } else {
+      refresh();
+    }
+  }
+
+  /* ---------------- الأحداث ---------------- */
+  function bind() {
+    var loginForm = $("#custLoginForm");
+    if (loginForm) loginForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = $("#custName").value.trim();
+      var phone = $("#custPhone").value.replace(/[\s-]/g, "");
+      if (!/^01[0125][0-9]{8}$/.test(phone)) { S.err = "اكتب رقم موبايل صحيح من 11 رقم يبدأ بـ 01"; render(); return; }
+      if (name.length < 2) { S.err = "اكتب اسمك (حرفين على الأقل)"; render(); return; }
+      login(phone, name).catch(function () {});
+    });
+    var addBtn = $("#custAddAddr");
+    if (addBtn) addBtn.addEventListener("click", function () { openAddrForm(null); });
+    var cancelBtn = $("#custAddrCancel");
+    if (cancelBtn) cancelBtn.addEventListener("click", function () { S.editing = null; $("#custAddrForm").hidden = true; });
+    var addrForm = $("#custAddrForm");
+    if (addrForm) addrForm.addEventListener("submit", saveAddress);
+    var list = $("#custAddrList");
+    if (list) list.addEventListener("click", function (e) {
+      var t = e.target.closest("button");
+      if (!t) return;
+      if (t.dataset.del) delAddress(t.dataset.del);
+      else if (t.dataset.def) setDefault(t.dataset.def);
+      else if (t.dataset.edit) {
+        var a = S.addresses.filter(function (x) { return x.id === t.dataset.edit; })[0];
+        if (a) openAddrForm(a);
+      }
+    });
+    var ordersList = $("#ordersList");
+    if (ordersList) ordersList.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-reorder]");
+      if (!b) return;
+      var o = S.orders.filter(function (x) { return x.id === b.dataset.reorder; })[0];
+      if (o) reorder(o);
+    });
+    var picks = $("#coAddrPicks");
+    if (picks) picks.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pick]");
+      if (b) pickAddress(b.dataset.pick);
+    });
+  }
+
+  function start() {
+    bind();
+    render();
+    refresh();
+  }
+
+  window.CUSTOMER_UI = {
+    renderAccount: render,
+    renderOrders: renderOrders,
+    prefillCheckout: prefillCheckout,
+    onOrderPlaced: onOrderPlaced,
+    customerId: function () { return S.customer ? S.customer.id : null; },
+    logout: logout,
+    isSignedIn: function () { return !!S.customer; }
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();

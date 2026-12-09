@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Alex Food">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 
@@ -194,6 +194,7 @@
         <label for="fAddress">العنوان بالتفصيل</label>
         <textarea id="fAddress" name="address" rows="2" placeholder="المنطقة، الشارع، رقم العمارة، الدور" required></textarea>
         <span class="err" data-err="address"></span>
+        <div class="addr-picks" id="coAddrPicks" hidden></div>
       </div>
       <div class="field">
         <label for="fNotes">ملاحظات (اختياري)</label>
@@ -324,6 +325,50 @@
       </div>
     </div>
 
+    <form class="card-box" id="custLoginForm" hidden>
+      <h3 class="box-title">ادخل بحسابك</h3>
+      <p class="box-sub">طلباتك وعناوينك بتتحفظ على حسابك، وتلاقيها على أي موبايل.</p>
+      <label class="field"><span>الاسم</span>
+        <input id="custName" type="text" autocomplete="name" placeholder="اكتب اسمك">
+      </label>
+      <label class="field"><span>رقم الموبايل</span>
+        <input id="custPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </label>
+      <p class="err" id="custLoginErr"></p>
+      <button class="btn btn-primary" id="custLoginBtn" type="submit">دخول / إنشاء حساب</button>
+    </form>
+
+    <div id="custSignedIn" hidden>
+      <div class="sec-head">
+        <h3>عناويني</h3>
+        <button class="btn btn-outline btn-sm" id="custAddAddr" type="button">أضف عنوان</button>
+      </div>
+      <ul class="addr-list" id="custAddrList"></ul>
+      <p class="muted small" id="custAddrEmpty" hidden>مفيش عناوين محفوظة لسه — ضيف عنوانك مرة واحدة وهتلاقيه في كل طلب.</p>
+    </div>
+
+    <form class="card-box" id="custAddrForm" hidden>
+      <h3 class="box-title" id="custAddrFormTitle">عنوان جديد</h3>
+      <label class="field"><span>النوع</span>
+        <select id="custAddrLabel">
+          <option value="home">البيت</option>
+          <option value="work">الشغل</option>
+          <option value="other">تاني</option>
+        </select>
+      </label>
+      <label class="field"><span>المنطقة</span>
+        <select id="custAddrArea"></select>
+      </label>
+      <label class="field"><span>التفاصيل</span>
+        <textarea id="custAddrDetails" rows="2" placeholder="الشارع، رقم العمارة، الدور"></textarea>
+      </label>
+      <label class="chk"><input type="checkbox" id="custAddrDefault"><span>خليه العنوان الافتراضي</span></label>
+      <div class="row-2">
+        <button class="btn btn-outline" id="custAddrCancel" type="button">إلغاء</button>
+        <button class="btn btn-primary" type="submit">حفظ العنوان</button>
+      </div>
+    </form>
+
     <button class="admin-entry" id="adminEntry" type="button">
       <span class="admin-entry-ico" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M8.5 7V5.2h7V7"/><path d="M8.5 12.5h7"/></svg>
@@ -337,7 +382,7 @@
 
     <ul class="menu-list">
       <li><button id="accOrders">طلباتي<span class="li-chev">‹</span></button></li>
-      <li><button id="accAddressBtn">عنوان التوصيل<span class="li-chev">‹</span></button></li>
+      <li><button id="accAddressBtn">منطقة التوصيل<span class="li-chev">‹</span></button></li>
       <li><button id="accSupport">الدعم الفني<span class="li-chev">‹</span></button></li>
       <li><button id="accClear">مسح البيانات المحفوظة على الجهاز</button></li>
     </ul>
@@ -418,12 +463,13 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=18"></script>
-<script src="data-config.js?v=18"></script>
-<script src="restaurants.js?v=18"></script>
-<script src="data-loader.js?v=18"></script>
-<script src="areas.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="data-config.js?v=19"></script>
+<script src="restaurants.js?v=19"></script>
+<script src="data-loader.js?v=19"></script>
+<script src="areas.js?v=19"></script>
+<script src="customer.js?v=19"></script>
+<script src="app.js?v=19"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:

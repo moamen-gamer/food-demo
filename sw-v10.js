@@ -4,13 +4,14 @@
    أي نسخة قديمة من الـ worker بتتحوّل لوحده للنسخة دي (شوف sw.js)
    غيّر رقم النسخة هنا وفي index.html لما تعدّل أي ملف من ملفات الموقع
    ========================================================================== */
-const CACHE = "alexfood-shell-v19";
+const CACHE = "alexfood-shell-v20";
 
 const SHELL = [
   "./",
   "index.html",
   "styles.css",
   "app.js",
+  "customer.js",
   "config.js",
   "data-config.js",
   "restaurants.js",

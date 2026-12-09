@@ -639,6 +639,7 @@
     if (cust.name && !$("#fName").value) $("#fName").value = cust.name;
     if (cust.phone && !$("#fPhone").value) $("#fPhone").value = cust.phone;
     if (cust.address && !$("#fAddress").value) $("#fAddress").value = cust.address;
+    if (window.CUSTOMER_UI && window.CUSTOMER_UI.prefillCheckout) window.CUSTOMER_UI.prefillCheckout();
   }
 
   function orderDateLabel(d) {
@@ -692,7 +693,8 @@
       notes: order.notes,
       subtotal: order.subtotal,
       delivery_fee: order.delivery,
-      total: order.total
+      total: order.total,
+      customer_id: (window.CUSTOMER_UI && window.CUSTOMER_UI.customerId) ? window.CUSTOMER_UI.customerId() : null
     };
     var items = order.items.map(function (l) {
       return {
@@ -788,6 +790,9 @@
 
     state.customer = { name: order.name, phone: order.phone, address: order.address };
     write(STORE.customer, state.customer);
+    if (window.CUSTOMER_UI && window.CUSTOMER_UI.onOrderPlaced) {
+      try { window.CUSTOMER_UI.onOrderPlaced(order); } catch (err) {}
+    }
 
     state.orders.unshift({
       number: order.number, iso: order.iso, dateLabel: order.dateLabel,
@@ -852,6 +857,7 @@
 
   /* ---------------- طلباتي ---------------- */
   function renderOrders() {
+    if (window.CUSTOMER_UI && window.CUSTOMER_UI.renderOrders) { window.CUSTOMER_UI.renderOrders(); return; }
     var list = state.orders || [];
     $("#ordersEmpty").hidden = list.length > 0;
     $("#ordersList").innerHTML = list.map(function (o) {
@@ -871,6 +877,7 @@
 
   /* ---------------- حسابي ---------------- */
   function renderAccount() {
+    if (window.CUSTOMER_UI && window.CUSTOMER_UI.renderAccount) { window.CUSTOMER_UI.renderAccount(); return; }
     var c = state.customer || {};
     $("#accName").textContent = c.name || "زائر";
     $("#accPhone").textContent = c.phone || "لسه مسجلتش بياناتك";
@@ -1149,6 +1156,12 @@
     if (adminEntry) adminEntry.addEventListener("click", function () { location.href = "admin/"; });
     $("#accAddressBtn").addEventListener("click", function () { $("#areasBackdrop").hidden = false; });
     $("#accClear").addEventListener("click", function () {
+      if (window.CUSTOMER_UI && window.CUSTOMER_UI.isSignedIn && window.CUSTOMER_UI.isSignedIn()) {
+        window.CUSTOMER_UI.logout();
+        renderAccount();
+        toast("خرجت من الحساب على الجهاز ده");
+        return;
+      }
       state.cart = { restaurantId: null, items: {} };
       state.customer = {};
       state.orders = [];
@@ -1163,6 +1176,14 @@
 
     window.addEventListener("hashchange", render);
   }
+
+  /* جسر بسيط لوحدة حساب العميل (customer.js) */
+  window.AF = {
+    go: go, toast: toast, money: money,
+    restaurantById: restaurantById, findDish: findDish,
+    state: state, saveCart: saveCart, updateBadges: updateBadges, renderCart: renderCart,
+    read: read, write: write, STORE: STORE, areaLabel: areaLabel
+  };
 
   function start() {
     // لو فيه تحميل بيانات من قاعدة البيانات، نستناه الأول
