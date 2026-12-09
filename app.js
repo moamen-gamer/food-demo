@@ -1,16 +1,17 @@
 /* ==========================================================================
-   مطعم البركة — منطق الموقع
-   السلة والبيانات بتتحفظ في localStorage على المتصفح
+   Alex Food — منطق الموقع (منصة مطاعم)
+   كل البيانات في restaurants.js. السلة والطلبات بتتحفظ في localStorage.
+   السلة بتشتغل مع مطعم واحد في المرة: { restaurantId, items: { dishId: qty } }
    ========================================================================== */
 (function () {
   "use strict";
 
   var C = window.SITE_CONFIG;
-  var MENU = window.MENU;
-  var CATEGORIES = window.CATEGORIES;
+  var RESTO = window.RESTAURANTS || [];
+  var CUISINES = window.CUISINES || [{ id: "all", name: "الكل" }];
 
-  var VIEWS = ["home", "cart", "checkout", "orders", "support", "account"];
-  var STORE = { cart: "abk_cart_v1", customer: "abk_customer_v1", orders: "abk_orders_v1" };
+  var VIEWS = ["home", "restaurant", "cart", "checkout", "orders", "support", "account"];
+  var STORE = { cart: "af_cart_v2", customer: "af_customer_v1", orders: "af_orders_v2" };
 
   /* ---------------- أدوات مساعدة ---------------- */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -25,7 +26,7 @@
     } catch (e) { return fallback; }
   }
   function write(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* المتصفح قافل التخزين */ }
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* التخزين مقفول */ }
   }
 
   // تطبيع النص العربي عشان البحث يشتغل مهما اتكتبت الهمزات والتاء المربوطة
@@ -42,30 +43,57 @@
       .toLowerCase();
   }
 
-  function itemById(id) {
-    for (var i = 0; i < MENU.length; i++) if (MENU[i].id === id) return MENU[i];
+  function restaurantById(id) {
+    for (var i = 0; i < RESTO.length; i++) if (RESTO[i].id === id) return RESTO[i];
     return null;
   }
 
+  // بيرجّع { resto, dish } لأي صنف في أي مطعم
+  function findDish(dishId) {
+    for (var i = 0; i < RESTO.length; i++) {
+      var r = RESTO[i];
+      for (var j = 0; j < r.dishes.length; j++) {
+        if (r.dishes[j].id === dishId) return { resto: r, dish: r.dishes[j] };
+      }
+    }
+    return null;
+  }
+
+  function isPlaceholderNumber(number) {
+    return /^2010000000/.test(String(number || "").replace(/[^\d]/g, ""));
+  }
+
   /* ---------------- الحالة ---------------- */
+  var savedCart = read(STORE.cart, null);
   var state = {
-    cart: read(STORE.cart, {}),
+    cart: (savedCart && savedCart.items) ? savedCart : { restaurantId: null, items: {} },
     customer: read(STORE.customer, {}),
     orders: read(STORE.orders, []),
-    category: "all",
+    cuisine: "all",
     query: "",
-    sheetItem: null,
-    sheetQty: 1
+    sheet: null,          // { resto, dish }
+    sheetQty: 1,
+    pendingAdd: null,     // { dishId, qty } لما السلة فيها مطعم تاني
+    openResto: null       // id المطعم اللي صفحته مفتوحة
   };
 
+  function cartResto() {
+    return state.cart.restaurantId ? restaurantById(state.cart.restaurantId) : null;
+  }
+
   function cartLines() {
-    return Object.keys(state.cart)
-      .filter(function (id) { return state.cart[id] > 0 && itemById(id); })
+    var r = cartResto();
+    if (!r) return [];
+    return Object.keys(state.cart.items)
+      .filter(function (id) { return state.cart.items[id] > 0; })
       .map(function (id) {
-        var it = itemById(id);
-        var qty = state.cart[id];
-        return { id: id, name: it.name, price: it.price, img: it.img, qty: qty, line: it.price * qty };
-      });
+        var dish = null;
+        for (var i = 0; i < r.dishes.length; i++) if (r.dishes[i].id === id) dish = r.dishes[i];
+        if (!dish) return null;
+        var qty = state.cart.items[id];
+        return { id: id, name: dish.name, price: dish.price, img: dish.img, qty: qty, line: dish.price * qty };
+      })
+      .filter(Boolean);
   }
 
   function cartCount() {
@@ -73,9 +101,15 @@
   }
 
   function totals() {
+    var r = cartResto();
     var subtotal = cartLines().reduce(function (s, l) { return s + l.line; }, 0);
-    var delivery = subtotal === 0 ? 0 : (subtotal >= C.freeDeliveryOver ? 0 : C.deliveryFee);
-    return { subtotal: subtotal, delivery: delivery, total: subtotal + delivery };
+    if (!r || subtotal === 0) return { subtotal: 0, delivery: 0, total: 0, fee: 0, freeOver: 0, minOrder: 0 };
+    var freeOver = Number(r.freeDeliveryOver || 0);
+    var delivery = (freeOver && subtotal >= freeOver) ? 0 : Number(r.deliveryFee || 0);
+    return {
+      subtotal: subtotal, delivery: delivery, total: subtotal + delivery,
+      fee: Number(r.deliveryFee || 0), freeOver: freeOver, minOrder: Number(r.minOrder || 0)
+    };
   }
 
   function saveCart() { write(STORE.cart, state.cart); }
@@ -96,91 +130,190 @@
   }
 
   /* ---------------- التنقل ---------------- */
-  function currentView() {
-    var h = (location.hash || "").replace("#", "");
-    return VIEWS.indexOf(h) > -1 ? h : "home";
+  function parseHash() {
+    var raw = (location.hash || "").replace(/^#/, "");
+    if (!raw) return { view: "home", param: null };
+    var parts = raw.split("/");
+    var view = parts[0];
+    if (VIEWS.indexOf(view) === -1) return { view: "home", param: null };
+    return { view: view, param: parts[1] || null };
   }
 
-  function go(view) {
-    if (currentView() === view) { renderView(view); }
-    else { location.hash = view; }
+  function go(view, param) {
+    var target = "#" + view + (param ? "/" + param : "");
+    if (location.hash === target) render();
+    else location.hash = target;
   }
 
-  function renderView(view) {
+  function render() {
+    var route = parseHash();
+    if (route.view === "restaurant" && !restaurantById(route.param)) {
+      location.hash = "#home";
+      return;
+    }
     VIEWS.forEach(function (v) {
       var sec = $("#view-" + v);
-      if (sec) sec.hidden = v !== view;
+      if (sec) sec.hidden = v !== route.view;
     });
-    var tabFor = view === "checkout" ? "cart" : view;
+
+    var tabFor = (route.view === "checkout") ? "cart" : (route.view === "restaurant" ? "home" : route.view);
     $$(".tab").forEach(function (t) {
       if (t.dataset.tab === tabFor) t.setAttribute("aria-current", "page");
       else t.removeAttribute("aria-current");
     });
-    if (view === "cart") renderCart();
-    if (view === "checkout") renderCheckout();
-    if (view === "orders") renderOrders();
-    if (view === "account") renderAccount();
+
+    if (route.view === "home") renderHome();
+    if (route.view === "restaurant") renderRestaurant(route.param);
+    if (route.view === "cart") renderCart();
+    if (route.view === "checkout") renderCheckout();
+    if (route.view === "orders") renderOrders();
+    if (route.view === "account") renderAccount();
+
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 
-  /* ---------------- الرئيسية: المنيو ---------------- */
+  /* ---------------- الرئيسية: المطاعم ---------------- */
   function renderChips() {
-    var wrap = $("#chips");
-    wrap.innerHTML = CATEGORIES.map(function (c) {
-      var on = c.id === state.category;
-      return '<button class="chip" role="tab" data-cat="' + c.id + '" aria-selected="' + on + '">' + c.name + "</button>";
+    $("#chips").innerHTML = CUISINES.map(function (c) {
+      var on = c.id === state.cuisine;
+      return '<button class="chip" role="tab" data-cuisine="' + c.id + '" aria-selected="' + on + '">' + c.name + "</button>";
     }).join("");
   }
 
-  function filteredMenu() {
-    var q = norm(state.query);
-    return MENU.filter(function (it) {
-      var okCat = state.category === "all" || it.cat === state.category;
-      if (!okCat) return false;
-      if (!q) return true;
-      var catName = (CATEGORIES.filter(function (c) { return c.id === it.cat; })[0] || {}).name || "";
-      return norm(it.name + " " + it.desc + " " + catName).indexOf(q) > -1;
+  function dishMatches(resto, q) {
+    var hits = [];
+    resto.dishes.forEach(function (d) {
+      if (norm(d.name + " " + d.desc + " " + d.cat).indexOf(q) > -1) hits.push(d);
     });
+    return hits;
   }
 
-  function renderMenu() {
-    var list = filteredMenu();
-    var grid = $("#menuGrid");
-    grid.innerHTML = list.map(function (it) {
-      return '' +
-        '<article class="card" data-id="' + it.id + '">' +
-          '<div class="card-media">' +
-            '<img src="' + it.img + '" alt="' + it.name + '" loading="lazy" width="300" height="220">' +
-            (it.tag ? '<span class="tag">' + it.tag + "</span>" : "") +
-          "</div>" +
-          '<div class="card-body">' +
-            '<h3 class="card-name">' + it.name + "</h3>" +
-            '<p class="card-desc">' + it.desc + "</p>" +
-            '<div class="card-foot">' +
-              '<span class="price">' + money(it.price).replace(" ج.م", "<small>ج.م</small>") + "</span>" +
-              '<button class="add-btn" data-add="' + it.id + '" aria-label="أضف ' + it.name + ' للسلة">' +
-                '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
-              "</button>" +
-            "</div>" +
-          "</div>" +
-        "</article>";
-    }).join("");
+  function filteredRestaurants() {
+    var q = norm(state.query);
+    var out = [];
+    RESTO.forEach(function (r) {
+      if (state.cuisine !== "all" && r.cuisine !== state.cuisine) return;
+      if (!q) { out.push({ resto: r, dishes: [] }); return; }
+      var selfMatch = norm(r.name + " " + r.cuisineLabel + " " + r.area).indexOf(q) > -1;
+      var hits = dishMatches(r, q);
+      if (selfMatch || hits.length) out.push({ resto: r, dishes: hits.slice(0, 3) });
+    });
+    return out;
+  }
 
-    $("#menuEmpty").hidden = list.length > 0;
-    $("#menuCount").textContent = list.length ? list.length + " صنف" : "";
-    $("#menuTitle").textContent = state.query ? "نتايج البحث" : (state.category === "all" ? "المنيو" : (CATEGORIES.filter(function (c) { return c.id === state.category; })[0] || {}).name);
+  function restoCard(entry) {
+    var r = entry.resto;
+    var chips = entry.dishes.map(function (d) {
+      return '<button class="dish-hit" data-open-dish="' + d.id + '">' + d.name + " · " + money(d.price) + "</button>";
+    }).join("");
+    return '' +
+      '<article class="resto-card" data-resto="' + r.id + '">' +
+        '<div class="resto-cover">' +
+          '<img src="' + r.cover + '" alt="' + r.name + '" loading="lazy" width="800" height="420">' +
+          '<span class="resto-rating">' + Number(r.rating).toFixed(1) + " ★</span>" +
+          (r.tag ? '<span class="resto-tag">' + r.tag + "</span>" : "") +
+        "</div>" +
+        '<div class="resto-body">' +
+          '<h3 class="resto-name">' + r.name + "</h3>" +
+          '<p class="resto-cuisine">' + r.cuisineLabel + " · " + r.area + "</p>" +
+          '<div class="resto-meta">' +
+            "<span>" + r.deliveryTime + "</span>" +
+            "<span>توصيل " + money(r.deliveryFee) + "</span>" +
+            "<span>أقل طلب " + money(r.minOrder) + "</span>" +
+          "</div>" +
+          (chips ? '<div class="dish-hits">' + chips + "</div>" : "") +
+        "</div>" +
+      "</article>";
+  }
+
+  function renderHome() {
+    var list = filteredRestaurants();
+    $("#restoList").innerHTML = list.map(restoCard).join("");
+    $("#restoEmpty").hidden = list.length > 0;
+    $("#restoCount").textContent = list.length ? list.length + " مطعم" : "";
+    $("#restoTitle").textContent = state.query
+      ? "نتايج البحث"
+      : (state.cuisine === "all" ? "المطاعم" : ((CUISINES.filter(function (c) { return c.id === state.cuisine; })[0] || {}).name || "المطاعم"));
+  }
+
+  /* ---------------- صفحة المطعم ---------------- */
+  function renderRestaurant(id) {
+    var r = restaurantById(id);
+    if (!r) return;
+    state.openResto = id;
+
+    $("#restoCover").src = r.cover;
+    $("#restoCover").alt = r.name;
+    $("#restoName").textContent = r.name;
+    $("#restoCuisine").textContent = r.cuisineLabel + " · " + r.area;
+    $("#restoStats").innerHTML =
+      '<span class="stat"><strong>' + Number(r.rating).toFixed(1) + " ★</strong><small>التقييم</small></span>" +
+      '<span class="stat"><strong>' + r.deliveryTime + "</strong><small>وقت التوصيل</small></span>" +
+      '<span class="stat"><strong>' + money(r.deliveryFee) + "</strong><small>التوصيل</small></span>" +
+      '<span class="stat"><strong>' + money(r.minOrder) + "</strong><small>أقل طلب</small></span>";
+
+    var note = $("#restoPlaceholder");
+    if (isPlaceholderNumber(r.whatsappNumber)) {
+      note.hidden = false;
+      note.textContent = "رقم واتساب " + r.name + " تجريبي — الطلب مش هيوصل للمطعم لحد ما الرقم الحقيقي يتحدد.";
+    } else {
+      note.hidden = true;
+    }
+
+    // تجميع الأصناف تحت أقسامها بترتيب ظهورها في البيانات
+    var groups = [];
+    r.dishes.forEach(function (d) {
+      var g = groups.filter(function (x) { return x.cat === d.cat; })[0];
+      if (!g) { g = { cat: d.cat, dishes: [] }; groups.push(g); }
+      g.dishes.push(d);
+    });
+
+    $("#restoMenu").innerHTML = groups.map(function (g) {
+      return '' +
+        '<div class="menu-group">' +
+          '<div class="section-head"><h2>' + g.cat + '</h2><span class="count">' + g.dishes.length + " صنف</span></div>" +
+          '<div class="grid">' + g.dishes.map(dishCard).join("") + "</div>" +
+        "</div>";
+    }).join("");
+  }
+
+  function dishCard(d) {
+    return '' +
+      '<article class="card" data-dish="' + d.id + '" id="dish-' + d.id + '">' +
+        '<div class="card-media">' +
+          '<img src="' + d.img + '" alt="' + d.name + '" loading="lazy" width="300" height="220">' +
+          (d.tag ? '<span class="tag">' + d.tag + "</span>" : "") +
+        "</div>" +
+        '<div class="card-body">' +
+          '<h3 class="card-name">' + d.name + "</h3>" +
+          '<p class="card-desc">' + d.desc + "</p>" +
+          '<div class="card-foot">' +
+            '<span class="price">' + money(d.price).replace(" ج.م", "<small>ج.م</small>") + "</span>" +
+            '<button class="add-btn" data-add="' + d.id + '" aria-label="أضف ' + d.name + ' للسلة">' +
+              '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
+            "</button>" +
+          "</div>" +
+        "</div>" +
+      "</article>";
   }
 
   /* ---------------- السلة ---------------- */
   function renderCart() {
     var lines = cartLines();
     var empty = lines.length === 0;
+    var r = cartResto();
+
     $("#cartEmpty").hidden = !empty;
     $("#cartBody").hidden = empty;
     $("#clearCartBtn").hidden = empty;
 
-    var list = $("#cartList");
-    list.innerHTML = lines.map(function (l) {
+    if (r) {
+      $("#cartRestoImg").src = r.cover;
+      $("#cartRestoImg").alt = r.name;
+      $("#cartRestoName").textContent = r.name;
+    }
+
+    $("#cartList").innerHTML = lines.map(function (l) {
       return '' +
         '<li class="cart-item" data-id="' + l.id + '">' +
           '<img src="' + l.img + '" alt="' + l.name + '" width="62" height="62">' +
@@ -207,26 +340,45 @@
     $("#sumDelivery").innerHTML = t.delivery === 0 ? '<span class="free">مجاني</span>' : money(t.delivery);
     $("#sumTotal").textContent = money(t.total);
 
-    var below = t.subtotal < C.minOrder;
+    var below = t.subtotal < t.minOrder;
     var hint = $("#minOrderHint");
     hint.hidden = !below;
     hint.className = "hint warn";
-    hint.textContent = below ? "أقل قيمة للطلب " + money(C.minOrder) + " — زوّد أصناف بقيمة " + money(C.minOrder - t.subtotal) + " كمان." : "";
+    hint.textContent = below
+      ? "أقل قيمة للطلب من " + r.name + " هي " + money(t.minOrder) + " — زوّد بقيمة " + money(t.minOrder - t.subtotal) + " كمان."
+      : "";
     $("#goCheckoutBtn").disabled = below || empty;
   }
 
-  function addToCart(id, qty) {
-    if (!itemById(id)) return;
-    state.cart[id] = (state.cart[id] || 0) + (qty || 1);
+  function addToCart(dishId, qty) {
+    var hit = findDish(dishId);
+    if (!hit) return;
+    var r = hit.resto;
+    var n = qty || 1;
+
+    // مطعم مختلف والسلة فيها حاجة؟ نسأل الأول
+    if (state.cart.restaurantId && state.cart.restaurantId !== r.id && cartLines().length) {
+      openSwitch(hit.resto, dishId, n);
+      return;
+    }
+
+    if (state.cart.restaurantId !== r.id) {
+      state.cart = { restaurantId: r.id, items: {} };
+    }
+    state.cart.items[dishId] = (state.cart.items[dishId] || 0) + n;
     saveCart();
     updateBadges();
-    renderCart();
-    toast("تمت إضافة " + itemById(id).name + " للسلة");
+    if (parseHash().view === "cart") renderCart();
+    toast("تمت إضافة " + hit.dish.name + " من " + r.name);
   }
 
-  function setQty(id, qty) {
-    if (qty <= 0) delete state.cart[id];
-    else state.cart[id] = qty;
+  function setQty(dishId, qty) {
+    if (!state.cart.restaurantId) return;
+    if (qty <= 0) delete state.cart.items[dishId];
+    else state.cart.items[dishId] = qty;
+    if (!Object.keys(state.cart.items).length) {
+      state.cart = { restaurantId: null, items: {} };
+    }
     saveCart();
     updateBadges();
     renderCart();
@@ -234,25 +386,47 @@
 
   function updateBadges() {
     var n = cartCount();
-    [["#cartBadge"], ["#tabCartBadge"]].forEach(function (pair) {
-      var el = $(pair[0]);
+    ["#cartBadge", "#tabCartBadge"].forEach(function (sel) {
+      var el = $(sel);
       if (!el) return;
       el.textContent = n;
       el.hidden = n === 0;
     });
   }
 
+  /* ---------------- نافذة تغيير المطعم ---------------- */
+  function openSwitch(newResto, dishId, qty) {
+    var old = cartResto();
+    state.pendingAdd = { dishId: dishId, qty: qty };
+    $("#switchDesc").textContent =
+      "السلة فيها أصناف من " + (old ? old.name : "مطعم تاني") + ". لو كمّلت هتمسحها وتضيف من " + newResto.name + ".";
+    $("#switchBackdrop").hidden = false;
+  }
+  function closeSwitch() {
+    $("#switchBackdrop").hidden = true;
+    state.pendingAdd = null;
+  }
+
   /* ---------------- إتمام الطلب ---------------- */
   function renderCheckout() {
     var lines = cartLines();
+    var r = cartResto();
     var t = totals();
+
     $("#checkoutItems").innerHTML = lines.map(function (l) {
       return '<li><span>' + l.name + ' <span class="q">× ' + l.qty + "</span></span><span>" + money(l.line) + "</span></li>";
     }).join("") || '<li><span>السلة فاضية</span></li>';
+
+    if (r) {
+      $("#coRestoImg").src = r.cover;
+      $("#coRestoImg").alt = r.name;
+      $("#coRestoName").textContent = r.name;
+    }
+
     $("#coSubtotal").textContent = money(t.subtotal);
     $("#coDelivery").innerHTML = t.delivery === 0 ? '<span class="free">مجاني</span>' : money(t.delivery);
     $("#coTotal").textContent = money(t.total);
-    $("#waNote").hidden = !C.isPlaceholderNumber;
+    $("#waNote").hidden = !(r && isPlaceholderNumber(r.whatsappNumber));
 
     var cust = state.customer || {};
     if (cust.name && !$("#fName").value) $("#fName").value = cust.name;
@@ -272,8 +446,9 @@
 
   function buildOrderMessage(order) {
     var lines = [];
-    lines.push("طلب جديد من " + C.brandName);
+    lines.push("طلب جديد من " + C.brandName + " — " + order.restaurantName);
     lines.push("-----------------------------");
+    lines.push("المطعم: " + order.restaurantName);
     lines.push("الاسم: " + order.name);
     lines.push("الموبايل: " + order.phone);
     lines.push("العنوان: " + order.address);
@@ -291,10 +466,9 @@
     return lines.join("\n");
   }
 
-  function whatsappNumber() { return String(C.whatsappNumber).replace(/[^\d]/g, ""); }
-
-  function buildWaLink(text) {
-    return "https://wa.me/" + whatsappNumber() + "?text=" + encodeURIComponent(text);
+  function buildWaLink(number, text) {
+    var digits = String(number || "").replace(/[^\d]/g, "");
+    return "https://wa.me/" + digits + "?text=" + encodeURIComponent(text);
   }
 
   function validateForm() {
@@ -318,13 +492,22 @@
   function submitOrder(e) {
     if (e) e.preventDefault();
     var lines = cartLines();
-    if (!lines.length) { toast("السلة فاضية — اختار أكلك الأول"); go("cart"); return; }
-    if (!validateForm()) { toast("كمّل البيانات الناقصة"); return; }
+    var r = cartResto();
+    if (!lines.length || !r) { toast("السلة فاضية — اختار مطعم وأكلك الأول"); go("cart"); return; }
 
     var t = totals();
+    if (t.subtotal < t.minOrder) {
+      toast("أقل قيمة للطلب من " + r.name + " هي " + money(t.minOrder));
+      go("cart");
+      return;
+    }
+    if (!validateForm()) { toast("كمّل البيانات الناقصة"); return; }
+
     var now = new Date();
     var order = {
       number: String(now.getTime()).slice(-5),
+      restaurantId: r.id,
+      restaurantName: r.name,
       name: $("#fName").value.trim(),
       phone: $("#fPhone").value.trim(),
       address: $("#fAddress").value.trim(),
@@ -339,22 +522,21 @@
     };
 
     var message = buildOrderMessage(order);
-    var link = buildWaLink(message);
+    // كل مطعم له رقم واتساب خاص بيه
+    var link = buildWaLink(r.whatsappNumber, message);
 
-    // نحفظ بيانات العميل عشان الطلب الجاي يتملى لوحده
     state.customer = { name: order.name, phone: order.phone, address: order.address };
     write(STORE.customer, state.customer);
 
-    // نحفظ الطلب في "طلباتي" (على الجهاز بس)
     state.orders.unshift({
       number: order.number, iso: order.iso, dateLabel: order.dateLabel,
+      restaurantName: order.restaurantName,
       items: order.items.map(function (l) { return { name: l.name, qty: l.qty, line: l.line }; }),
       total: order.total, status: order.status
     });
     state.orders = state.orders.slice(0, 10);
     write(STORE.orders, state.orders);
 
-    // فتح واتساب بالرسالة الجاهزة
     $("#openWaBtn").href = link;
     var win = window.open(link, "_blank");
     $("#orderDone").hidden = false;
@@ -362,8 +544,7 @@
     hideToast();
     if (!win) toast("لو واتساب مفتحش، اضغط زرار فتح واتساب");
 
-    // السلة بتتفضى بعد تجهيز الطلب
-    state.cart = {};
+    state.cart = { restaurantId: null, items: {} };
     saveCart();
     updateBadges();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -371,9 +552,11 @@
 
   function copyOrder() {
     var lines = cartLines();
-    if (!lines.length) { toast("السلة فاضية"); return; }
+    var r = cartResto();
+    if (!lines.length || !r) { toast("السلة فاضية"); return; }
     var t = totals();
     var order = {
+      restaurantName: r.name,
       name: $("#fName").value.trim() || "—",
       phone: $("#fPhone").value.trim() || "—",
       address: $("#fAddress").value.trim() || "—",
@@ -408,6 +591,7 @@
             '<span class="order-id">طلب رقم <span dir="ltr">' + o.number + "</span></span>" +
             '<span class="order-status">' + o.status + "</span>" +
           "</div>" +
+          (o.restaurantName ? '<div class="order-resto">' + o.restaurantName + "</div>" : "") +
           '<div class="order-meta">' + o.dateLabel + "</div>" +
           '<div class="order-items">' + o.items.map(function (i) { return i.qty + " × " + i.name; }).join(" · ") + "</div>" +
           '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
@@ -424,90 +608,106 @@
   }
 
   /* ---------------- نافذة الصنف ---------------- */
-  function openSheet(id) {
-    var it = itemById(id);
-    if (!it) return;
-    state.sheetItem = it;
+  function openSheet(dishId) {
+    var hit = findDish(dishId);
+    if (!hit) return;
+    state.sheet = hit;
     state.sheetQty = 1;
-    $("#sheetImg").src = it.img;
-    $("#sheetImg").alt = it.name;
-    $("#sheetName").textContent = it.name;
-    $("#sheetDesc").textContent = it.desc;
+    $("#sheetImg").src = hit.dish.img;
+    $("#sheetImg").alt = hit.dish.name;
+    $("#sheetName").textContent = hit.dish.name;
+    $("#sheetDesc").textContent = hit.dish.desc + " — من " + hit.resto.name;
     $("#sheetQty").textContent = "1";
-    $("#sheetPrice").textContent = money(it.price);
+    $("#sheetPrice").textContent = money(hit.dish.price);
     $("#sheetBackdrop").hidden = false;
   }
-  function closeSheet() { $("#sheetBackdrop").hidden = true; state.sheetItem = null; }
+  function closeSheet() { $("#sheetBackdrop").hidden = true; state.sheet = null; }
 
   function syncSheetPrice() {
-    if (!state.sheetItem) return;
+    if (!state.sheet) return;
     $("#sheetQty").textContent = state.sheetQty;
-    $("#sheetPrice").textContent = money(state.sheetItem.price * state.sheetQty);
+    $("#sheetPrice").textContent = money(state.sheet.dish.price * state.sheetQty);
   }
 
   /* ---------------- التهيئة ---------------- */
   function init() {
-    // بيانات العلامة من ملف الإعدادات
     $$("[data-brand]").forEach(function (el) { el.textContent = C.brandName; });
     $$("[data-tagline]").forEach(function (el) { el.textContent = C.brandTagline; });
-    document.title = C.brandName + " — اطلب أونلاين";
-    $("#promoStripText").textContent = "توصيل مجاني للطلبات فوق " + money(C.freeDeliveryOver);
-    $("#heroTime").textContent = C.deliveryTime;
+    document.title = C.brandName + " — اطلب من مطاعم إسكندرية";
+
+    $("#promoStripText").textContent = RESTO.length + " مطاعم في إسكندرية — توصيل للبيت";
     $("#addressValue").textContent = "البيت · " + C.address;
     $("#supportPhoneNum").textContent = C.phoneNumber;
     $("#supportPhone").href = "tel:" + String(C.phoneNumber).replace(/[^\d+]/g, "");
     $("#supportHours").textContent = C.workingHours;
-    $("#supportAddress").textContent = C.address;
+    $("#supportAddress").textContent = C.deliveryAreas.join("، ");
     $("#faqAreas").textContent = C.deliveryAreas.join("، ");
-    $("#supportWa").href = buildWaLink("مرحبًا " + C.brandName + "، عندي سؤال بخصوص طلب.");
+    $("#supportWa").href = buildWaLink(C.whatsappNumber, "مرحبًا " + C.brandName + "، عندي سؤال بخصوص طلب.");
     $("#aboutBrand").textContent = C.brandName;
-    $("#areasFee").textContent = money(C.deliveryFee);
-    $("#areasFree").textContent = money(C.freeDeliveryOver);
     $("#areasList").innerHTML = C.deliveryAreas.map(function (a) { return "<li>" + a + "</li>"; }).join("");
 
     renderChips();
-    renderMenu();
     updateBadges();
+    render();
     renderCart();
     renderCheckout();
     renderOrders();
     renderAccount();
-    renderView(currentView());
 
     // البحث
     var search = $("#searchInput");
     search.addEventListener("input", function () {
       state.query = search.value;
       $("#searchClear").hidden = !state.query;
-      renderMenu();
+      if (parseHash().view !== "home") go("home");
+      else renderHome();
     });
     $("#searchClear").addEventListener("click", function () {
-      search.value = ""; state.query = ""; $("#searchClear").hidden = true; renderMenu(); search.focus();
+      search.value = ""; state.query = ""; $("#searchClear").hidden = true; renderHome(); search.focus();
     });
 
-    // الأقسام
+    // شرائح الأقسام
     $("#chips").addEventListener("click", function (e) {
-      var btn = e.target.closest("[data-cat]");
+      var btn = e.target.closest("[data-cuisine]");
       if (!btn) return;
-      state.category = btn.dataset.cat;
+      state.cuisine = btn.dataset.cuisine;
       renderChips();
-      renderMenu();
-      var chips = $("#chips");
-      var active = $('[data-cat="' + state.category + '"]', chips);
+      renderHome();
+      var active = $('[data-cuisine="' + state.cuisine + '"]', $("#chips"));
       if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     });
 
     $("#resetFilters").addEventListener("click", function () {
-      state.query = ""; state.category = "all"; $("#searchInput").value = ""; $("#searchClear").hidden = true;
-      renderChips(); renderMenu();
+      state.query = ""; state.cuisine = "all";
+      $("#searchInput").value = ""; $("#searchClear").hidden = true;
+      renderChips(); renderHome();
     });
 
-    // كروت المنيو: إضافة سريعة أو فتح التفاصيل
-    $("#menuGrid").addEventListener("click", function (e) {
+    // كروت المطاعم + نتايج الأصناف
+    $("#restoList").addEventListener("click", function (e) {
+      var dishHit = e.target.closest("[data-open-dish]");
+      if (dishHit) {
+        var hit = findDish(dishHit.dataset.openDish);
+        if (hit) {
+          go("restaurant", hit.resto.id);
+          setTimeout(function () {
+            var el = document.getElementById("dish-" + hit.dish.id);
+            if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "center" });
+          }, 120);
+        }
+        return;
+      }
+      var card = e.target.closest("[data-resto]");
+      if (card) go("restaurant", card.dataset.resto);
+    });
+
+    // صفحة المطعم
+    $("#restoBack").addEventListener("click", function () { go("home"); });
+    $("#restoMenu").addEventListener("click", function (e) {
       var add = e.target.closest("[data-add]");
       if (add) { e.stopPropagation(); addToCart(add.dataset.add, 1); return; }
       var card = e.target.closest(".card");
-      if (card) openSheet(card.dataset.id);
+      if (card) openSheet(card.dataset.dish);
     });
 
     // السلة
@@ -515,30 +715,50 @@
       var inc = e.target.closest("[data-inc]");
       var dec = e.target.closest("[data-dec]");
       var rem = e.target.closest("[data-remove]");
-      if (inc) setQty(inc.dataset.inc, (state.cart[inc.dataset.inc] || 0) + 1);
-      else if (dec) setQty(dec.dataset.dec, (state.cart[dec.dataset.dec] || 0) - 1);
+      if (inc) setQty(inc.dataset.inc, (state.cart.items[inc.dataset.inc] || 0) + 1);
+      else if (dec) setQty(dec.dataset.dec, (state.cart.items[dec.dataset.dec] || 0) - 1);
       else if (rem) { setQty(rem.dataset.remove, 0); toast("اتشال من السلة"); }
     });
     $("#clearCartBtn").addEventListener("click", function () {
-      state.cart = {}; saveCart(); updateBadges(); renderCart(); toast("السلة اتفضّت");
+      state.cart = { restaurantId: null, items: {} };
+      saveCart(); updateBadges(); renderCart(); toast("السلة اتفضّت");
+    });
+    $("#cartRestoOpen").addEventListener("click", function () {
+      var r = cartResto();
+      if (r) go("restaurant", r.id);
     });
     $("#goMenuBtn").addEventListener("click", function () { go("home"); });
     $("#ordersGoMenu").addEventListener("click", function () { go("home"); });
     $("#goCheckoutBtn").addEventListener("click", function () { go("checkout"); });
     $("#checkoutBack").addEventListener("click", function () { go("cart"); });
 
-    // شريط التنقل + أيقونة السلة
+    // شريط التنقل
     $$(".tab").forEach(function (t) {
       t.addEventListener("click", function () { go(t.dataset.tab); });
     });
     $("#headerCartBtn").addEventListener("click", function () { go("cart"); });
     $("#heroCta").addEventListener("click", function () {
-      $("#menuTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+      $("#restoTitle").scrollIntoView({ behavior: "smooth", block: "start" });
     });
     $("#addressRow").addEventListener("click", function () { $("#areasBackdrop").hidden = false; });
     $("#areasClose").addEventListener("click", function () { $("#areasBackdrop").hidden = true; });
     $("#areasBackdrop").addEventListener("click", function (e) {
       if (e.target === $("#areasBackdrop")) $("#areasBackdrop").hidden = true;
+    });
+
+    // نافذة تغيير المطعم
+    $("#switchCancel").addEventListener("click", closeSwitch);
+    $("#switchBackdrop").addEventListener("click", function (e) {
+      if (e.target === $("#switchBackdrop")) closeSwitch();
+    });
+    $("#switchConfirm").addEventListener("click", function () {
+      var pending = state.pendingAdd;
+      state.cart = { restaurantId: null, items: {} };
+      saveCart();
+      closeSwitch();
+      if (pending) addToCart(pending.dishId, pending.qty);
+      updateBadges();
+      if (parseHash().view === "cart") renderCart();
     });
 
     // نافذة الصنف
@@ -549,12 +769,14 @@
     $("#sheetPlus").addEventListener("click", function () { state.sheetQty += 1; syncSheetPrice(); });
     $("#sheetMinus").addEventListener("click", function () { state.sheetQty = Math.max(1, state.sheetQty - 1); syncSheetPrice(); });
     $("#sheetAdd").addEventListener("click", function () {
-      if (!state.sheetItem) return;
-      addToCart(state.sheetItem.id, state.sheetQty);
+      if (!state.sheet) return;
+      var dishId = state.sheet.dish.id;
+      var qty = state.sheetQty;
       closeSheet();
+      addToCart(dishId, qty);
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { closeSheet(); $("#areasBackdrop").hidden = true; }
+      if (e.key === "Escape") { closeSheet(); closeSwitch(); $("#areasBackdrop").hidden = true; }
     });
 
     // الطلب
@@ -582,7 +804,9 @@
     $("#accSupport").addEventListener("click", function () { go("support"); });
     $("#accAddressBtn").addEventListener("click", function () { $("#areasBackdrop").hidden = false; });
     $("#accClear").addEventListener("click", function () {
-      state.cart = {}; state.customer = {}; state.orders = [];
+      state.cart = { restaurantId: null, items: {} };
+      state.customer = {};
+      state.orders = [];
       try {
         localStorage.removeItem(STORE.cart);
         localStorage.removeItem(STORE.customer);
@@ -592,7 +816,7 @@
       toast("اتمسحت البيانات المحفوظة");
     });
 
-    window.addEventListener("hashchange", function () { renderView(currentView()); });
+    window.addEventListener("hashchange", render);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

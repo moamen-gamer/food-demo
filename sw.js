@@ -2,7 +2,7 @@
    مطعم البركة — service worker (يخلي الموقع يفتح من غير نت)
    غيّر رقم النسخة لما تعدّل أي ملف من ملفات الموقع
    ========================================================================== */
-const CACHE = "abk-shell-v3";
+const CACHE = "alexfood-shell-v5";
 
 const SHELL = [
   "./",
@@ -10,14 +10,24 @@ const SHELL = [
   "styles.css",
   "app.js",
   "config.js",
-  "menu.js",
+  "restaurants.js",
   "manifest.json",
+  "favicon.ico",
+  "favicon-32.png",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png",
+  "apple-touch-icon-180.png",
+  "logo-lockup-on-orange.png",
+  "logo-lockup-on-light.png",
   "assets/fonts/cairo-arabic.woff2",
   "assets/fonts/cairo-latin.woff2",
-  "assets/img/icon-192.png",
-  "assets/img/icon-512.png",
-  "assets/img/icon-maskable-512.png",
-  "assets/img/apple-touch-icon.png",
+  "assets/img/cover-koshari.svg",
+  "assets/img/cover-shawarma.svg",
+  "assets/img/cover-grill.svg",
+  "assets/img/cover-pizza.svg",
+  "assets/img/cover-burger.svg",
+  "assets/img/cover-breakfast.svg",
   "assets/img/basbousa.svg",
   "assets/img/burger.svg",
   "assets/img/falafel.svg",

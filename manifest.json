@@ -2,7 +2,7 @@
   "id": "/food-demo/",
   "name": "Alex Food",
   "short_name": "Alex Food",
-  "description": "اطلب أكل من Alex Food أونلاين: منيو، سلة، وطلب على واتساب.",
+  "description": "Alex Food: اطلب أكل من مطاعم إسكندرية — منيو لكل مطعم، سلة، والطلب على واتساب المطعم.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/food-demo/",
@@ -18,19 +18,19 @@
   ],
   "icons": [
     {
-      "src": "assets/img/icon-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/img/icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/img/icon-maskable-512.png",
+      "src": "icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -43,7 +43,7 @@
       "url": "/food-demo/#cart",
       "icons": [
         {
-          "src": "assets/img/icon-192.png",
+          "src": "icon-192.png",
           "sizes": "192x192"
         }
       ]

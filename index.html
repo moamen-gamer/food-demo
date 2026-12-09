@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FF681F">
-<title>Alex Food — اطلب أونلاين</title>
-<meta name="description" content="اطلب أكل من Alex Food أونلاين: منيو، سلة، وطلب على واتساب.">
+<title>Alex Food — اطلب من مطاعم إسكندرية</title>
+<meta name="description" content="Alex Food: اطلب أكل من مطاعم إسكندرية أونلاين — منيو لكل مطعم، سلة، والطلب على واتساب المطعم.">
 
 <!-- ===== تطبيق ويب قابل للتثبيت (PWA) ===== -->
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/img/icon-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="assets/img/icon-512.png">
-<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32">
+<link rel="icon" type="image/png" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Alex Food">
@@ -25,17 +26,12 @@
 <header class="topbar">
   <div class="demo-flag" role="note">
     <span class="demo-flag-pill">نسخة تجريبية</span>
-    <span>بيانات وأسعار وصور أمثلة — الطلب مش هيوصل لمطعم حقيقي</span>
+    <span>مطاعم وأسعار وأرقام واتساب أمثلة — الطلب مش هيوصل لمطعم حقيقي</span>
   </div>
   <div class="brand">
-    <span class="brand-logo" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 10h16"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M4 20h16"/><path d="M12 3v3"/>
-      </svg>
-    </span>
     <span class="brand-text">
-      <span class="brand-name" data-brand>Alex Food</span>
-      <span class="brand-sub" data-tagline>أكل بيتي طازة كل يوم</span>
+      <img class="brand-lockup" src="logo-lockup-on-orange.png" alt="Alex Food" height="42" width="151">
+      <span class="brand-sub" data-tagline>اطلب من مطاعم إسكندرية</span>
     </span>
   </div>
   <button class="icon-btn" id="headerCartBtn" aria-label="فتح السلة">
@@ -49,21 +45,21 @@
 
 <main id="main">
 
-  <!-- ===================== الرئيسية ===================== -->
+  <!-- ===================== الرئيسية: المطاعم ===================== -->
   <section class="view" id="view-home">
     <div class="notice-strip">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 9v6h4l6 4V5L8 9H4Z"/><path d="M18 9a4 4 0 0 1 0 6"/>
       </svg>
-      <span id="promoStripText">توصيل مجاني للطلبات فوق ٢٠٠ ج.م</span>
+      <span id="promoStripText">توصيل من مطاعم إسكندرية للبيت</span>
     </div>
 
     <div class="hero">
       <div class="hero-copy">
-        <span class="hero-kicker">عرض الأسبوع</span>
-        <h2 class="hero-title">أول طلب عليه خصم ١٥٪</h2>
-        <p class="hero-sub">اطلب أكلك المفضل ويوصلك سخن في <span id="heroTime">٣٥–٤٥ دقيقة</span></p>
-        <button class="hero-cta" id="heroCta">اطلب دلوقتي</button>
+        <span class="hero-kicker">Alex Food</span>
+        <h2 class="hero-title">اطلب من أحلى مطاعم إسكندرية</h2>
+        <p class="hero-sub">اختار مطعم، حط طلبك، وابعته على واتساب المطعم</p>
+        <button class="hero-cta" id="heroCta">اتفرج على المطاعم</button>
       </div>
       <div class="hero-art" aria-hidden="true">
         <span class="hero-dot d1"></span>
@@ -96,25 +92,44 @@
         <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
       </svg>
       <input id="searchInput" type="search" inputmode="search" autocomplete="off"
-             placeholder="بتدوّر على إيه؟ مطعم، أكلة..." aria-label="ابحث في المنيو">
+             placeholder="دوّر على مطعم أو أكلة... كشري، بيتزا، برجر" aria-label="ابحث في المطاعم والأكل">
       <button class="search-clear" id="searchClear" hidden aria-label="مسح البحث">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
 
-    <div class="chips" id="chips" role="tablist" aria-label="أقسام المنيو"></div>
+    <div class="chips" id="chips" role="tablist" aria-label="أقسام المطاعم"></div>
 
     <div class="section-head">
-      <h2 id="menuTitle">المنيو</h2>
-      <span class="count" id="menuCount"></span>
+      <h2 id="restoTitle">المطاعم</h2>
+      <span class="count" id="restoCount"></span>
     </div>
 
-    <div class="grid" id="menuGrid"></div>
+    <div class="resto-list" id="restoList"></div>
 
-    <div class="empty" id="menuEmpty" hidden>
+    <div class="empty" id="restoEmpty" hidden>
       <p>مفيش نتائج للبحث ده.</p>
-      <button class="link-btn" id="resetFilters">شوف المنيو كله</button>
+      <button class="link-btn" id="resetFilters">شوف كل المطاعم</button>
     </div>
+  </section>
+
+  <!-- ===================== صفحة المطعم ===================== -->
+  <section class="view view-flush" id="view-restaurant" hidden>
+    <div class="resto-hero">
+      <img id="restoCover" src="" alt="" width="800" height="420">
+      <button class="back-btn light" id="restoBack" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="resto-head">
+      <h1 class="resto-title" id="restoName">—</h1>
+      <p class="resto-sub" id="restoCuisine">—</p>
+      <div class="resto-stats" id="restoStats"></div>
+      <p class="hint warn" id="restoPlaceholder" hidden></p>
+    </div>
+
+    <div id="restoMenu"></div>
   </section>
 
   <!-- ===================== السلة ===================== -->
@@ -131,10 +146,19 @@
         </svg>
       </span>
       <p>السلة فاضية لحد دلوقتي.</p>
-      <button class="btn btn-outline" id="goMenuBtn">اتفرج على المنيو</button>
+      <button class="btn btn-outline" id="goMenuBtn">اتفرج على المطاعم</button>
     </div>
 
     <div id="cartBody" hidden>
+      <div class="cart-resto" id="cartResto">
+        <img id="cartRestoImg" src="" alt="" width="48" height="48">
+        <div class="cr-text">
+          <span class="cr-label">الطلب من</span>
+          <strong id="cartRestoName">—</strong>
+        </div>
+        <button class="link-btn" id="cartRestoOpen">المنيو</button>
+      </div>
+
       <ul class="cart-list" id="cartList"></ul>
       <div class="summary">
         <div class="sum-row"><span>المجموع</span><span id="sumSubtotal">0 ج.م</span></div>
@@ -154,6 +178,14 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
       </button>
       <h2>إتمام الطلب</h2>
+    </div>
+
+    <div class="cart-resto" id="coResto">
+      <img id="coRestoImg" src="" alt="" width="48" height="48">
+      <div class="cr-text">
+        <span class="cr-label">الطلب من</span>
+        <strong id="coRestoName">—</strong>
+      </div>
     </div>
 
     <form id="checkoutForm" novalidate>
@@ -186,16 +218,16 @@
       </div>
 
       <p class="wa-note" id="waNote" hidden>
-        <strong>رقم واتساب تجريبي:</strong> الطلب مش هيوصل للمطعم لحد ما الرقم الحقيقي يتحدد في ملف الإعدادات.
+        <strong>رقم واتساب تجريبي:</strong> الطلب هيروح على رقم واتساب تجريبي للمطعم، فمش هيوصل لحد لحد ما الرقم الحقيقي يتحدد.
       </p>
 
       <button type="submit" class="btn btn-whatsapp btn-block" id="sendOrderBtn">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
           <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.6-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.6-.7c.1-.2.1-.3 0-.5l-.7-1.6c-.1-.2-.3-.2-.5-.2h-.5c-.2 0-.5.1-.7.4-.3.3-.9 1-.9 2.1 0 1.2.9 2.4 1 2.6.1.2 1.7 2.7 4.2 3.7 1.5.6 2.1.6 2.8.5.5-.1 1.3-.5 1.5-1.1.2-.5.2-1 .1-1.1 0-.1-.1-.2-.2-.3Z"/>
         </svg>
-        إرسال الطلب على واتساب
+        إرسال الطلب على واتساب المطعم
       </button>
-      <p class="hint center">هيفتح واتساب برسالة جاهزة فيها تفاصيل الطلب — ابعت الرسالة عشان نستلم الطلب.</p>
+      <p class="hint center">هيفتح واتساب برسالة جاهزة فيها اسم المطعم وتفاصيل الطلب — ابعت الرسالة عشان المطعم يستلم الطلب.</p>
       <button type="button" class="btn btn-ghost btn-block" id="copyOrderBtn">نسخ تفاصيل الطلب</button>
     </form>
 
@@ -232,7 +264,7 @@
       <span class="cc-ico wa" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Z"/></svg>
       </span>
-      <span class="cc-text"><strong>واتساب المطعم</strong><span>أسرع طريقة للتواصل</span></span>
+      <span class="cc-text"><strong>واتساب Alex Food</strong><span>أسرع طريقة للتواصل</span></span>
     </a>
 
     <a class="contact-card" id="supportPhone" href="#">
@@ -253,14 +285,18 @@
         <span class="info-ico" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
         </span>
-        <span><strong>العنوان</strong><br><span id="supportAddress">—</span></span>
+        <span><strong>بنوصل في</strong><br><span id="supportAddress">—</span></span>
       </div>
     </div>
 
     <h3 class="sub-head">أسئلة متكررة</h3>
     <details class="faq">
-      <summary>التوصيل بياخد قد إيه؟</summary>
-      <p>عادة من ٣٥ لـ ٤٥ دقيقة حسب المنطقة والزحمة.</p>
+      <summary>الطلب بيروح لمين؟</summary>
+      <p>كل مطعم له رقم واتساب خاص بيه. لما تخلص الطلب، الرسالة بتتفتح على واتساب المطعم اللي طلبت منه، فيها الأصناف والإجمالي.</p>
+    </details>
+    <details class="faq">
+      <summary>ينفع أطلب من أكتر من مطعم في نفس السلة؟</summary>
+      <p>السلة بتشتغل مع مطعم واحد كل مرة، عشان كل مطعم بيوصّل بنفسه. لو حبيت تضيف من مطعم تاني، هنقولك تفضي السلة الأول.</p>
     </details>
     <details class="faq">
       <summary>بتوصلوا لفين؟</summary>
@@ -296,9 +332,9 @@
 
     <div class="info-card about">
       <strong id="aboutBrand">—</strong>
-      <p>نسخة تجريبية (بروتوتايب) للموقع. المنيو والأسعار وبيانات التواصل كلها أمثلة، ولسه محتاجة بيانات المطعم الحقيقية.</p>
+      <p>نسخة تجريبية (بروتوتايب) لمنصة الطلب. المطاعم والأسعار وأرقام الواتساب كلها أمثلة، ولسه محتاجة بيانات المطاعم الحقيقية.</p>
     </div>
-    <p class="hint center">الإصدار 0.1 — بيانات الطلبات محفوظة على المتصفح بس</p>
+    <p class="hint center">الإصدار 0.2 — بيانات الطلبات محفوظة على المتصفح بس</p>
   </section>
 
 </main>
@@ -348,11 +384,21 @@
   </div>
 </div>
 
+<!-- ===== نافذة تغيير المطعم ===== -->
+<div class="sheet-backdrop" id="switchBackdrop" hidden>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="switchTitle">
+    <h3 id="switchTitle">السلة فيها أصناف من مطعم تاني</h3>
+    <p class="sheet-desc" id="switchDesc">—</p>
+    <button class="btn btn-primary btn-block" id="switchConfirm">امسح السلة وأضف من المطعم الجديد</button>
+    <button class="btn btn-outline btn-block" id="switchCancel">سيب السلة زي ما هي</button>
+  </div>
+</div>
+
 <!-- ===== نافذة مناطق التوصيل ===== -->
 <div class="sheet-backdrop" id="areasBackdrop" hidden>
   <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="areasTitle">
     <h3 id="areasTitle">مناطق التوصيل</h3>
-    <p class="sheet-desc">بنوصل للمناطق دي حاليًا. رسوم التوصيل <span id="areasFee"></span>، ومجاني للطلبات فوق <span id="areasFree"></span>.</p>
+    <p class="sheet-desc">رسوم التوصيل بتختلف من مطعم للتاني، وممكن تبقى مجانية لو الطلب فوق حد معين.</p>
     <ul class="area-list" id="areasList"></ul>
     <button class="btn btn-outline btn-block" id="areasClose">تمام</button>
   </div>
@@ -361,7 +407,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="menu.js"></script>
+<script src="restaurants.js"></script>
 <script src="app.js"></script>
 <script>
   // تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة
