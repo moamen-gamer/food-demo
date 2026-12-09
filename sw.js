@@ -2,7 +2,7 @@
    مطعم البركة — service worker (يخلي الموقع يفتح من غير نت)
    غيّر رقم النسخة لما تعدّل أي ملف من ملفات الموقع
    ========================================================================== */
-const CACHE = "alexfood-shell-v6";
+const CACHE = "alexfood-shell-v7";
 
 const SHELL = [
   "./",
@@ -10,7 +10,9 @@ const SHELL = [
   "styles.css",
   "app.js",
   "config.js",
+  "data-config.js",
   "restaurants.js",
+  "data-loader.js",
   "manifest.json",
   "favicon.ico",
   "favicon-32.png",
@@ -71,12 +73,18 @@ self.addEventListener("fetch", function (event) {
 
   // صفحات: جرّب النت الأول، ولو مفيش نت افتح النسخة المحفوظة
   if (request.mode === "navigate") {
+    // نحدّث نسخة الأوفلاين من الصفحة الرئيسية بس — مش أي صفحة تانية (زي /admin/)
+    const isAppShell = url.pathname === self.registration.scope ||
+      url.pathname === self.registration.scope + "index.html";
     event.respondWith(
       fetch(request).then(function (response) {
-        const copy = response.clone();
-        caches.open(CACHE).then(function (cache) { cache.put("index.html", copy); });
+        if (isAppShell && response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then(function (cache) { cache.put("index.html", copy); });
+        }
         return response;
       }).catch(function () {
+        if (!isAppShell) return Response.error();
         return caches.match("index.html").then(function (hit) {
           return hit || caches.match("./");
         });

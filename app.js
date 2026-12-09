@@ -819,6 +819,16 @@
     window.addEventListener("hashchange", render);
   }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-  else init();
+  function start() {
+    // لو فيه تحميل بيانات من قاعدة البيانات، نستناه الأول
+    if (window.DATA_READY && typeof window.DATA_READY.then === "function") {
+      window.DATA_READY.then(function () { RESTO = window.RESTAURANTS || []; init(); },
+                             function () { init(); });
+    } else {
+      init();
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();

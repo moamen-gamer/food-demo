@@ -1,0 +1,356 @@
+/* ==========================================================================
+   طبقة الوصول للبيانات — نسختين ورا نفس الشكل:
+   - mock: كل حاجة على المتصفح (localStorage)، بتتبدأ من restaurants.js
+   - supabase: PostgREST + Supabase Auth + Storage
+   الواجهة اللي اللوحة بتستخدمها واحدة، فتبديل المزوّد تغيير إعداد وبس.
+
+   شكل البيانات اللي برّه = نفس شكل restaurants.js بالظبط:
+   مطعم: { id, name, cuisine, cuisineLabel, area, cover, rating, deliveryTime,
+           deliveryFee, minOrder, freeDeliveryOver, whatsappNumber, phoneNumber,
+           tag, isOpen, sortOrder }
+   صنف:  { id, restaurantId, name, desc, price, cat, img, isAvailable, sortOrder }
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  var MOCK_KEY = "af_admin_data_v1";
+  var SESSION_KEY = "af_admin_session_v1";
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function uid(prefix) {
+    return (prefix || "id") + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  }
+
+  /* ---------- تحويل بين شكل الموقع وشكل جدول Supabase ---------- */
+  function restoToRow(r) {
+    return {
+      id: r.id,
+      name: r.name,
+      cuisine: r.cuisine || "other",
+      cuisine_label: r.cuisineLabel || r.cuisine || "",
+      area: r.area || "",
+      cover: r.cover || "",
+      rating: Number(r.rating || 0),
+      delivery_time: r.deliveryTime || "",
+      delivery_fee: Number(r.deliveryFee || 0),
+      min_order: Number(r.minOrder || 0),
+      free_delivery_over: Number(r.freeDeliveryOver || 0),
+      whatsapp_number: String(r.whatsappNumber || ""),
+      phone_number: r.phoneNumber || "",
+      tag: r.tag || "",
+      is_open: r.isOpen !== false,
+      sort_order: Number(r.sortOrder || 0)
+    };
+  }
+  function restoFromRow(w) {
+    return {
+      id: w.id,
+      name: w.name,
+      cuisine: w.cuisine,
+      cuisineLabel: w.cuisine_label || w.cuisine,
+      area: w.area,
+      cover: w.cover,
+      rating: w.rating,
+      deliveryTime: w.delivery_time,
+      deliveryFee: w.delivery_fee,
+      minOrder: w.min_order,
+      freeDeliveryOver: w.free_delivery_over,
+      whatsappNumber: w.whatsapp_number,
+      phoneNumber: w.phone_number,
+      tag: w.tag || "",
+      isOpen: w.is_open !== false,
+      sortOrder: w.sort_order || 0
+    };
+  }
+  function dishToRow(d) {
+    return {
+      id: d.id,
+      restaurant_id: d.restaurantId,
+      name: d.name,
+      description: d.desc || "",
+      price: Number(d.price || 0),
+      category: d.cat || "",
+      image: d.img || "",
+      is_available: d.isAvailable !== false,
+      sort_order: Number(d.sortOrder || 0)
+    };
+  }
+  function dishFromRow(w) {
+    return {
+      id: w.id,
+      restaurantId: w.restaurant_id,
+      name: w.name,
+      desc: w.description || "",
+      price: w.price,
+      cat: w.category,
+      img: w.image,
+      isAvailable: w.is_available !== false,
+      sortOrder: w.sort_order || 0
+    };
+  }
+
+  /* ======================= mock ======================= */
+  function createMockProvider(cfg) {
+    function load() {
+      var raw = null;
+      try { raw = localStorage.getItem(MOCK_KEY); } catch (e) {}
+      if (raw) {
+        try { return JSON.parse(raw); } catch (e) {}
+      }
+      // أول مرة: نبدأ من بيانات الموقع الحالية
+      var seed = { restaurants: [], dishes: [] };
+      var src = window.RESTAURANTS || [];
+      src.forEach(function (r, ri) {
+        seed.restaurants.push({
+          id: r.id, name: r.name, cuisine: r.cuisine, cuisineLabel: r.cuisineLabel,
+          area: r.area, cover: r.cover, rating: r.rating, deliveryTime: r.deliveryTime,
+          deliveryFee: r.deliveryFee, minOrder: r.minOrder, freeDeliveryOver: r.freeDeliveryOver,
+          whatsappNumber: r.whatsappNumber, phoneNumber: r.phoneNumber, tag: r.tag || "",
+          isOpen: true, sortOrder: ri
+        });
+        (r.dishes || []).forEach(function (d, di) {
+          seed.dishes.push({
+            id: d.id, restaurantId: r.id, name: d.name, desc: d.desc, price: d.price,
+            cat: d.cat, img: d.img, isAvailable: true, sortOrder: di
+          });
+        });
+      });
+      save(seed);
+      return seed;
+    }
+    function save(data) {
+      try { localStorage.setItem(MOCK_KEY, JSON.stringify(data)); } catch (e) { throw new Error("مساحة التخزين على المتصفح اتملّت — قلّل عدد الصور المرفوعة."); }
+    }
+
+    return {
+      mode: "mock",
+      supportsUpload: true, // data URL على المتصفح
+
+      signIn: function (email, password) {
+        var m = (cfg && cfg.mock) || {};
+        if (String(email).trim().toLowerCase() !== String(m.email).toLowerCase() || password !== m.password) {
+          return Promise.reject(new Error("الإيميل أو الباسورد غلط"));
+        }
+        try { sessionStorage.setItem(SESSION_KEY, String(m.email)); } catch (e) {}
+        return Promise.resolve({ email: m.email });
+      },
+      signOut: function () {
+        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+        return Promise.resolve();
+      },
+      currentUser: function () {
+        var v = null;
+        try { v = sessionStorage.getItem(SESSION_KEY); } catch (e) {}
+        return v ? { email: v } : null;
+      },
+
+      listRestaurants: function () {
+        var d = load();
+        return Promise.resolve(clone(d.restaurants).sort(function (a, b) {
+          return (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.name).localeCompare(String(b.name), "ar");
+        }));
+      },
+      listDishes: function (restaurantId) {
+        var d = load();
+        return Promise.resolve(clone(d.dishes.filter(function (x) { return x.restaurantId === restaurantId; }))
+          .sort(function (a, b) { return (a.sortOrder || 0) - (b.sortOrder || 0); }));
+      },
+      listAllDishes: function () {
+        var d = load();
+        return Promise.resolve(clone(d.dishes));
+      },
+      saveRestaurant: function (r) {
+        var d = load();
+        var row = clone(r);
+        if (!row.id) row.id = uid("resto");
+        var i = d.restaurants.findIndex(function (x) { return x.id === row.id; });
+        if (i > -1) d.restaurants[i] = row; else d.restaurants.push(row);
+        save(d);
+        return Promise.resolve(clone(row));
+      },
+      deleteRestaurant: function (id) {
+        var d = load();
+        d.restaurants = d.restaurants.filter(function (x) { return x.id !== id; });
+        d.dishes = d.dishes.filter(function (x) { return x.restaurantId !== id; });
+        save(d);
+        return Promise.resolve();
+      },
+      saveDish: function (dish) {
+        var d = load();
+        var row = clone(dish);
+        if (!row.id) row.id = uid("dish");
+        var i = d.dishes.findIndex(function (x) { return x.id === row.id; });
+        if (i > -1) d.dishes[i] = row; else d.dishes.push(row);
+        save(d);
+        return Promise.resolve(clone(row));
+      },
+      deleteDish: function (id) {
+        var d = load();
+        d.dishes = d.dishes.filter(function (x) { return x.id !== id; });
+        save(d);
+        return Promise.resolve();
+      },
+      uploadImage: function (file) {
+        return new Promise(function (resolve, reject) {
+          if (file.size > 400 * 1024) { reject(new Error("الصورة كبيرة — خليها أقل من 400 كيلوبايت في الوضع التجريبي.")); return; }
+          var fr = new FileReader();
+          fr.onload = function () { resolve(String(fr.result)); };
+          fr.onerror = function () { reject(new Error("مقدرناش نقرا الصورة")); };
+          fr.readAsDataURL(file);
+        });
+      },
+      resetMock: function () {
+        try { localStorage.removeItem(MOCK_KEY); } catch (e) {}
+        return Promise.resolve();
+      }
+    };
+  }
+
+  /* ======================= supabase ======================= */
+  function createSupabaseProvider(cfg) {
+    var url = String(cfg.supabaseUrl || "").replace(/\/+$/, "");
+    var anon = cfg.supabaseAnonKey || "";
+    var TOKEN_KEY = "af_admin_supabase_session";
+    var session = null;
+    try { session = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || "null"); } catch (e) {}
+
+    function persist() {
+      try {
+        if (session) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(session));
+        else sessionStorage.removeItem(TOKEN_KEY);
+      } catch (e) {}
+    }
+
+    function api(path, opts) {
+      opts = opts || {};
+      var headers = Object.assign({
+        "apikey": anon,
+        "Content-Type": "application/json"
+      }, opts.headers || {});
+      var token = (session && session.access_token) || anon;
+      headers["Authorization"] = "Bearer " + token;
+      return fetch(url + path, Object.assign({}, opts, { headers: headers })).then(function (res) {
+        if (res.status === 204) return null;
+        return res.text().then(function (text) {
+          var body = null;
+          try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
+          if (!res.ok) {
+            var msg = (body && (body.message || body.error_description || body.hint || body.error)) || ("HTTP " + res.status);
+            throw new Error(msg);
+          }
+          return body;
+        });
+      });
+    }
+
+    return {
+      mode: "supabase",
+      supportsUpload: true,
+
+      signIn: function (email, password) {
+        return api("/auth/v1/token?grant_type=password", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + anon },
+          body: JSON.stringify({ email: email, password: password })
+        }).then(function (data) {
+          session = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+            email: (data.user && data.user.email) || email
+          };
+          persist();
+          return { email: session.email };
+        });
+      },
+      signOut: function () {
+        var had = session && session.access_token;
+        session = null;
+        persist();
+        if (!had) return Promise.resolve();
+        return api("/auth/v1/logout", { method: "POST" }).catch(function () {});
+      },
+      currentUser: function () {
+        if (!session || !session.access_token) return null;
+        return { email: session.email };
+      },
+
+      listRestaurants: function () {
+        return api("/rest/v1/restaurants?select=*&order=sort_order.asc,name.asc").then(function (rows) {
+          return (rows || []).map(restoFromRow);
+        });
+      },
+      listDishes: function (restaurantId) {
+        return api("/rest/v1/dishes?select=*&restaurant_id=eq." + encodeURIComponent(restaurantId) + "&order=sort_order.asc,name.asc")
+          .then(function (rows) { return (rows || []).map(dishFromRow); });
+      },
+      listAllDishes: function () {
+        return api("/rest/v1/dishes?select=*&order=sort_order.asc,name.asc").then(function (rows) {
+          return (rows || []).map(dishFromRow);
+        });
+      },
+      saveRestaurant: function (r) {
+        var row = restoToRow(r);
+        if (!row.id) row.id = uid("resto");
+        var exists = !!r.id;
+        var path = exists ? ("/rest/v1/restaurants?id=eq." + encodeURIComponent(row.id)) : "/rest/v1/restaurants";
+        return api(path, {
+          method: exists ? "PATCH" : "POST",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify(row)
+        }).then(function (rows) {
+          return rows && rows[0] ? restoFromRow(rows[0]) : r;
+        });
+      },
+      deleteRestaurant: function (id) {
+        return api("/rest/v1/restaurants?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+      },
+      saveDish: function (d) {
+        var row = dishToRow(d);
+        if (!row.id) row.id = uid("dish");
+        var exists = !!d.id;
+        var path = exists ? ("/rest/v1/dishes?id=eq." + encodeURIComponent(row.id)) : "/rest/v1/dishes";
+        return api(path, {
+          method: exists ? "PATCH" : "POST",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify(row)
+        }).then(function (rows) {
+          return rows && rows[0] ? dishFromRow(rows[0]) : d;
+        });
+      },
+      deleteDish: function (id) {
+        return api("/rest/v1/dishes?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+      },
+
+      uploadImage: function (file) {
+        var bucket = cfg.storageBucket || "food-images";
+        var ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+        var path = bucket + "/" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7) + "." + ext;
+        return api("/storage/v1/object/" + path, {
+          method: "POST",
+          headers: { "Content-Type": file.type || "image/jpeg", "x-upsert": "true" },
+          body: file
+        }).then(function () {
+          return url + "/storage/v1/object/public/" + path;
+        });
+      }
+    };
+  }
+
+  window.AdminData = {
+    create: function (cfg) {
+      cfg = cfg || {};
+      if (cfg.provider === "supabase") {
+        if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+          throw new Error("إعدادات Supabase ناقصة: حط supabaseUrl و supabaseAnonKey في admin-config.js");
+        }
+        return createSupabaseProvider(cfg);
+      }
+      return createMockProvider(cfg);
+    },
+    uid: uid,
+    restoToRow: restoToRow,
+    dishToRow: dishToRow
+  };
+})();

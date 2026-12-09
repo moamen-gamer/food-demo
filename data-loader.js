@@ -1,0 +1,56 @@
+/* ==========================================================================
+   تحميل المطاعم من قاعدة البيانات لو DATA_CONFIG.provider = "supabase"
+   بيسيب شكل البيانات زي restaurants.js بالظبط، فباقي الموقع مش بيتغير.
+   لو الإعدادات مش مظبوطة أو النت قطع، الموقع بيكمّل من restaurants.js.
+   ========================================================================== */
+(function () {
+  "use strict";
+  var cfg = window.DATA_CONFIG || {};
+
+  if (cfg.provider !== "supabase" || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+    window.DATA_READY = Promise.resolve();
+    return;
+  }
+
+  var url = String(cfg.supabaseUrl).replace(/\/+$/, "");
+  var headers = { "apikey": cfg.supabaseAnonKey, "Authorization": "Bearer " + cfg.supabaseAnonKey };
+
+  window.DATA_READY = fetch(url + "/rest/v1/restaurants?select=*,dishes(*)&order=sort_order.asc,name.asc", { headers: headers })
+    .then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(function (rows) {
+      if (!Array.isArray(rows) || !rows.length) return; // قاعدة فاضية؟ نكمّل بالبيانات المحلية
+      window.RESTAURANTS = rows
+        .filter(function (w) { return w.is_open !== false; })
+        .map(function (w) {
+          return {
+            id: w.id,
+            name: w.name,
+            cuisine: w.cuisine,
+            cuisineLabel: w.cuisine_label || w.cuisine,
+            area: w.area,
+            cover: w.cover,
+            rating: w.rating,
+            deliveryTime: w.delivery_time,
+            deliveryFee: w.delivery_fee,
+            minOrder: w.min_order,
+            freeDeliveryOver: w.free_delivery_over,
+            whatsappNumber: w.whatsapp_number,
+            phoneNumber: w.phone_number,
+            tag: w.tag || "",
+            dishes: (w.dishes || [])
+              .filter(function (d) { return d.is_available !== false; })
+              .sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); })
+              .map(function (d) {
+                return {
+                  id: d.id, name: d.name, desc: d.description, price: d.price,
+                  cat: d.category, img: d.image, tag: ""
+                };
+              })
+          };
+        });
+    })
+    .catch(function () { /* نسيب البيانات المحلية زي ما هي */ });
+})();

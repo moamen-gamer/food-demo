@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FF681F">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة تحكم Alex Food</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin-body">
+
+<!-- ===================== تسجيل الدخول ===================== -->
+<section class="admin-login" id="loginView">
+  <div class="login-card">
+    <img class="login-logo" src="../logo-lockup-on-light.png" alt="Alex Food" width="216" height="60">
+    <h1>لوحة التحكم</h1>
+    <p class="muted">ادخل ببيانات الحساب عشان تضيف مطاعم وأصناف.</p>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="loginEmail">الإيميل</label>
+        <input id="loginEmail" type="email" autocomplete="username" dir="ltr" placeholder="admin@alexfood.local" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">الباسورد</label>
+        <input id="loginPass" type="password" autocomplete="current-password" dir="ltr" required>
+      </div>
+      <p class="err-block" id="loginErr" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit" id="loginBtn">دخول</button>
+    </form>
+
+    <p class="mode-note" id="loginMode"></p>
+    <p class="hint center"><a href="../">رجوع للموقع</a></p>
+  </div>
+</section>
+
+<!-- ===================== اللوحة ===================== -->
+<div id="appView" hidden>
+  <header class="admin-topbar">
+    <img src="../logo-lockup-on-light.png" alt="Alex Food" class="admin-logo" width="144" height="40">
+    <div class="admin-topbar-side">
+      <span class="mode-pill" id="modePill">—</span>
+      <span class="admin-user" id="adminUser">—</span>
+      <button class="link-btn" id="logoutBtn">خروج</button>
+    </div>
+  </header>
+
+  <p class="mock-banner" id="mockBanner" hidden>
+    وضع تجريبي: التعديلات بتتحفظ على المتصفح ده بس ومش بتظهر على الموقع. عشان تبقى حقيقية، اربط Supabase من ملف
+    <code>admin/admin-config.js</code>.
+  </p>
+
+  <main class="admin-main">
+
+    <!-- قائمة المطاعم -->
+    <section id="restoListView">
+      <div class="admin-head">
+        <h2>المطاعم</h2>
+        <button class="btn btn-primary" id="newRestoBtn">+ مطعم جديد</button>
+      </div>
+      <p class="muted" id="restoCount"></p>
+      <ul class="admin-list" id="restoList"></ul>
+      <p class="empty" id="restoListEmpty" hidden>مفيش مطاعم لسه. اضغط "مطعم جديد".</p>
+    </section>
+
+    <!-- محرر المطعم -->
+    <section id="restoFormView" hidden>
+      <div class="admin-head">
+        <h2 id="restoFormTitle">مطعم جديد</h2>
+        <button class="link-btn" id="restoFormBack">رجوع للقائمة</button>
+      </div>
+
+      <form class="admin-form" id="restoForm" novalidate>
+        <input type="hidden" id="rId">
+        <div class="field">
+          <label for="rName">اسم المطعم</label>
+          <input id="rName" type="text" required placeholder="مثال: كشري التحرير">
+          <span class="err" data-err="rName"></span>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rCuisine">نوع الأكل (المفتاح)</label>
+            <select id="rCuisine">
+              <option value="egyptian">مصري</option>
+              <option value="sandwich">ساندويتش</option>
+              <option value="grill">مشويات</option>
+              <option value="pizza">بيتزا</option>
+              <option value="burger">برجر</option>
+              <option value="breakfast">فطار</option>
+              <option value="seafood">بحري</option>
+              <option value="dessert">حلويات</option>
+              <option value="drinks">مشروبات</option>
+              <option value="other">تاني</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rCuisineLabel">الوصف الظاهر</label>
+            <input id="rCuisineLabel" type="text" placeholder="مثال: مصري · كشري">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rArea">المنطقة</label>
+            <input id="rArea" type="text" placeholder="مثال: محطة الرمل">
+          </div>
+          <div class="field">
+            <label for="rRating">التقييم (0 إلى 5)</label>
+            <input id="rRating" type="number" step="0.1" min="0" max="5" placeholder="4.5">
+          </div>
+        </div>
+        <div class="field">
+          <label for="rCover">صورة الغلاف (رابط)</label>
+          <input id="rCover" type="url" dir="ltr" placeholder="assets/img/cover-koshari.svg أو رابط صورة">
+          <div class="upload-row">
+            <input type="file" id="rCoverFile" accept="image/*">
+            <span class="hint" id="rCoverState"></span>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <label for="rFee">رسوم التوصيل</label>
+            <input id="rFee" type="number" min="0" step="1" placeholder="15">
+          </div>
+          <div class="field">
+            <label for="rMin">أقل قيمة للطلب</label>
+            <input id="rMin" type="number" min="0" step="1" placeholder="50">
+          </div>
+          <div class="field">
+            <label for="rFree">توصيل مجاني فوق</label>
+            <input id="rFree" type="number" min="0" step="1" placeholder="200">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rTime">وقت التوصيل</label>
+            <input id="rTime" type="text" placeholder="٢٥–٣٥ دقيقة">
+          </div>
+          <div class="field">
+            <label for="rTag">لافتة صغيرة (اختياري)</label>
+            <input id="rTag" type="text" placeholder="الأكثر طلبًا">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rWa">رقم واتساب (بالصيغة الدولية)</label>
+            <input id="rWa" type="text" dir="ltr" inputmode="numeric" placeholder="201012345678">
+            <span class="err" data-err="rWa"></span>
+          </div>
+          <div class="field">
+            <label for="rPhone">رقم تليفون (اختياري)</label>
+            <input id="rPhone" type="text" dir="ltr" placeholder="01012345678">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rSort">ترتيب الظهور</label>
+            <input id="rSort" type="number" step="1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="rOpen">حالة المطعم</label>
+            <select id="rOpen">
+              <option value="open">مفتوح</option>
+              <option value="closed">مقفول</option>
+            </select>
+          </div>
+        </div>
+
+        <p class="err-block" id="restoErr" hidden></p>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="restoSaveBtn">حفظ المطعم</button>
+          <button class="btn btn-outline" type="button" id="restoCancelBtn">إلغاء</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- أصناف المطعم -->
+    <section id="dishesView" hidden>
+      <div class="admin-head">
+        <h2 id="dishesTitle">الأصناف</h2>
+        <div class="head-actions">
+          <button class="btn btn-primary" id="newDishBtn">+ صنف جديد</button>
+          <button class="link-btn" id="dishesBack">رجوع للمطاعم</button>
+        </div>
+      </div>
+      <p class="muted" id="dishesCount"></p>
+      <ul class="admin-list" id="dishList"></ul>
+      <p class="empty" id="dishListEmpty" hidden>مفيش أصناف لسه.</p>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===== نافذة الصنف ===== -->
+<div class="sheet-backdrop" id="dishBackdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dishFormTitle">
+    <button class="sheet-close" id="dishClose" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <h3 id="dishFormTitle">صنف جديد</h3>
+    <form id="dishForm" class="admin-form" novalidate>
+      <input type="hidden" id="dId">
+      <div class="field">
+        <label for="dName">اسم الصنف</label>
+        <input id="dName" type="text" required placeholder="مثال: كشري وسط">
+        <span class="err" data-err="dName"></span>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="dCat">القسم</label>
+          <input id="dCat" type="text" placeholder="مثال: كشري">
+        </div>
+        <div class="field">
+          <label for="dPrice">السعر</label>
+          <input id="dPrice" type="number" min="0" step="1" required placeholder="45">
+          <span class="err" data-err="dPrice"></span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="dDesc">الوصف</label>
+        <textarea id="dDesc" rows="2" placeholder="أرز ومكرونة وعدس بصلصة حارة"></textarea>
+      </div>
+      <div class="field">
+        <label for="dImg">صورة الصنف (رابط)</label>
+        <input id="dImg" type="url" dir="ltr" placeholder="assets/img/koshari.svg">
+        <div class="upload-row">
+          <input type="file" id="dImgFile" accept="image/*">
+          <span class="hint" id="dImgState"></span>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="dSort">ترتيب الظهور</label>
+          <input id="dSort" type="number" step="1" min="0" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="dAvail">الحالة</label>
+          <select id="dAvail">
+            <option value="1">متاح</option>
+            <option value="0">مش متاح</option>
+          </select>
+        </div>
+      </div>
+      <p class="err-block" id="dishErr" hidden></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" id="dishSaveBtn">حفظ الصنف</button>
+        <button class="btn btn-outline" type="button" id="dishCancelBtn">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../restaurants.js"></script>
+<script src="admin-config.js"></script>
+<script src="data-provider.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
