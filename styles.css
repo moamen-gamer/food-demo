@@ -45,7 +45,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   font-family: "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: #e3f2fa;
+  background: #f2fafe;
   color: var(--ink);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
