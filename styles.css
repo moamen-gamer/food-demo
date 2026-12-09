@@ -1455,3 +1455,54 @@ body {
 .tk-name small { display: block; font-size: 9.5px; color: #94a3b8; font-weight: 500; }
 .tk-hint { font-size: 10.5px; color: #94a3b8; text-align: center; margin-top: 4px; }
 .track.is-rejected { display: block; font-size: 12.5px; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 8px 10px; }
+
+/* ===== شاشة البداية ===== */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: linear-gradient(180deg, #f2fbff 0%, #dcf2ff 42%, #bfe6fd 100%);
+  opacity: 1;
+  transition: opacity .38s ease;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.splash.is-out { opacity: 0; pointer-events: none; }
+.splash .sp-mark {
+  width: 132px;
+  height: auto;
+  opacity: 0;
+  transform: scale(.84);
+  animation: spMark .58s cubic-bezier(.22,.9,.28,1) .06s forwards;
+}
+.splash .sp-word {
+  font-family: "Cairo", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 29px;
+  line-height: 1;
+  color: #0b3b56;
+  letter-spacing: .2px;
+  opacity: 0;
+  transform: translateY(7px);
+  animation: spWord .46s ease .5s forwards;
+}
+.splash .sp-waves {
+  width: 186px;
+  height: 38px;
+  margin-top: 10px;
+  opacity: 0;
+  animation: spWaves .55s ease 1.02s forwards;
+}
+@keyframes spMark { to { opacity: 1; transform: scale(1); } }
+@keyframes spWord { to { opacity: 1; transform: none; } }
+@keyframes spWaves { to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash { display: none !important; }
+  .splash .sp-mark, .splash .sp-word, .splash .sp-waves { animation: none !important; opacity: 1 !important; transform: none !important; }
+}

@@ -18,9 +18,23 @@
 <meta name="apple-mobile-web-app-title" content="Alex Food">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=23">
+<link rel="stylesheet" href="styles.css?v=24">
 </head>
 <body>
+
+<!-- ===== شاشة البداية: مرة واحدة في الجلسة ===== -->
+<div class="splash" id="splash" role="presentation" aria-hidden="true">
+  <img class="sp-mark" src="assets/img/splash-mark.png" alt="" width="132" height="132" decoding="async">
+  <span class="sp-word">Alex Food</span>
+  <svg class="sp-waves" viewBox="0 0 200 40" aria-hidden="true" focusable="false">
+    <path d="M4 15c14-9 28 9 42 0s28 9 42 0 28 9 42 0 28 9 42 0" fill="none" stroke="#0b79c9" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M4 26c14-9 28 9 42 0s28 9 42 0 28 9 42 0 28 9 42 0" fill="none" stroke="#7cc6f0" stroke-width="2.6" stroke-linecap="round"/>
+    <g fill="#0b6fa4">
+      <circle cx="62" cy="36" r="2.1"/><circle cx="74" cy="36" r="2.1"/><circle cx="86" cy="36" r="2.1"/>
+      <circle cx="98" cy="36" r="2.1"/><circle cx="110" cy="36" r="2.1"/><circle cx="122" cy="36" r="2.1"/>
+    </g>
+  </svg>
+</div>
 
 <!-- ===== شريط علوي ===== -->
 <header class="topbar">
@@ -473,6 +487,7 @@
 <script src="data-loader.js?v=23"></script>
 <script src="areas.js?v=23"></script>
 <script src="customer.js?v=24"></script>
+<script src="splash.js?v=1"></script>
 <script src="app.js?v=23"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.

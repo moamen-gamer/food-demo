@@ -4,13 +4,14 @@
    أي نسخة قديمة من الـ worker بتتحوّل لوحده للنسخة دي (شوف sw.js)
    غيّر رقم النسخة هنا وفي index.html لما تعدّل أي ملف من ملفات الموقع
    ========================================================================== */
-const CACHE = "alexfood-shell-v25";
+const CACHE = "alexfood-shell-v26";
 
 const SHELL = [
   "./",
   "index.html",
   "styles.css",
   "app.js",
+  "splash.js",
   "customer.js",
   "config.js",
   "data-config.js",
@@ -30,6 +31,7 @@ const SHELL = [
   "logo-lockup-on-light.png",
   "assets/fonts/cairo-arabic.woff2",
   "assets/fonts/cairo-latin.woff2",
+  "assets/img/splash-mark.png",
   "assets/img/cover-koshari.svg",
   "assets/img/cover-shawarma.svg",
   "assets/img/cover-grill.svg",
