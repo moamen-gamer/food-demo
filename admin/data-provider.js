@@ -235,6 +235,9 @@
       },
       me: function () { return { id: "mock-admin", email: (cfg.mock || {}).email || "" }; },
       listReviews: function () { return Promise.resolve([]); },
+      panelStats: function () {
+        return Promise.resolve({ today: { count: 0, total: 0 }, month: { count: 0, total: 0 }, avg: 0, top: [], hours: [], restaurants: [] });
+      },
       setReviewStatus: function () { return Promise.resolve(null); },
       listOrders: function () {
         var raw = [];
@@ -456,6 +459,9 @@
       },
       listReviews: function () {
         return api("/rest/v1/rpc/panel_reviews", { method: "POST", body: "{}" });
+      },
+      panelStats: function () {
+        return api("/rest/v1/rpc/panel_stats", { method: "POST", body: "{}" });
       },
       setReviewStatus: function (id, status) {
         return api("/rest/v1/rpc/panel_review_status", { method: "POST", body: JSON.stringify({ p_id: id, p_status: status }) });

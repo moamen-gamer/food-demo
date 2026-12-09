@@ -11,7 +11,7 @@
 
   var state = { restos: [], dishes: [], restoId: null, dishesCache: {},
                 orders: [], orderFilter: "new", role: "admin", me: null,
-                knownOrders: {}, pollTimer: null, notifyOn: false };
+                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -98,10 +98,12 @@
     var isAdmin = state.role === "admin";
     $("#tabRestos").hidden = !isAdmin;
     $("#tabReviews").hidden = !isAdmin;
+    $("#tabStats").hidden = !isAdmin;
     $("#rOwnerWrap").hidden = !isAdmin;
     $("#tabOrders").classList.toggle("active", true);
     $("#tabRestos").classList.toggle("active", false);
     $("#tabReviews").classList.toggle("active", false);
+    $("#tabStats").classList.toggle("active", false);
     showSection("orders");
     updateRoleNote();
   }
@@ -440,6 +442,49 @@
     }).catch(function (e) { toast("مقدرناش نجيب التقييمات: " + e.message); });
   }
 
+  /* ---------------- الأرقام (المرحلة 5) ---------------- */
+  function hourLabel(h) {
+    var n = Number(h || 0);
+    var hh = n % 12;
+    if (hh === 0) hh = 12;
+    return hh + " " + (n < 12 ? "ص" : "م");
+  }
+
+  function loadStats() {
+    return provider.panelStats().then(function (s) {
+      state.stats = s || {};
+      renderStats();
+    }).catch(function (e) { toast("مقدرناش نجيب الأرقام: " + e.message); });
+  }
+
+  function renderStats() {
+    var s = state.stats || {};
+    var t = s.today || {}, m = s.month || {};
+    $("#statToday").textContent = money(t.total || 0);
+    $("#statTodayCount").textContent = (t.count || 0) + " طلب";
+    $("#statMonth").textContent = money(m.total || 0);
+    $("#statMonthCount").textContent = (m.count || 0) + " طلب";
+    $("#statAvg").textContent = money(s.avg || 0);
+    $("#statCount").textContent = (m.count || 0) + " طلب";
+
+    var top = s.top || [];
+    $("#statTop").innerHTML = top.map(function (x) {
+      return "<li><span>" + esc(x.name) + "</span><strong>" + (x.qty || 0) + "</strong></li>";
+    }).join("");
+    $("#statTopEmpty").hidden = top.length > 0;
+
+    var hours = s.hours || [];
+    $("#statHours").innerHTML = hours.map(function (x) {
+      return "<li><span>" + hourLabel(x.hour) + "</span><strong>" + (x.count || 0) + " طلب</strong></li>";
+    }).join("");
+
+    var rs = s.restaurants || [];
+    $("#statRestos").innerHTML = rs.map(function (x) {
+      return "<li><span>" + esc(x.name || x.id) + "</span><strong>" + money(x.total) + "</strong><em>" + (x.count || 0) + " طلب</em></li>";
+    }).join("");
+    $("#statRestosEmpty").hidden = rs.length > 0;
+  }
+
   function renderOrders() {
     var f = state.orderFilter;
     var list = state.orders.filter(function (o) { return f === "all" ? true : o.status === f; });
@@ -523,6 +568,7 @@
   function showSection(name) {
     $("#ordersView").hidden = name !== "orders";
     $("#reviewsView").hidden = name !== "reviews";
+    $("#statsView").hidden = name !== "stats";
     $("#adminTabs").hidden = state.role !== "admin" ? true : false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
@@ -555,6 +601,7 @@
       $("#tabOrders").classList.add("active");
       $("#tabRestos").classList.remove("active");
       $("#tabReviews").classList.remove("active");
+      $("#tabStats").classList.remove("active");
       showSection("orders");
       loadOrders(false);
     });
@@ -562,15 +609,26 @@
       $("#tabRestos").classList.add("active");
       $("#tabOrders").classList.remove("active");
       $("#tabReviews").classList.remove("active");
+      $("#tabStats").classList.remove("active");
       showSection("restos");
     });
     $("#tabReviews").addEventListener("click", function () {
       $("#tabReviews").classList.add("active");
       $("#tabOrders").classList.remove("active");
       $("#tabRestos").classList.remove("active");
+      $("#tabStats").classList.remove("active");
       showSection("reviews");
       loadReviews();
     });
+    $("#tabStats").addEventListener("click", function () {
+      $("#tabStats").classList.add("active");
+      $("#tabOrders").classList.remove("active");
+      $("#tabRestos").classList.remove("active");
+      $("#tabReviews").classList.remove("active");
+      showSection("stats");
+      loadStats();
+    });
+    $("#statsRefresh").addEventListener("click", function () { loadStats(); toast("اتحدثت"); });
     $("#reviewsRefresh").addEventListener("click", function () { loadReviews(); toast("اتحدثت"); });
     $("#reviewList").addEventListener("click", function (e) {
       var b = e.target.closest("[data-rstatus]");

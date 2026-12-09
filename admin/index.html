@@ -8,7 +8,7 @@
 <title>لوحة تحكم Alex Food</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="../styles.css?v=18">
-<link rel="stylesheet" href="admin.css?v=22">
+<link rel="stylesheet" href="admin.css?v=23">
 </head>
 <body class="admin-body">
 
@@ -61,6 +61,7 @@
 
     <nav class="admin-tabs" id="adminTabs">
       <button class="tab-btn active" id="tabOrders" data-tab="orders">الطلبات <span class="tab-badge" id="ordersBadge" hidden>0</span></button>
+      <button class="tab-btn" id="tabStats" data-tab="stats">الأرقام</button>
       <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف</button>
       <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
     </nav>
@@ -249,6 +250,45 @@
       <ul class="orders-list" id="reviewList"></ul>
     </section>
 
+    <!-- الأرقام -->
+    <section id="statsView" hidden>
+      <div class="admin-head">
+        <h2>الأرقام</h2>
+        <div class="head-actions"><button class="link-btn" id="statsRefresh">تحديث</button></div>
+      </div>
+      <p class="muted small">محسوبة من الطلبات اللي دخلت فعلًا (المقبولة واللي اتسلّمت). الطلبات المرفوضة مش محسوبة.</p>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-label">مبيعات النهاردة</span>
+          <strong class="stat-value" id="statToday">—</strong>
+          <span class="stat-sub" id="statTodayCount"></span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">مبيعات الشهر</span>
+          <strong class="stat-value" id="statMonth">—</strong>
+          <span class="stat-sub" id="statMonthCount"></span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">متوسط الطلب</span>
+          <strong class="stat-value" id="statAvg">—</strong>
+          <span class="stat-sub">الشهر ده</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">عدد الطلبات</span>
+          <strong class="stat-value" id="statCount">—</strong>
+          <span class="stat-sub">الشهر ده</span>
+        </div>
+      </div>
+      <h3 class="stat-h">أكتر الأصناف طلبًا</h3>
+      <ul class="stat-list" id="statTop"></ul>
+      <p class="empty" id="statTopEmpty" hidden>لسه مفيش طلبات الشهر ده.</p>
+      <h3 class="stat-h">أكتر الساعات</h3>
+      <ul class="stat-list" id="statHours"></ul>
+      <h3 class="stat-h">كل مطعم</h3>
+      <ul class="stat-list" id="statRestos"></ul>
+      <p class="empty" id="statRestosEmpty" hidden>لسه مفيش طلبات الشهر ده.</p>
+    </section>
+
   </main>
 </div>
 
@@ -316,7 +356,7 @@
 <script src="../restaurants.js?v=18"></script>
 <script src="../areas.js?v=18"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=21"></script>
-<script src="admin.js?v=21"></script>
+<script src="data-provider.js?v=22"></script>
+<script src="admin.js?v=22"></script>
 </body>
 </html>
