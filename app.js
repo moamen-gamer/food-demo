@@ -473,7 +473,10 @@
       return Promise.resolve("local");
     }
     var base = String(cfg.supabaseUrl).replace(/\/+$/, "");
-    var body = {
+    var orderId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : (Date.now().toString(16) + "-" + Math.random().toString(16).slice(2, 10) + "-4000-8000-" + Math.random().toString(16).slice(2, 14));
+    var head = {
+      id: orderId,
       code: order.number,
       restaurant_id: order.restaurantId,
       customer_name: order.name,
@@ -482,24 +485,35 @@
       notes: order.notes,
       subtotal: order.subtotal,
       delivery_fee: order.delivery,
-      total: order.total,
-      order_items: order.items.map(function (l) {
-        return { dish_id: l.id || null, name: l.name, price: Number(l.price || 0), qty: Number(l.qty || 1) };
-      })
+      total: order.total
     };
-    var req = fetch(base + "/rest/v1/orders", {
-      method: "POST",
-      headers: {
-        "apikey": cfg.supabaseAnonKey,
-        "Authorization": "Bearer " + cfg.supabaseAnonKey,
-        "Content-Type": "application/json",
-        "Prefer": "return=minimal"
-      },
-      body: JSON.stringify(body)
-    }).then(function (res) {
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return "saved";
+    var items = order.items.map(function (l) {
+      return {
+        order_id: orderId,
+        dish_id: l.id || null,
+        name: l.name,
+        price: Number(l.price || 0),
+        qty: Number(l.qty || 1)
+      };
     });
+    function post(path, payload) {
+      return fetch(base + path, {
+        method: "POST",
+        headers: {
+          "apikey": cfg.supabaseAnonKey,
+          "Authorization": "Bearer " + cfg.supabaseAnonKey,
+          "Content-Type": "application/json",
+          "Prefer": "return=minimal"
+        },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return true;
+      });
+    }
+    var req = post("/rest/v1/orders", head)
+      .then(function () { return post("/rest/v1/order_items", items); })
+      .then(function () { return "saved"; });
     var timeout = new Promise(function (resolve) {
       setTimeout(function () { resolve("timeout"); }, 7000);
     });
