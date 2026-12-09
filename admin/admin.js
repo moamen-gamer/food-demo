@@ -334,7 +334,7 @@
 
 
   /* ---------------- الطلبات ---------------- */
-  var STATUS_LABEL = { new: "جديد", accepted: "مقبول", rejected: "مرفوض", delivered: "تم التسليم", canceled: "ملغي" };
+  var STATUS_LABEL = { new: "جديد", accepted: "مقبول", on_the_way: "في الطريق", rejected: "مرفوض", delivered: "تم التسليم", canceled: "ملغي" };
 
   function timeLabel(iso) {
     if (!iso) return "";
@@ -374,11 +374,14 @@
       actions = '<button class="btn btn-sm btn-primary" data-ostatus="accepted">قبول</button>' +
                 '<button class="btn btn-sm btn-outline danger" data-ostatus="rejected">رفض</button>';
     } else if (o.status === "accepted") {
+      actions = '<button class="btn btn-sm btn-primary" data-ostatus="on_the_way">في الطريق</button>';
+    } else if (o.status === "on_the_way") {
       actions = '<button class="btn btn-sm btn-primary" data-ostatus="delivered">تم التسليم</button>';
     }
     var trail = [];
     trail.push("اتعمل " + timeLabel(o.createdAt));
     if (o.acceptedAt) trail.push("اتقبل " + timeLabel(o.acceptedAt));
+    if (o.onTheWayAt) trail.push("في الطريق " + timeLabel(o.onTheWayAt));
     if (o.rejectedAt) trail.push("اترفض " + timeLabel(o.rejectedAt));
     if (o.deliveredAt) trail.push("اتسلم " + timeLabel(o.deliveredAt));
     return '' +

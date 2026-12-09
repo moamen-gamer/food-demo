@@ -112,6 +112,7 @@
       status: o.status || "new",
       createdAt: o.created_at,
       acceptedAt: o.accepted_at,
+      onTheWayAt: o.on_the_way_at,
       rejectedAt: o.rejected_at,
       deliveredAt: o.delivered_at,
       items: (o.order_items || []).map(function (i) {
@@ -469,6 +470,7 @@
       updateOrderStatus: function (id, status) {
         var stamp = {};
         if (status === "accepted") stamp.accepted_at = new Date().toISOString();
+        if (status === "on_the_way") stamp.on_the_way_at = new Date().toISOString();
         if (status === "rejected") stamp.rejected_at = new Date().toISOString();
         if (status === "delivered") stamp.delivered_at = new Date().toISOString();
         stamp.status = status;

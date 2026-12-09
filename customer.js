@@ -11,7 +11,7 @@
   var BASE = String(API.supabaseUrl || "").replace(/\/+$/, "");
   var KEY_ANON = API.supabaseAnonKey || "";
   var LABELS = { home: "البيت", work: "الشغل", other: "تاني" };
-  var STATUS = { new: "بانتظار التأكيد", accepted: "اتقبل", rejected: "مرفوض", delivered: "اتسلّم" };
+  var STATUS = { new: "بانتظار التأكيد", accepted: "اتقبل", on_the_way: "في الطريق", rejected: "مرفوض", delivered: "اتسلّم" };
 
   var S = {
     token: "",
@@ -218,8 +218,9 @@
     var done = 0;
     if (o.status === "new") done = 1;
     else if (o.status === "accepted") done = 2;
+    else if (o.status === "on_the_way") done = 3;
     else if (o.status === "delivered") done = 4;
-    var times = [o.created_at, o.accepted_at, null, o.delivered_at];
+    var times = [o.created_at, o.accepted_at, o.on_the_way_at, o.delivered_at];
     var html = '<div class="track">';
     TRACK.forEach(function (name, i) {
       var cls = i < done ? "done" : (i === done ? "now" : "");
