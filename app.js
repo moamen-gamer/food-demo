@@ -255,7 +255,7 @@
     var note = $("#restoPlaceholder");
     if (isPlaceholderNumber(r.whatsappNumber)) {
       note.hidden = false;
-      note.textContent = "رقم واتساب " + r.name + " تجريبي — الطلب مش هيوصل للمطعم لحد ما الرقم الحقيقي يتحدد.";
+      note.textContent = "لسه مفيش رقم واتساب للمطعم ده، فالطلبات مش هتوصله لحد ما الرقم يتحدد.";
     } else {
       note.hidden = true;
     }

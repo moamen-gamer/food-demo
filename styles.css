@@ -499,6 +499,7 @@ body {
 .hint { font-size: 11.5px; color: var(--muted); margin: 10px 0 0; }
 .hint.center { text-align: center; }
 .hint.warn { color: #b8430f; font-weight: 700; }
+.resto-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--muted); }
 
 /* ===== الفورم ===== */
 .field { margin-bottom: 13px; }
@@ -804,38 +805,6 @@ body {
   .topbar { border-radius: 0 0 18px 18px; margin-top: 0; }
   .tabbar { border-radius: 18px 18px 0 0; }
   body { padding-bottom: 90px; }
-}
-
-/* ===== شارة النسخة التجريبية (تظهر دايمًا في الهيدر) ===== */
-.topbar { flex-wrap: wrap; }
-
-.demo-flag {
-  order: -1;
-  flex: 0 0 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 5px 10px 5px 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.95);
-  color: #a83a0c;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.35;
-  text-align: center;
-  border: 1px dashed rgba(168, 58, 12, 0.45);
-}
-
-.demo-flag-pill {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #a83a0c;
-  color: #fff;
-  font-size: 10.5px;
-  font-weight: 800;
-  white-space: nowrap;
 }
 
 /* ==========================================================================

@@ -4,7 +4,7 @@
    أي نسخة قديمة من الـ worker بتتحوّل لوحده للنسخة دي (شوف sw.js)
    غيّر رقم النسخة هنا وفي index.html لما تعدّل أي ملف من ملفات الموقع
    ========================================================================== */
-const CACHE = "alexfood-shell-v10";
+const CACHE = "alexfood-shell-v11";
 
 const SHELL = [
   "./",
@@ -17,6 +17,7 @@ const SHELL = [
   "data-loader.js",
   "manifest.json",
   "privacy.html",
+  "reset.html",
   "favicon.ico",
   "favicon-32.png",
   "icon-192.png",

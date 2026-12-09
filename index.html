@@ -24,10 +24,6 @@
 
 <!-- ===== شريط علوي ===== -->
 <header class="topbar">
-  <div class="demo-flag" role="note">
-    <span class="demo-flag-pill">نسخة تجريبية</span>
-    <span>مطاعم وأسعار وأرقام واتساب أمثلة — الطلب مش هيوصل لمطعم حقيقي</span>
-  </div>
   <div class="brand">
     <span class="brand-text">
       <img class="brand-lockup" src="logo-lockup-on-orange.png" alt="Alex Food" height="42" width="151">
@@ -126,7 +122,7 @@
       <h1 class="resto-title" id="restoName">—</h1>
       <p class="resto-sub" id="restoCuisine">—</p>
       <div class="resto-stats" id="restoStats"></div>
-      <p class="hint warn" id="restoPlaceholder" hidden></p>
+      <p class="resto-note" id="restoPlaceholder" hidden></p>
     </div>
 
     <div id="restoMenu"></div>
@@ -218,7 +214,7 @@
       </div>
 
       <p class="wa-note" id="waNote" hidden>
-        <strong>رقم واتساب تجريبي:</strong> الطلب هيروح على رقم واتساب تجريبي للمطعم، فمش هيوصل لحد لحد ما الرقم الحقيقي يتحدد.
+        طلبك هيتسجل عندنا، بس مش هيتبعت للمطعم ده دلوقتي لأنه لسه من غير رقم واتساب.
       </p>
 
       <button type="submit" class="btn btn-whatsapp btn-block" id="sendOrderBtn">
@@ -340,9 +336,9 @@
 
     <div class="info-card about">
       <strong id="aboutBrand">—</strong>
-      <p>نسخة تجريبية (بروتوتايب) لمنصة الطلب. المطاعم والأسعار وأرقام الواتساب كلها أمثلة، ولسه محتاجة بيانات المطاعم الحقيقية.</p>
+      <p>اطلب أكل من مطاعم إسكندرية، وتابع طلباتك من نفس التطبيق.</p>
     </div>
-    <p class="hint center">الإصدار 0.2 — بيانات الطلبات محفوظة على المتصفح بس</p>
+    <p class="hint center">الإصدار 0.3</p>
   </section>
 
 </main>
@@ -428,7 +424,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v10";
+    var CACHE = "alexfood-shell-v11";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {
