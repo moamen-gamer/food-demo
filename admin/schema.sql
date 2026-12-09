@@ -72,26 +72,32 @@ drop policy if exists "public read dishes" on public.dishes;
 create policy "public read dishes" on public.dishes
   for select using (true);
 
--- الكتابة والتعديل والحذف للمستخدمين المسجلين بس (حساب اللوحة)
+-- الكتابة والتعديل والحذف لحساب اللوحة بس (مش أي حد مسجل).
+-- 1) اعمل المستخدم من Authentication → Users → Add user وفعّل "Auto confirm user"
+-- 2) هات الـ user id من نفس الصفحة وحطه مكان ADMIN_USER_ID تحت
+-- 3) شغّل السطرين دول، وبعدين الـ grants اللي تحتهم
 drop policy if exists "admin write restaurants" on public.restaurants;
 create policy "admin write restaurants" on public.restaurants
-  for all to authenticated using (true) with check (true);
+  for all to authenticated
+  using (auth.uid() = 'ADMIN_USER_ID')
+  with check (auth.uid() = 'ADMIN_USER_ID');
 
 drop policy if exists "admin write dishes" on public.dishes;
 create policy "admin write dishes" on public.dishes
-  for all to authenticated using (true) with check (true);
+  for all to authenticated
+  using (auth.uid() = 'ADMIN_USER_ID')
+  with check (auth.uid() = 'ADMIN_USER_ID');
 
--- (اختياري وأقوى) لو عايز تحصر الكتابة في حساب واحد بعينه:
--- سيب التعليق ده بعد ما تجيب الـ user id من Authentication → Users،
--- وامسح السياستين اللي فوق الأول:
--- create policy "only owner writes restaurants" on public.restaurants
---   for all to authenticated using (auth.uid() = 'USER-UUID') with check (auth.uid() = 'USER-UUID');
--- create policy "only owner writes dishes" on public.dishes
---   for all to authenticated using (auth.uid() = 'USER-UUID') with check (auth.uid() = 'USER-UUID');
+-- 5) الصلاحيات على الجداول ---------------------------------------------------
+-- مهم: الجداول اللي بتتعمل من SQL Editor مش بتاخد صلاحيات API أوتوماتيك.
+-- من غير السطور دي الموقع هيجيب "permission denied for table restaurants".
+grant usage on schema public to anon, authenticated;
+grant select on public.restaurants, public.dishes to anon;
+grant select, insert, update, delete on public.restaurants, public.dishes to authenticated;
 
--- 5) تخزين الصور -----------------------------------------------------------
--- من Storage في الداشبورد: اعمل bucket اسمه food-images، خليه Public،
--- وبعدين شغّل السياسات دي عشان المسجل بس يقدر يرفع:
+-- 6) تخزين الصور -----------------------------------------------------------
+-- السطر ده بيعمل bucket اسمه food-images ويخليه Public،
+-- والسياسات اللي بعده بتخلي القراءة للكل والرفع لحساب اللوحة بس:
 -- insert into storage.buckets (id, name, public) values ('food-images','food-images', true)
 --   on conflict (id) do nothing;
 
@@ -107,7 +113,7 @@ drop policy if exists "admin update food images" on storage.objects;
 create policy "admin update food images" on storage.objects
   for update to authenticated using (bucket_id = 'food-images');
 
--- 6) بيانات البداية (اختياري) ----------------------------------------------
+-- 7) بيانات البداية ----------------------------------------------
 -- لو عايز المطاعم الستة التجريبية تبدأ بيها، استوردها من الموقع:
 -- افتح اللوحة في وضع mock، وبعد كده انسخ البيانات… أو استخدم ملف seed.sql
 -- المرفق لو موجود. غير كده، ضيف أول مطعم من اللوحة نفسها.
