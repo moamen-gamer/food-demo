@@ -8,7 +8,7 @@
 <title>لوحة تحكم Alex Food</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="../styles.css?v=18">
-<link rel="stylesheet" href="admin.css?v=21">
+<link rel="stylesheet" href="admin.css?v=22">
 </head>
 <body class="admin-body">
 
@@ -62,6 +62,7 @@
     <nav class="admin-tabs" id="adminTabs">
       <button class="tab-btn active" id="tabOrders" data-tab="orders">الطلبات <span class="tab-badge" id="ordersBadge" hidden>0</span></button>
       <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف</button>
+      <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
     </nav>
 
     <!-- الطلبات -->
@@ -237,6 +238,17 @@
       <p class="empty" id="dishListEmpty" hidden>مفيش أصناف لسه.</p>
     </section>
 
+    <!-- التقييمات -->
+    <section id="reviewsView" hidden>
+      <div class="admin-head">
+        <h2>تقييمات العملاء</h2>
+        <div class="head-actions"><button class="link-btn" id="reviewsRefresh">تحديث</button></div>
+      </div>
+      <p class="muted small">كل تقييم جاي من طلب اتسلّم. "إخفاء" بيشيله من متوسط تقييم المطعم على الموقع.</p>
+      <p class="empty" id="reviewsEmpty" hidden>مفيش تقييمات لسه.</p>
+      <ul class="orders-list" id="reviewList"></ul>
+    </section>
+
   </main>
 </div>
 
@@ -304,7 +316,7 @@
 <script src="../restaurants.js?v=18"></script>
 <script src="../areas.js?v=18"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=20"></script>
-<script src="admin.js?v=20"></script>
+<script src="data-provider.js?v=21"></script>
+<script src="admin.js?v=21"></script>
 </body>
 </html>

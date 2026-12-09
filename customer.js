@@ -20,6 +20,9 @@
     orders: [],
     busy: false,
     editing: null,
+    ratingFor: null,
+    ratingValue: 5,
+    ratingText: "",
     err: ""
   };
 
@@ -198,6 +201,52 @@
     AF.toast("رجعنا أصناف الطلب للسلة");
   }
 
+  function starsHtml(n) {
+    var out = "";
+    for (var i = 1; i <= 5; i++) out += '<span class="star' + (i <= n ? " on" : "") + '">★</span>';
+    return '<span class="stars">' + out + "</span>";
+  }
+
+  // التقييم بيتفتح بس للطلب اللي اتسلّم، ومرة واحدة لكل طلب
+  function reviewBlock(o) {
+    if (o.status !== "delivered") return "";
+    if (o.review && o.review.rating) {
+      return '<div class="order-review">تقييمك: ' + starsHtml(o.review.rating) +
+        (o.review.comment ? '<span class="rev-comment">' + esc(o.review.comment) + "</span>" : "") + "</div>";
+    }
+    if (S.ratingFor === o.id) {
+      var stars = "";
+      for (var i = 1; i <= 5; i++) {
+        stars += '<button type="button" class="star-btn' + (i <= S.ratingValue ? " on" : "") + '" data-star="' + i + '" aria-label="' + i + ' نجوم">★</button>';
+      }
+      return '<div class="review-form">' +
+        '<div class="rev-title">قيّم طلبك' + (o.restaurant_name ? " من " + esc(o.restaurant_name) : "") + "</div>" +
+        '<div class="rev-stars">' + stars + "</div>" +
+        '<textarea class="rev-text" rows="2" placeholder="اكتب رأيك (اختياري)">' + esc(S.ratingText || "") + "</textarea>" +
+        '<div class="rev-actions">' +
+          '<button type="button" class="btn btn-primary btn-sm" data-rev-submit="' + esc(o.id) + '">ابعت التقييم</button>' +
+          '<button type="button" class="link-btn" data-rev-cancel="1">إلغاء</button>' +
+        "</div>" +
+      "</div>";
+    }
+    return '<button class="btn btn-outline btn-sm rate-btn" data-rate="' + esc(o.id) + '" type="button">قيّم الطلب</button>';
+  }
+
+  function submitReview(orderId) {
+    S.busy = true;
+    rpc("customer_review_submit", {
+      p_token: S.token, p_order_id: orderId, p_rating: S.ratingValue, p_comment: S.ratingText || ""
+    }).then(function () {
+      S.ratingFor = null; S.ratingText = ""; S.ratingValue = 5;
+      return refresh();
+    }).then(function () {
+      window.AF && window.AF.toast("شكراً! تقييمك اتسجل");
+    }).catch(function (e) {
+      var m = String(e.message || "");
+      window.AF && window.AF.toast(m.indexOf("ORDER_NOT_DELIVERED") >= 0 ? "الطلب لسه متسلمش" : "مقدرناش نسجل التقييم دلوقتي");
+    }).finally(function () { S.busy = false; });
+  }
+
   function orderCard(o) {
     var st = STATUS[o.status] || o.status || "";
     var items = (o.items || []).map(function (i) { return i.qty + " × " + i.name; }).join(" · ");
@@ -216,6 +265,7 @@
         '<div class="order-items">' + esc(items) + "</div>" +
         '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
         '<button class="btn btn-outline btn-sm reorder-btn" data-reorder="' + esc(o.id) + '" type="button">أعد الطلب</button>' +
+        reviewBlock(o) +
       "</li>";
   }
 
@@ -380,9 +430,29 @@
     var ordersList = $("#ordersList");
     if (ordersList) ordersList.addEventListener("click", function (e) {
       var b = e.target.closest("[data-reorder]");
-      if (!b) return;
-      var o = S.orders.filter(function (x) { return x.id === b.dataset.reorder; })[0];
-      if (o) reorder(o);
+      if (b) {
+        var o = S.orders.filter(function (x) { return x.id === b.dataset.reorder; })[0];
+        if (o) reorder(o);
+        return;
+      }
+      var rate = e.target.closest("[data-rate]");
+      if (rate) { S.ratingFor = rate.dataset.rate; S.ratingValue = 5; S.ratingText = ""; renderOrders(); return; }
+      var star = e.target.closest("[data-star]");
+      if (star) {
+        S.ratingValue = Number(star.dataset.star);
+        var host = star.closest(".rev-stars");
+        if (host) Array.prototype.forEach.call(host.children, function (x, idx) {
+          x.classList.toggle("on", idx < S.ratingValue);
+        });
+        return;
+      }
+      var cancel = e.target.closest("[data-rev-cancel]");
+      if (cancel) { S.ratingFor = null; S.ratingText = ""; renderOrders(); return; }
+      var submit = e.target.closest("[data-rev-submit]");
+      if (submit) submitReview(submit.dataset.revSubmit);
+    });
+    if (ordersList) ordersList.addEventListener("input", function (e) {
+      if (e.target.classList && e.target.classList.contains("rev-text")) S.ratingText = e.target.value;
     });
     var picks = $("#coAddrPicks");
     if (picks) picks.addEventListener("click", function (e) {

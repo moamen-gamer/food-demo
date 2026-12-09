@@ -234,6 +234,8 @@
         });
       },
       me: function () { return { id: "mock-admin", email: (cfg.mock || {}).email || "" }; },
+      listReviews: function () { return Promise.resolve([]); },
+      setReviewStatus: function () { return Promise.resolve(null); },
       listOrders: function () {
         var raw = [];
         try { raw = JSON.parse(localStorage.getItem("af_admin_orders_v1") || "[]"); } catch (e) {}
@@ -451,6 +453,12 @@
             return orders;
           });
         });
+      },
+      listReviews: function () {
+        return api("/rest/v1/rpc/panel_reviews", { method: "POST", body: "{}" });
+      },
+      setReviewStatus: function (id, status) {
+        return api("/rest/v1/rpc/panel_review_status", { method: "POST", body: JSON.stringify({ p_id: id, p_status: status }) });
       },
       updateOrderStatus: function (id, status) {
         var stamp = {};

@@ -97,9 +97,11 @@
   function applyRole() {
     var isAdmin = state.role === "admin";
     $("#tabRestos").hidden = !isAdmin;
+    $("#tabReviews").hidden = !isAdmin;
     $("#rOwnerWrap").hidden = !isAdmin;
     $("#tabOrders").classList.toggle("active", true);
     $("#tabRestos").classList.toggle("active", false);
+    $("#tabReviews").classList.toggle("active", false);
     showSection("orders");
     updateRoleNote();
   }
@@ -396,6 +398,48 @@
       '</li>';
   }
 
+  function starsLine(n) {
+    var out = "";
+    for (var i = 1; i <= 5; i++) out += '<span class="rv-star' + (i <= n ? " on" : "") + '">★</span>';
+    return '<span class="rv-stars">' + out + "</span>";
+  }
+
+  function reviewCard(v) {
+    var hidden = v.status === "hidden";
+    var when = "";
+    try { when = new Date(v.created_at).toLocaleString("ar-EG", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); } catch (e) { when = v.created_at || ""; }
+    return '' +
+      '<li class="order-card review-card' + (hidden ? " is-hidden" : "") + '">' +
+        '<div class="oc-head">' +
+          '<span class="oc-code">#' + esc(v.order_code || "") + '</span>' +
+          starsLine(v.rating) +
+          (hidden ? '<span class="oc-status">مخفي</span>' : '') +
+          '<span class="oc-time">' + esc(when) + '</span>' +
+        '</div>' +
+        (v.restaurant_name ? '<div class="oc-resto">' + esc(v.restaurant_name) + '</div>' : '') +
+        (v.comment ? '<div class="oc-addr">' + esc(v.comment) + '</div>' : '<div class="oc-addr muted">بدون تعليق</div>') +
+        '<div class="oc-cust">' + esc(v.customer_name || "عميل") + '</div>' +
+        '<div class="oc-actions">' +
+          (hidden
+            ? '<button class="btn btn-sm btn-outline" data-rid="' + esc(v.id) + '" data-rstatus="published">إرجاع للنشر</button>'
+            : '<button class="btn btn-sm btn-outline danger" data-rid="' + esc(v.id) + '" data-rstatus="hidden">إخفاء</button>') +
+        '</div>' +
+      '</li>';
+  }
+
+  function renderReviews() {
+    var list = state.reviews || [];
+    $("#reviewList").innerHTML = list.map(reviewCard).join("");
+    $("#reviewsEmpty").hidden = list.length > 0;
+  }
+
+  function loadReviews() {
+    return provider.listReviews().then(function (rows) {
+      state.reviews = rows || [];
+      renderReviews();
+    }).catch(function (e) { toast("مقدرناش نجيب التقييمات: " + e.message); });
+  }
+
   function renderOrders() {
     var f = state.orderFilter;
     var list = state.orders.filter(function (o) { return f === "all" ? true : o.status === f; });
@@ -478,6 +522,7 @@
   /* ---------------- الأقسام ---------------- */
   function showSection(name) {
     $("#ordersView").hidden = name !== "orders";
+    $("#reviewsView").hidden = name !== "reviews";
     $("#adminTabs").hidden = state.role !== "admin" ? true : false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
@@ -509,13 +554,30 @@
     $("#tabOrders").addEventListener("click", function () {
       $("#tabOrders").classList.add("active");
       $("#tabRestos").classList.remove("active");
+      $("#tabReviews").classList.remove("active");
       showSection("orders");
       loadOrders(false);
     });
     $("#tabRestos").addEventListener("click", function () {
       $("#tabRestos").classList.add("active");
       $("#tabOrders").classList.remove("active");
+      $("#tabReviews").classList.remove("active");
       showSection("restos");
+    });
+    $("#tabReviews").addEventListener("click", function () {
+      $("#tabReviews").classList.add("active");
+      $("#tabOrders").classList.remove("active");
+      $("#tabRestos").classList.remove("active");
+      showSection("reviews");
+      loadReviews();
+    });
+    $("#reviewsRefresh").addEventListener("click", function () { loadReviews(); toast("اتحدثت"); });
+    $("#reviewList").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-rstatus]");
+      if (!b) return;
+      provider.setReviewStatus(b.dataset.rid, b.dataset.rstatus).then(function () {
+        toast("اتحفظ"); loadReviews();
+      }).catch(function (err) { toast("مقدرناش نحفظ: " + err.message); });
     });
     $("#ordersRefresh").addEventListener("click", function () { loadOrders(false); toast("اتحدثت"); });
     $("#orderFilters").addEventListener("click", function (e) {

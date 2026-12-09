@@ -256,7 +256,7 @@
       '<article class="resto-card' + (ok ? "" : " no-area") + '" data-resto="' + r.id + '">' +
         '<div class="resto-cover">' +
           '<img src="' + r.cover + '" alt="' + r.name + '" loading="lazy" width="800" height="420">' +
-          '<span class="resto-rating">' + Number(r.rating).toFixed(1) + " ★</span>" +
+          '<span class="resto-rating">' + Number(r.rating).toFixed(1) + " ★" + (r.reviewCount ? ' <span class="rating-count">(' + r.reviewCount + ')</span>' : '') + "</span>" +
           (r.tag ? '<span class="resto-tag">' + r.tag + "</span>" : "") +
         "</div>" +
         '<div class="resto-body">' +
@@ -395,7 +395,7 @@
     return '<button class="rail-card" type="button" data-resto="' + r.id + '">' +
       '<span class="rail-cover">' +
         '<img src="' + r.cover + '" alt="' + r.name + '" loading="lazy" decoding="async" width="480" height="300">' +
-        '<span class="rail-rating">' + Number(r.rating).toFixed(1) + " ★</span>" + badge +
+        '<span class="rail-rating">' + Number(r.rating).toFixed(1) + " ★" + (r.reviewCount ? ' <span class="rating-count">(' + r.reviewCount + ')</span>' : '') + "</span>" + badge +
       "</span>" +
       '<span class="rail-body">' +
         '<span class="rail-name">' + r.name + "</span>" +
@@ -457,7 +457,7 @@
     $("#restoName").textContent = r.name;
     $("#restoCuisine").textContent = r.cuisineLabel + " · " + r.area;
     $("#restoStats").innerHTML =
-      '<span class="stat"><strong>' + Number(r.rating).toFixed(1) + " ★</strong><small>التقييم</small></span>" +
+      '<span class="stat"><strong>' + Number(r.rating).toFixed(1) + " ★</strong><small>" + (r.reviewCount ? "التقييم · " + r.reviewCount + " مراجعة" : "التقييم") + "</small></span>" +
       '<span class="stat"><strong>' + r.deliveryTime + "</strong><small>وقت التوصيل</small></span>" +
       '<span class="stat"><strong>' + money(r.deliveryFee) + "</strong><small>التوصيل</small></span>" +
       '<span class="stat"><strong>' + money(r.minOrder) + "</strong><small>أقل طلب</small></span>";

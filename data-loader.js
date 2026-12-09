@@ -57,5 +57,22 @@
           };
         });
     })
+    .then(function () {
+      // تقييمات حقيقية: لو فيه مراجعات، المتوسط بيحل محل الرقم التجريبي
+      return fetch(url + "/rest/v1/rpc/restaurant_ratings", {
+        method: "POST",
+        headers: { "apikey": cfg.supabaseAnonKey, "Authorization": "Bearer " + cfg.supabaseAnonKey, "Content-Type": "application/json" },
+        body: "{}"
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (map) {
+        if (!map) return;
+        (window.RESTAURANTS || []).forEach(function (rest) {
+          var m = map[rest.id];
+          if (m && Number(m.count) > 0) {
+            rest.rating = Number(m.rating);
+            rest.reviewCount = Number(m.count);
+          }
+        });
+      }).catch(function () {});
+    })
     .catch(function () { /* نسيب البيانات المحلية زي ما هي */ });
 })();
