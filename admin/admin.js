@@ -19,6 +19,12 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function assetUrl(u) {
+    var v = String(u == null ? "" : u).trim();
+    if (!v) return "../assets/img/koshari.svg";
+    if (/^(https?:|data:|blob:|\/\/|\.\.?\/|\/)/i.test(v)) return v;
+    return "../" + v;
+  }
   var toastTimer = null;
   function toast(msg) {
     var el = $("#toast");
@@ -85,7 +91,7 @@
       var count = dishesOf(r.id).length;
       return '' +
         '<li class="admin-item' + (r.isOpen === false ? " closed" : "") + '" data-resto="' + esc(r.id) + '">' +
-          '<img class="ai-thumb" src="' + esc(r.cover || "../assets/img/koshari.svg") + '" alt="">' +
+          '<img class="ai-thumb" src="' + esc(assetUrl(r.cover)) + '" alt="">' +
           '<div class="ai-main">' +
             '<span class="ai-title">' + esc(r.name) + "</span>" +
             '<span class="ai-sub">' + esc(r.area || "—") + " · " + esc(r.cuisineLabel || r.cuisine || "") + " · " + count + " صنف</span>" +
@@ -193,7 +199,7 @@
     $("#dishList").innerHTML = list.map(function (d) {
       return '' +
         '<li class="admin-item' + (d.isAvailable === false ? " closed" : "") + '" data-dish="' + esc(d.id) + '">' +
-          '<img class="ai-thumb" src="' + esc(d.img || "../assets/img/koshari.svg") + '" alt="">' +
+          '<img class="ai-thumb" src="' + esc(assetUrl(d.img)) + '" alt="">' +
           '<div class="ai-main">' +
             '<span class="ai-title">' + esc(d.name) + "</span>" +
             '<span class="ai-sub">' + esc(d.cat || "—") + "</span>" +
