@@ -1437,3 +1437,21 @@ body {
 .rev-text:focus { outline: none; border-color: var(--sky); }
 .rev-actions { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
 .rev-comment { display: block; font-size: 12px; color: #64748b; margin-top: 4px; }
+
+/* ================= تتبع الطلب ================= */
+.track { display: flex; align-items: flex-start; gap: 6px; margin-top: 12px; }
+.tk-step { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; font-size: 10.5px; color: #94a3b8; }
+.tk-step::before {
+  content: ""; position: absolute; top: 6px; inset-inline-start: -50%; width: 100%;
+  height: 2px; background: #e2e8f0; z-index: 0;
+}
+.tk-step:first-child::before { display: none; }
+.tk-dot { width: 13px; height: 13px; border-radius: 50%; background: #e2e8f0; z-index: 1; margin-bottom: 4px; border: 2px solid #fff; }
+.tk-step.done .tk-dot { background: var(--sky-2); }
+.tk-step.done { color: #0f172a; }
+.tk-step.now .tk-dot { background: #fff; border: 3px solid var(--sky); box-shadow: 0 0 0 3px rgba(56,189,248,.18); }
+.tk-step.now { color: var(--sky-2); font-weight: 800; }
+.tk-step.done::before { background: var(--sky-2); }
+.tk-name small { display: block; font-size: 9.5px; color: #94a3b8; font-weight: 500; }
+.tk-hint { font-size: 10.5px; color: #94a3b8; text-align: center; margin-top: 4px; }
+.track.is-rejected { display: block; font-size: 12.5px; color: #dc2626; background: #fef2f2; border: 1px solid #fecaca; border-radius: 12px; padding: 8px 10px; }

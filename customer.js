@@ -201,6 +201,36 @@
     AF.toast("رجعنا أصناف الطلب للسلة");
   }
 
+  var TRACK = ["اتعمل الطلب", "المطعم وافق", "في الطريق", "اتسلّم"];
+
+  function timeShort(iso) {
+    if (!iso) return "";
+    try { return new Intl.DateTimeFormat("ar-EG", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso)); }
+    catch (e) { return ""; }
+  }
+
+  // تتبع الطلب: نفس حالات اللوحة (جديد ← مقبول ← اتسلّم)
+  function trackBlock(o) {
+    if (o.status === "rejected") {
+      return '<div class="track is-rejected"><span class="tk-x">✕</span> المطعم رفض الطلب' +
+        (o.rejected_at ? " · " + timeShort(o.rejected_at) : "") + "</div>";
+    }
+    var done = 0;
+    if (o.status === "new") done = 1;
+    else if (o.status === "accepted") done = 2;
+    else if (o.status === "delivered") done = 4;
+    var times = [o.created_at, o.accepted_at, null, o.delivered_at];
+    var html = '<div class="track">';
+    TRACK.forEach(function (name, i) {
+      var cls = i < done ? "done" : (i === done ? "now" : "");
+      html += '<span class="tk-step ' + cls + '"><span class="tk-dot"></span><span class="tk-name">' + name +
+        (times[i] ? "<small>" + timeShort(times[i]) + "</small>" : "") + "</span></span>";
+    });
+    html += "</div>";
+    if (o.status !== "delivered") html += '<div class="tk-hint">الحالة بتتحدث لوحدها</div>';
+    return html;
+  }
+
   function starsHtml(n) {
     var out = "";
     for (var i = 1; i <= 5; i++) out += '<span class="star' + (i <= n ? " on" : "") + '">★</span>';
@@ -264,6 +294,7 @@
         '<div class="order-meta">' + esc(when) + "</div>" +
         '<div class="order-items">' + esc(items) + "</div>" +
         '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
+        trackBlock(o) +
         '<button class="btn btn-outline btn-sm reorder-btn" data-reorder="' + esc(o.id) + '" type="button">أعد الطلب</button>' +
         reviewBlock(o) +
       "</li>";
@@ -465,6 +496,13 @@
     bind();
     render();
     refresh();
+    // صفحة طلباتي بتتحدث لوحدها كل 30 ثانية وهي مفتوحة
+    setInterval(function () {
+      if (document.visibilityState !== "visible") return;
+      if (!S.customer) return;
+      if (String(location.hash).indexOf("orders") === -1) return;
+      refresh();
+    }, 30000);
   }
 
   window.CUSTOMER_UI = {
