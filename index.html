@@ -420,12 +420,55 @@
 <script src="data-loader.js"></script>
 <script src="app.js"></script>
 <script>
-  // تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
-    });
-  }
+  /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
+     كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
+     بيلغي أي تسجيل مش على المسار الحالي، بيمسح أي كاش مش بتاع النسخة
+     الحالية، وبعدين بيسجّل من جديد ويعمل reload مرة واحدة بس. */
+  (function () {
+    if (!("serviceWorker" in navigator)) return;
+
+    var SW_URL = "sw-v10.js";
+    var CACHE = "alexfood-shell-v10";
+    var RELOAD_KEY = "sw-rescue-v10";
+
+    function clearOldCaches() {
+      if (!window.caches) return Promise.resolve();
+      return caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (key) {
+          return key === CACHE ? null : caches.delete(key).catch(function () { return null; });
+        }));
+      }).catch(function () { return null; });
+    }
+
+    function register() {
+      // updateViaCache: "none" عشان المتصفح مايستخدمش كاش الـ HTTP لملف الـ worker
+      return navigator.serviceWorker.register(SW_URL, { updateViaCache: "none" })
+        .catch(function () { return null; });
+    }
+
+    function boot() {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        var stale = regs.filter(function (reg) {
+          var w = reg.active || reg.waiting || reg.installing;
+          return !w || w.scriptURL.indexOf(SW_URL) === -1;
+        });
+        if (!stale.length) return false;
+        return Promise.all(stale.map(function (reg) {
+          return reg.unregister().catch(function () { return false; });
+        })).then(clearOldCaches).then(function () { return true; });
+      }).catch(function () { return false; }).then(function (rescued) {
+        if (rescued && !sessionStorage.getItem(RELOAD_KEY)) {
+          sessionStorage.setItem(RELOAD_KEY, "1");
+          location.reload();
+          return;
+        }
+        sessionStorage.removeItem(RELOAD_KEY);
+        clearOldCaches().then(register, register);
+      }).catch(function () { register(); });
+    }
+
+    window.addEventListener("load", boot);
+  })();
 </script>
 </body>
 </html>

@@ -1,125 +1,38 @@
 /* ==========================================================================
-   مطعم البركة — service worker (يخلي الموقع يفتح من غير نت)
-   غيّر رقم النسخة لما تعدّل أي ملف من ملفات الموقع
+   ملف إنقاذ (self-destruct) — مكانش بيستخدم كـ worker عادي
+   النسخ القديمة من الموقع كانت مسجّلة الـ worker على المسار ده، والنسخة
+   الأولى كانت بتقدّم index.html من الكاش على طول، فالتحديثات مكانت بتوصل
+   للناس اللي عندها التطبيق متثبّت.
+   الـ worker ده بياخد مكان أي نسخة قديمة، بيمسح كل الكاش، بيرجّع الصفحة
+   الحالية للنت، وبعدين بيلغي تسجيل نفسه. الموقع بعد كده بيسجّل sw-v10.js.
    ========================================================================== */
-const CACHE = "alexfood-shell-v9";
-
-const SHELL = [
-  "./",
-  "index.html",
-  "styles.css",
-  "app.js",
-  "config.js",
-  "data-config.js",
-  "restaurants.js",
-  "data-loader.js",
-  "manifest.json",
-  "favicon.ico",
-  "favicon-32.png",
-  "icon-192.png",
-  "icon-512.png",
-  "icon-maskable-512.png",
-  "apple-touch-icon-180.png",
-  "logo-lockup-on-orange.png",
-  "logo-lockup-on-light.png",
-  "assets/fonts/cairo-arabic.woff2",
-  "assets/fonts/cairo-latin.woff2",
-  "assets/img/cover-koshari.svg",
-  "assets/img/cover-shawarma.svg",
-  "assets/img/cover-grill.svg",
-  "assets/img/cover-pizza.svg",
-  "assets/img/cover-burger.svg",
-  "assets/img/cover-breakfast.svg",
-  "assets/img/basbousa.svg",
-  "assets/img/burger.svg",
-  "assets/img/falafel.svg",
-  "assets/img/fries.svg",
-  "assets/img/grill.svg",
-  "assets/img/juice.svg",
-  "assets/img/koshari.svg",
-  "assets/img/pizza.svg",
-  "assets/img/salad.svg",
-  "assets/img/shawarma.svg"
-];
-
-self.addEventListener("install", function (event) {
-  event.waitUntil(
-    caches.open(CACHE).then(function (cache) {
-      // بنحمّل كل ملف لوحده عشان لو ملف واحد ناقص، الباقي يتحفظ عادي
-      return Promise.all(SHELL.map(function (url) {
-        // cache: "reload" عشان نتخطى كاش المتصفح ونجيب أحدث نسخة من الملفات
-        return cache.add(new Request(url, { cache: "reload" })).catch(function () { return null; });
-      }));
-    }).then(function () { return self.skipWaiting(); })
-  );
+self.addEventListener("install", function () {
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (key) {
-        return key === CACHE ? null : caches.delete(key);
+        return caches.delete(key).catch(function () { return null; });
       }));
-    }).then(function () { return self.clients.claim(); })
-  );
-});
-
-self.addEventListener("fetch", function (event) {
-  const request = event.request;
-  if (request.method !== "GET") return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // واتساب وأي حاجة برّه الموقع متتخزّنش
-
-  // صفحات: جرّب النت الأول، ولو مفيش نت افتح النسخة المحفوظة
-  if (request.mode === "navigate") {
-    // نحدّث نسخة الأوفلاين من الصفحة الرئيسية بس — مش أي صفحة تانية (زي /admin/)
-    const isAppShell = url.pathname === self.registration.scope ||
-      url.pathname === self.registration.scope + "index.html";
-    event.respondWith(
-      fetch(request).then(function (response) {
-        if (isAppShell && response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then(function (cache) { cache.put("index.html", copy); });
-        }
-        return response;
-      }).catch(function () {
-        if (!isAppShell) return Response.error();
-        return caches.match("index.html").then(function (hit) {
-          return hit || caches.match("./");
+    }).then(function () {
+      return self.clients.claim().catch(function () { return null; });
+    }).then(function () {
+      // نرجّع أي تاب/تطبيق مفتوح على الموقع ده للنت، عشان ياخد النسخة الجديدة
+      return self.clients.matchAll({ type: "window" }).then(function (list) {
+        list.forEach(function (client) {
+          if (client.url && client.url.indexOf(self.registration.scope) === 0) {
+            client.navigate(client.url).catch(function () { return null; });
+          }
         });
-      })
-    );
-    return;
-  }
-
-  // سكربتات وستايل وملفات JSON: جرّب النت الأول عشان أي تحديث يظهر على طول،
-  // ولو مفيش نت استخدم النسخة المحفوظة
-  const isCode = request.destination === "script" || request.destination === "style" || /\.(json)$/.test(url.pathname);
-  if (isCode) {
-    event.respondWith(
-      fetch(request).then(function (response) {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
-        }
-        return response;
-      }).catch(function () { return caches.match(request); })
-    );
-    return;
-  }
-
-  // صور وخطوط: اعرض المحفوظ فورًا وحدّثه في الخلفية (stale-while-revalidate)
-  event.respondWith(
-    caches.match(request).then(function (hit) {
-      const fresh = fetch(request).then(function (response) {
-        if (response && response.ok && response.type === "basic") {
-          const copy = response.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
-        }
-        return response;
-      }).catch(function () { return hit; });
-      return hit || fresh;
+      });
+    }).then(function () {
+      // بعد ما الكاش اتمسح والصفحات رجعت للنت، الـ worker ده ملوش لازمة
+      return self.registration.unregister().catch(function () { return null; });
     })
   );
 });
+
+// مفيش اعتراض على أي طلب: كل حاجة بتروح النت على طول
+self.addEventListener("fetch", function () {});
