@@ -437,13 +437,13 @@
 .review-card.is-hidden { opacity: .62; }
 
 /* ===== الأرقام (المرحلة 5) ===== */
-#statsView .stat-grid {
+#statsView .stat-grid, #customersView .stat-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin: 14px 0 6px;
 }
-#statsView .stat-card {
+#statsView .stat-card, #customersView .stat-card {
   background: #fff;
   border: 1px solid #d8e9f5;
   border-radius: 16px;
@@ -453,12 +453,12 @@
   gap: 2px;
   min-width: 0;
 }
-#statsView .stat-label {
+#statsView .stat-label, #customersView .stat-label {
   font-size: 12.5px;
   color: #4b6a7d;
   font-weight: 600;
 }
-#statsView .stat-value {
+#statsView .stat-value, #customersView .stat-value {
   font-size: 19px;
   line-height: 1.25;
   color: #0b3b56;
@@ -467,16 +467,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#statsView .stat-sub {
+#statsView .stat-sub, #customersView .stat-sub {
   font-size: 12px;
   color: #6b8494;
 }
-#statsView .stat-h {
+#statsView .stat-h, #customersView .stat-h {
   margin: 18px 0 8px;
   font-size: 15px;
   color: #0b3b56;
 }
-#statsView .stat-list {
+#statsView .stat-list, #customersView .stat-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -484,7 +484,7 @@
   flex-direction: column;
   gap: 8px;
 }
-#statsView .stat-list li {
+#statsView .stat-list li, #customersView .stat-list li {
   background: #fff;
   border: 1px solid #d8e9f5;
   border-radius: 12px;
@@ -494,7 +494,7 @@
   gap: 8px;
   font-size: 14px;
 }
-#statsView .stat-list li > span {
+#statsView .stat-list li > span, #customersView .stat-list li > span {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -502,12 +502,12 @@
   white-space: nowrap;
   color: #123c53;
 }
-#statsView .stat-list li > strong {
+#statsView .stat-list li > strong, #customersView .stat-list li > strong {
   color: #0b6fa4;
   font-weight: 700;
   white-space: nowrap;
 }
-#statsView .stat-list li > em {
+#statsView .stat-list li > em, #customersView .stat-list li > em {
   font-style: normal;
   font-size: 12px;
   color: #6b8494;
@@ -515,3 +515,13 @@
 }
 
 .st-on_the_way .oc-status { background: #fff2dc; color: #8a5300; }
+
+#customersView .stat-list li > span em {
+  display: block;
+  font-style: normal;
+  font-size: 11.5px;
+  color: #6b8494;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

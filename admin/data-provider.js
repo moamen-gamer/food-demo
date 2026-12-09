@@ -239,6 +239,9 @@
       panelStats: function () {
         return Promise.resolve({ today: { count: 0, total: 0 }, month: { count: 0, total: 0 }, avg: 0, top: [], hours: [], restaurants: [] });
       },
+      panelCustomers: function () {
+        return Promise.resolve({ total: 0, today: 0, month: 0, list: [] });
+      },
       setReviewStatus: function () { return Promise.resolve(null); },
       listOrders: function () {
         var raw = [];
@@ -463,6 +466,9 @@
       },
       panelStats: function () {
         return api("/rest/v1/rpc/panel_stats", { method: "POST", body: "{}" });
+      },
+      panelCustomers: function () {
+        return api("/rest/v1/rpc/panel_customers", { method: "POST", body: "{}" });
       },
       setReviewStatus: function (id, status) {
         return api("/rest/v1/rpc/panel_review_status", { method: "POST", body: JSON.stringify({ p_id: id, p_status: status }) });

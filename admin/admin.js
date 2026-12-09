@@ -11,7 +11,7 @@
 
   var state = { restos: [], dishes: [], restoId: null, dishesCache: {},
                 orders: [], orderFilter: "new", role: "admin", me: null,
-                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null };
+                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -99,11 +99,13 @@
     $("#tabRestos").hidden = !isAdmin;
     $("#tabReviews").hidden = !isAdmin;
     $("#tabStats").hidden = !isAdmin;
+    $("#tabCustomers").hidden = !isAdmin;
     $("#rOwnerWrap").hidden = !isAdmin;
     $("#tabOrders").classList.toggle("active", true);
     $("#tabRestos").classList.toggle("active", false);
     $("#tabReviews").classList.toggle("active", false);
     $("#tabStats").classList.toggle("active", false);
+    $("#tabCustomers").classList.toggle("active", false);
     showSection("orders");
     updateRoleNote();
   }
@@ -567,11 +569,40 @@
       .catch(function (e) { toast("التحديث فشل: " + e.message); });
   }
 
+  /* ---------------- العملاء ---------------- */
+  function dateShort(iso) {
+    if (!iso) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso));
+    } catch (e) { return ""; }
+  }
+
+  function loadCustomers() {
+    return provider.panelCustomers().then(function (d) {
+      state.customers = d || {};
+      renderCustomers();
+    }).catch(function (e) { toast("مقدرناش نجيب العملاء: " + e.message); });
+  }
+
+  function renderCustomers() {
+    var d = state.customers || {};
+    $("#custTotal").textContent = (d.total || 0) + " عميل";
+    $("#custToday").textContent = (d.today || 0) + " عميل";
+    $("#custMonth").textContent = (d.month || 0) + " عميل";
+    var list = d.list || [];
+    $("#custList").innerHTML = list.map(function (c) {
+      return '<li><span>' + esc(c.name || "بدون اسم") + '<em>' + esc(c.phone || "") + " · " + esc(dateShort(c.created_at)) +
+        "</em></span><strong>" + (c.orders || 0) + " طلب</strong><em>" + money(c.spent || 0) + "</em></li>";
+    }).join("");
+    $("#custEmpty").hidden = list.length > 0;
+  }
+
   /* ---------------- الأقسام ---------------- */
   function showSection(name) {
     $("#ordersView").hidden = name !== "orders";
     $("#reviewsView").hidden = name !== "reviews";
     $("#statsView").hidden = name !== "stats";
+    $("#customersView").hidden = name !== "customers";
     $("#adminTabs").hidden = state.role !== "admin" ? true : false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
@@ -602,6 +633,7 @@
 
     $("#tabOrders").addEventListener("click", function () {
       $("#tabOrders").classList.add("active");
+      $("#tabCustomers").classList.remove("active");
       $("#tabRestos").classList.remove("active");
       $("#tabReviews").classList.remove("active");
       $("#tabStats").classList.remove("active");
@@ -610,6 +642,7 @@
     });
     $("#tabRestos").addEventListener("click", function () {
       $("#tabRestos").classList.add("active");
+      $("#tabCustomers").classList.remove("active");
       $("#tabOrders").classList.remove("active");
       $("#tabReviews").classList.remove("active");
       $("#tabStats").classList.remove("active");
@@ -617,6 +650,7 @@
     });
     $("#tabReviews").addEventListener("click", function () {
       $("#tabReviews").classList.add("active");
+      $("#tabCustomers").classList.remove("active");
       $("#tabOrders").classList.remove("active");
       $("#tabRestos").classList.remove("active");
       $("#tabStats").classList.remove("active");
@@ -625,6 +659,7 @@
     });
     $("#tabStats").addEventListener("click", function () {
       $("#tabStats").classList.add("active");
+      $("#tabCustomers").classList.remove("active");
       $("#tabOrders").classList.remove("active");
       $("#tabRestos").classList.remove("active");
       $("#tabReviews").classList.remove("active");
@@ -632,6 +667,16 @@
       loadStats();
     });
     $("#statsRefresh").addEventListener("click", function () { loadStats(); toast("اتحدثت"); });
+    $("#tabCustomers").addEventListener("click", function () {
+      $("#tabCustomers").classList.add("active");
+      $("#tabOrders").classList.remove("active");
+      $("#tabRestos").classList.remove("active");
+      $("#tabReviews").classList.remove("active");
+      $("#tabStats").classList.remove("active");
+      showSection("customers");
+      loadCustomers();
+    });
+    $("#customersRefresh").addEventListener("click", function () { loadCustomers(); toast("اتحدثت"); });
     $("#reviewsRefresh").addEventListener("click", function () { loadReviews(); toast("اتحدثت"); });
     $("#reviewList").addEventListener("click", function (e) {
       var b = e.target.closest("[data-rstatus]");

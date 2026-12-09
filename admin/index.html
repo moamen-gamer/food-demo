@@ -8,7 +8,7 @@
 <title>لوحة تحكم Alex Food</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="../styles.css?v=18">
-<link rel="stylesheet" href="admin.css?v=24">
+<link rel="stylesheet" href="admin.css?v=25">
 </head>
 <body class="admin-body">
 
@@ -62,6 +62,7 @@
     <nav class="admin-tabs" id="adminTabs">
       <button class="tab-btn active" id="tabOrders" data-tab="orders">الطلبات <span class="tab-badge" id="ordersBadge" hidden>0</span></button>
       <button class="tab-btn" id="tabStats" data-tab="stats">الأرقام</button>
+      <button class="tab-btn" id="tabCustomers" data-tab="customers">العملاء</button>
       <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف</button>
       <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
     </nav>
@@ -251,6 +252,36 @@
       <ul class="orders-list" id="reviewList"></ul>
     </section>
 
+
+    <!-- العملاء -->
+    <section id="customersView" hidden>
+      <div class="admin-head">
+        <h2>العملاء</h2>
+        <div class="head-actions"><button class="link-btn" id="customersRefresh">تحديث</button></div>
+      </div>
+      <p class="muted small">كل عميل عمل حساب برقم موبايله. الطلبات والمبالغ محسوبة من الطلبات المقبولة واللي اتسلّمت واللي في الطريق.</p>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-label">إجمالي العملاء</span>
+          <strong class="stat-value" id="custTotal">—</strong>
+          <span class="stat-sub">من أول يوم</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">عملاء جدد النهاردة</span>
+          <strong class="stat-value" id="custToday">—</strong>
+          <span class="stat-sub">من نص الليل</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">عملاء جدد الشهر ده</span>
+          <strong class="stat-value" id="custMonth">—</strong>
+          <span class="stat-sub">الشهر الحالي</span>
+        </div>
+      </div>
+      <h3 class="stat-h">قائمة العملاء</h3>
+      <ul class="stat-list" id="custList"></ul>
+      <p class="empty" id="custEmpty" hidden>لسه مفيش عملاء سجلوا.</p>
+    </section>
+
     <!-- الأرقام -->
     <section id="statsView" hidden>
       <div class="admin-head">
@@ -357,7 +388,7 @@
 <script src="../restaurants.js?v=18"></script>
 <script src="../areas.js?v=19"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=23"></script>
-<script src="admin.js?v=23"></script>
+<script src="data-provider.js?v=24"></script>
+<script src="admin.js?v=24"></script>
 </body>
 </html>

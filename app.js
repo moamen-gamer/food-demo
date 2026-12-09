@@ -1252,7 +1252,25 @@
     $("#accOrders").addEventListener("click", function () { go("orders"); });
     $("#accSupport").addEventListener("click", function () { go("support"); });
     var adminEntry = $("#adminEntry");
-    if (adminEntry) adminEntry.addEventListener("click", function () { location.href = "admin/"; });
+    if (adminEntry) {
+      adminEntry.addEventListener("click", function () { location.href = "admin/"; });
+      /* كارت اللوحة بيظهر بس للمتصفح اللي فيه جلسة لوحة مسجّلة (صاحب مطعم أو إدارة) */
+      (function () {
+        var cfg = window.DATA_CONFIG || {};
+        var raw = null;
+        try { raw = localStorage.getItem("af_admin_supabase_session_v2"); } catch (e) {}
+        if (!raw || !cfg.supabaseUrl) return;
+        var tok = "";
+        try {
+          var sess = JSON.parse(raw);
+          tok = sess.access_token || (sess.currentSession && sess.currentSession.access_token) || "";
+        } catch (e) {}
+        if (!tok) return;
+        fetch(String(cfg.supabaseUrl).replace(/\/+$/, "") + "/auth/v1/user", {
+          headers: { "apikey": cfg.supabaseAnonKey || "", "Authorization": "Bearer " + tok }
+        }).then(function (r) { if (r.ok) adminEntry.hidden = false; }).catch(function () {});
+      })();
+    }
     $("#accAddressBtn").addEventListener("click", function () { $("#areasBackdrop").hidden = false; });
     $("#accClear").addEventListener("click", function () {
       if (window.CUSTOMER_UI && window.CUSTOMER_UI.isSignedIn && window.CUSTOMER_UI.isSignedIn()) {
