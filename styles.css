@@ -1506,3 +1506,38 @@ body {
   .splash { display: none !important; }
   .splash .sp-mark, .splash .sp-word, .splash .sp-waves { animation: none !important; opacity: 1 !important; transform: none !important; }
 }
+
+/* ===== تنبيه نسخة جديدة من التطبيق ===== */
+.app-update {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #0b3b56;
+  color: #eaf7ff;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.app-update .au-txt { flex: 1; min-width: 0; }
+.app-update .au-btn {
+  background: #dff3fe;
+  color: #0b3b56;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.app-update .au-close {
+  background: transparent;
+  border: 0;
+  color: #bfe6fd;
+  font-size: 15px;
+  line-height: 1;
+  padding: 6px;
+  cursor: pointer;
+}

@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Alex Food">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=25">
+<link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
 
@@ -34,6 +34,14 @@
       <circle cx="98" cy="36" r="2.1"/><circle cx="110" cy="36" r="2.1"/><circle cx="122" cy="36" r="2.1"/>
     </g>
   </svg>
+</div>
+
+
+<!-- ===== تنبيه نسخة جديدة من التطبيق (بيظهر جوه التطبيق بس) ===== -->
+<div class="app-update" id="appUpdate" hidden role="status">
+  <span class="au-txt">فيه نسخة جديدة من التطبيق</span>
+  <a class="au-btn" href="#" data-update-link>نزّل التحديث</a>
+  <button class="au-close" type="button" data-update-close aria-label="إغلاق">✕</button>
 </div>
 
 <!-- ===== شريط علوي ===== -->
@@ -488,6 +496,7 @@
 <script src="areas.js?v=24"></script>
 <script src="customer.js?v=24"></script>
 <script src="splash.js?v=1"></script>
+<script src="update.js?v=1" defer></script>
 <script src="app.js?v=24"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
