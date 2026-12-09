@@ -2,7 +2,7 @@
    مطعم البركة — service worker (يخلي الموقع يفتح من غير نت)
    غيّر رقم النسخة لما تعدّل أي ملف من ملفات الموقع
    ========================================================================== */
-const CACHE = "abk-shell-v2";
+const CACHE = "abk-shell-v3";
 
 const SHELL = [
   "./",
@@ -35,7 +35,8 @@ self.addEventListener("install", function (event) {
     caches.open(CACHE).then(function (cache) {
       // بنحمّل كل ملف لوحده عشان لو ملف واحد ناقص، الباقي يتحفظ عادي
       return Promise.all(SHELL.map(function (url) {
-        return cache.add(url).catch(function () { return null; });
+        // cache: "reload" عشان نتخطى كاش المتصفح ونجيب أحدث نسخة من الملفات
+        return cache.add(new Request(url, { cache: "reload" })).catch(function () { return null; });
       }));
     }).then(function () { return self.skipWaiting(); })
   );
