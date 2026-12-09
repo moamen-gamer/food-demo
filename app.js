@@ -466,6 +466,46 @@
     return lines.join("\n");
   }
 
+  // بيسجل الطلب في قاعدة البيانات الأول (لو الموقع متوصل بـ Supabase)
+  function saveOrderToDb(order) {
+    var cfg = window.DATA_CONFIG || {};
+    if (cfg.provider !== "supabase" || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+      return Promise.resolve("local");
+    }
+    var base = String(cfg.supabaseUrl).replace(/\/+$/, "");
+    var body = {
+      code: order.number,
+      restaurant_id: order.restaurantId,
+      customer_name: order.name,
+      customer_phone: order.phone,
+      address: order.address,
+      notes: order.notes,
+      subtotal: order.subtotal,
+      delivery_fee: order.delivery,
+      total: order.total,
+      order_items: order.items.map(function (l) {
+        return { dish_id: l.id || null, name: l.name, price: Number(l.price || 0), qty: Number(l.qty || 1) };
+      })
+    };
+    var req = fetch(base + "/rest/v1/orders", {
+      method: "POST",
+      headers: {
+        "apikey": cfg.supabaseAnonKey,
+        "Authorization": "Bearer " + cfg.supabaseAnonKey,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return "saved";
+    });
+    var timeout = new Promise(function (resolve) {
+      setTimeout(function () { resolve("timeout"); }, 7000);
+    });
+    return Promise.race([req, timeout]).catch(function () { return "failed"; });
+  }
+
   function buildWaLink(number, text) {
     var digits = String(number || "").replace(/[^\d]/g, "");
     return "https://wa.me/" + digits + "?text=" + encodeURIComponent(text);
@@ -538,11 +578,20 @@
     write(STORE.orders, state.orders);
 
     $("#openWaBtn").href = link;
-    var win = window.open(link, "_blank");
     $("#orderDone").hidden = false;
     $("#checkoutForm").hidden = true;
     hideToast();
-    if (!win) toast("لو واتساب مفتحش، اضغط زرار فتح واتساب");
+    var savedNote = $("#orderSavedNote");
+    if (savedNote) { savedNote.textContent = "بنسجل طلبك..."; savedNote.hidden = false; }
+    saveOrderToDb(order).then(function (result) {
+      if (savedNote) {
+        if (result === "saved") { savedNote.textContent = "تم تسجيل الطلب رقم #" + order.number + " عند المطعم."; }
+        else if (result === "local") { savedNote.hidden = true; }
+        else { savedNote.textContent = "مقدرناش نسجل الطلب في النظام، بس تقدر تبعته على واتساب عادي."; }
+      }
+      var win = window.open(link, "_blank");
+      if (!win) toast("لو واتساب مفتحش، اضغط زرار فتح واتساب");
+    });
 
     state.cart = { restaurantId: null, items: {} };
     saveCart();

@@ -40,7 +40,8 @@
       phone_number: r.phoneNumber || "",
       tag: r.tag || "",
       is_open: r.isOpen !== false,
-      sort_order: Number(r.sortOrder || 0)
+      sort_order: Number(r.sortOrder || 0),
+      owner_id: r.ownerId || null
     };
   }
   function restoFromRow(w) {
@@ -60,7 +61,8 @@
       phoneNumber: w.phone_number,
       tag: w.tag || "",
       isOpen: w.is_open !== false,
-      sortOrder: w.sort_order || 0
+      sortOrder: w.sort_order || 0,
+      ownerId: w.owner_id || ""
     };
   }
   function dishToRow(d) {
@@ -87,6 +89,29 @@
       img: w.image,
       isAvailable: w.is_available !== false,
       sortOrder: w.sort_order || 0
+    };
+  }
+
+  function orderFromRow(o) {
+    return {
+      id: o.id,
+      code: o.code || "",
+      restaurantId: o.restaurant_id,
+      customerName: o.customer_name || "",
+      customerPhone: o.customer_phone || "",
+      address: o.address || "",
+      notes: o.notes || "",
+      subtotal: Number(o.subtotal || 0),
+      deliveryFee: Number(o.delivery_fee || 0),
+      total: Number(o.total || 0),
+      status: o.status || "new",
+      createdAt: o.created_at,
+      acceptedAt: o.accepted_at,
+      rejectedAt: o.rejected_at,
+      deliveredAt: o.delivered_at,
+      items: (o.order_items || []).map(function (i) {
+        return { name: i.name, price: Number(i.price || 0), qty: Number(i.qty || 1) };
+      })
     };
   }
 
@@ -200,6 +225,26 @@
           fr.readAsDataURL(file);
         });
       },
+      me: function () { return { id: "mock-admin", email: (cfg.mock || {}).email || "" }; },
+      listOrders: function () {
+        var raw = [];
+        try { raw = JSON.parse(localStorage.getItem("af_admin_orders_v1") || "[]"); } catch (e) {}
+        return Promise.resolve(clone(raw));
+      },
+      updateOrderStatus: function (id, status) {
+        var raw = [];
+        try { raw = JSON.parse(localStorage.getItem("af_admin_orders_v1") || "[]"); } catch (e) {}
+        var o = null;
+        raw.forEach(function (x) { if (x.id === id) { x.status = status; o = x; } });
+        try { localStorage.setItem("af_admin_orders_v1", JSON.stringify(raw)); } catch (e) {}
+        return Promise.resolve(o ? clone(o) : null);
+      },
+      setRestaurantOwner: function (restaurantId, ownerId) {
+        var d = load();
+        var r = d.restaurants.find(function (x) { return x.id === restaurantId; });
+        if (r) { r.ownerId = ownerId; save(d); }
+        return Promise.resolve(clone(r || null));
+      },
       resetMock: function () {
         try { localStorage.removeItem(MOCK_KEY); } catch (e) {}
         return Promise.resolve();
@@ -258,7 +303,8 @@
             access_token: data.access_token,
             refresh_token: data.refresh_token,
             expires_at: Date.now() + (data.expires_in || 3600) * 1000,
-            email: (data.user && data.user.email) || email
+            email: (data.user && data.user.email) || email,
+            userId: (data.user && data.user.id) || ""
           };
           persist();
           return { email: session.email };
@@ -273,7 +319,10 @@
       },
       currentUser: function () {
         if (!session || !session.access_token) return null;
-        return { email: session.email };
+        return { email: session.email, id: session.userId || "" };
+      },
+      me: function () {
+        return { id: (session && session.userId) || "", email: (session && session.email) || "" };
       },
 
       listRestaurants: function () {
@@ -321,6 +370,31 @@
       },
       deleteDish: function (id) {
         return api("/rest/v1/dishes?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+      },
+
+      listOrders: function () {
+        return api("/rest/v1/orders?select=*,order_items(*)&order=created_at.desc&limit=200").then(function (rows) {
+          return (rows || []).map(orderFromRow);
+        });
+      },
+      updateOrderStatus: function (id, status) {
+        var stamp = {};
+        if (status === "accepted") stamp.accepted_at = new Date().toISOString();
+        if (status === "rejected") stamp.rejected_at = new Date().toISOString();
+        if (status === "delivered") stamp.delivered_at = new Date().toISOString();
+        stamp.status = status;
+        return api("/rest/v1/orders?id=eq." + encodeURIComponent(id), {
+          method: "PATCH",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify(stamp)
+        }).then(function (rows) { return rows && rows[0] ? orderFromRow(rows[0]) : null; });
+      },
+      setRestaurantOwner: function (restaurantId, ownerId) {
+        return api("/rest/v1/restaurants?id=eq." + encodeURIComponent(restaurantId), {
+          method: "PATCH",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({ owner_id: ownerId || null })
+        }).then(function (rows) { return rows && rows[0] ? restoFromRow(rows[0]) : null; });
       },
 
       uploadImage: function (file) {

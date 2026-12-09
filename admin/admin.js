@@ -9,7 +9,9 @@
   var providerError = null;
   try { provider = window.AdminData.create(cfg); } catch (e) { providerError = e.message; }
 
-  var state = { restos: [], dishes: [], restoId: null, dishesCache: {} };
+  var state = { restos: [], dishes: [], restoId: null, dishesCache: {},
+                orders: [], orderFilter: "new", role: "admin", me: null,
+                knownOrders: {}, pollTimer: null, notifyOn: false };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -59,7 +61,29 @@
     $("#adminUser").textContent = user ? user.email : "";
     $("#modePill").textContent = provider.mode === "mock" ? "وضع تجريبي" : "Supabase";
     $("#mockBanner").hidden = provider.mode !== "mock";
+    state.me = (provider.me && provider.me()) || null;
+    state.role = (state.me && state.me.id && state.me.id === (cfg.adminUserId || "")) ? "admin" : "restaurant";
+    if (provider.mode === "mock") state.role = "admin";
+    if (window.Notification && Notification.permission === "default") $("#notifyBtn").hidden = false;
+    if (window.Notification && Notification.permission === "granted") { state.notifyOn = true; $("#notifyBtn").hidden = true; }
+    applyRole();
     loadAll();
+    startPolling();
+  }
+
+  function applyRole() {
+    var isAdmin = state.role === "admin";
+    $("#tabRestos").hidden = !isAdmin;
+    $("#rOwnerWrap").hidden = !isAdmin;
+    $("#tabOrders").classList.toggle("active", true);
+    $("#tabRestos").classList.toggle("active", false);
+    showSection("orders");
+    if (!isAdmin) {
+      var mine = state.restos.filter(function (r) { return r.ownerId && state.me && r.ownerId === state.me.id; });
+      $("#ordersNote").textContent = mine.length
+        ? "بتشوف طلبات: " + mine.map(function (r) { return r.name; }).join("، ")
+        : "الحساب ده مش مربوط بمطعم لسه. كلّم صاحب المنصة يربطه من صفحة المطعم.";
+    }
   }
 
   /* ---------------- تحميل ---------------- */
@@ -70,6 +94,7 @@
         state.dishes = res[1] || [];
         renderRestos();
         if (state.restoId) renderDishes();
+        return loadOrders();
       })
       .catch(function (e) {
         toast("مشكلة في التحميل: " + e.message);
@@ -136,6 +161,7 @@
     $("#rPhone").value = r.phoneNumber || "";
     $("#rSort").value = r.sortOrder || 0;
     $("#rOpen").value = r.isOpen === false ? "closed" : "open";
+    $("#rOwner").value = r.ownerId || "";
     $("#rCoverState").textContent = "";
     showError($("#restoErr"), "");
     $$("#restoForm .field").forEach(function (f) { f.classList.remove("invalid"); });
@@ -160,7 +186,8 @@
       phoneNumber: $("#rPhone").value.trim(),
       tag: $("#rTag").value.trim(),
       isOpen: $("#rOpen").value === "open",
-      sortOrder: Number($("#rSort").value || 0)
+      sortOrder: Number($("#rSort").value || 0),
+      ownerId: ($("#rOwner").value || "").trim()
     };
   }
 
@@ -232,8 +259,131 @@
     $("#dishBackdrop").hidden = false;
   }
 
+
+  /* ---------------- الطلبات ---------------- */
+  var STATUS_LABEL = { new: "جديد", accepted: "مقبول", rejected: "مرفوض", delivered: "تم التسليم", canceled: "ملغي" };
+
+  function timeLabel(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function orderCard(o) {
+    var resto = state.restos.filter(function (r) { return r.id === o.restaurantId; })[0];
+    var items = o.items.map(function (i) {
+      return "<li>" + esc(i.qty) + " × " + esc(i.name) + " — " + money(i.price * i.qty) + "</li>";
+    }).join("");
+    var actions = "";
+    if (o.status === "new") {
+      actions = '<button class="btn btn-sm btn-primary" data-ostatus="accepted">قبول</button>' +
+                '<button class="btn btn-sm btn-outline danger" data-ostatus="rejected">رفض</button>';
+    } else if (o.status === "accepted") {
+      actions = '<button class="btn btn-sm btn-primary" data-ostatus="delivered">تم التسليم</button>';
+    }
+    var trail = [];
+    trail.push("اتعمل " + timeLabel(o.createdAt));
+    if (o.acceptedAt) trail.push("اتقبل " + timeLabel(o.acceptedAt));
+    if (o.rejectedAt) trail.push("اترفض " + timeLabel(o.rejectedAt));
+    if (o.deliveredAt) trail.push("اتسلم " + timeLabel(o.deliveredAt));
+    return '' +
+      '<li class="order-card st-' + esc(o.status) + '" data-order="' + esc(o.id) + '">' +
+        '<div class="oc-head">' +
+          '<span class="oc-code">#' + esc(o.code || o.id.slice(0, 6)) + '</span>' +
+          '<span class="oc-status">' + esc(STATUS_LABEL[o.status] || o.status) + '</span>' +
+          '<span class="oc-time">' + esc(timeLabel(o.createdAt)) + '</span>' +
+        '</div>' +
+        (state.role === "admin" && resto ? '<div class="oc-resto">' + esc(resto.name) + '</div>' : '') +
+        '<ul class="oc-items">' + items + '</ul>' +
+        '<div class="oc-cust">' + esc(o.customerName) + ' · <a href="tel:' + esc(o.customerPhone) + '">' + esc(o.customerPhone) + '</a></div>' +
+        '<div class="oc-addr">' + esc(o.address) + '</div>' +
+        (o.notes ? '<div class="oc-notes">ملاحظات: ' + esc(o.notes) + '</div>' : '') +
+        '<div class="oc-total">الإجمالي ' + money(o.total) + ' <span class="muted">(توصيل ' + money(o.deliveryFee) + ')</span></div>' +
+        (actions ? '<div class="oc-actions">' + actions + '</div>' : '') +
+        '<div class="oc-trail">' + esc(trail.join(" · ")) + '</div>' +
+      '</li>';
+  }
+
+  function renderOrders() {
+    var f = state.orderFilter;
+    var list = state.orders.filter(function (o) { return f === "all" ? true : o.status === f; });
+    $("#orderList").innerHTML = list.map(orderCard).join("");
+    $("#orderListEmpty").hidden = list.length > 0;
+    $("#ordersCount").textContent = list.length ? list.length + " طلب" : "";
+    var fresh = state.orders.filter(function (o) { return o.status === "new"; }).length;
+    var badge = $("#ordersBadge");
+    badge.hidden = fresh === 0;
+    badge.textContent = String(fresh);
+  }
+
+  function loadOrders(silent) {
+    return provider.listOrders().then(function (rows) {
+      var before = state.knownOrders;
+      var incoming = [];
+      (rows || []).forEach(function (o) {
+        if (!before[o.id]) incoming.push(o);
+        before[o.id] = true;
+      });
+      state.orders = rows || [];
+      if (silent && incoming.length) alertNewOrders(incoming);
+      renderOrders();
+    }).catch(function (e) {
+      if (!silent) toast("مشكلة في تحميل الطلبات: " + e.message);
+    });
+  }
+
+  function alertNewOrders(list) {
+    var first = list[0];
+    var resto = state.restos.filter(function (r) { return r.id === first.restaurantId; })[0];
+    toast("طلب جديد #" + (first.code || "") + (resto ? " من " + resto.name : ""));
+    beep();
+    if (state.notifyOn && window.Notification && Notification.permission === "granted") {
+      try {
+        new Notification("طلب جديد على Alex Food", {
+          body: (resto ? resto.name + " - " : "") + money(first.total),
+          tag: "af-order-" + first.id
+        });
+      } catch (e) {}
+    }
+    document.title = "(" + list.length + ") طلب جديد - لوحة Alex Food";
+    setTimeout(function () { document.title = "لوحة تحكم Alex Food"; }, 15000);
+  }
+
+  function beep() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = "sine"; osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.start(); osc.stop(ctx.currentTime + 0.5);
+    } catch (e) {}
+  }
+
+  function startPolling() {
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    state.pollTimer = setInterval(function () {
+      if (document.hidden && !state.notifyOn) return;
+      loadOrders(true);
+    }, 15000);
+  }
+
+  function changeOrderStatus(id, status) {
+    provider.updateOrderStatus(id, status)
+      .then(function () { toast("اتحدث الطلب"); return loadOrders(false); })
+      .catch(function (e) { toast("التحديث فشل: " + e.message); });
+  }
+
   /* ---------------- الأقسام ---------------- */
   function showSection(name) {
+    $("#ordersView").hidden = name !== "orders";
+    $("#adminTabs").hidden = state.role !== "admin" ? true : false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
     $("#dishesView").hidden = name !== "dishes";
@@ -258,6 +408,44 @@
         $("#loginView").hidden = false;
         $("#loginPass").value = "";
         state.restos = []; state.dishes = []; state.restoId = null;
+      });
+    });
+
+    $("#tabOrders").addEventListener("click", function () {
+      $("#tabOrders").classList.add("active");
+      $("#tabRestos").classList.remove("active");
+      showSection("orders");
+      loadOrders(false);
+    });
+    $("#tabRestos").addEventListener("click", function () {
+      $("#tabRestos").classList.add("active");
+      $("#tabOrders").classList.remove("active");
+      showSection("restos");
+    });
+    $("#ordersRefresh").addEventListener("click", function () { loadOrders(false); toast("اتحدثت"); });
+    $("#orderFilters").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-filter]");
+      if (!b) return;
+      state.orderFilter = b.dataset.filter;
+      $$("#orderFilters .chip-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
+      renderOrders();
+    });
+    $("#orderList").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-ostatus]");
+      if (!b) return;
+      var li = b.closest("[data-order]");
+      if (!li) return;
+      var status = b.dataset.ostatus;
+      if (status === "rejected" && !window.confirm("ترفض الطلب ده؟")) return;
+      b.disabled = true;
+      changeOrderStatus(li.dataset.order, status);
+    });
+    $("#notifyBtn").addEventListener("click", function () {
+      if (!window.Notification) { toast("المتصفح ده مش بيدعم التنبيهات"); return; }
+      Notification.requestPermission().then(function (perm) {
+        state.notifyOn = perm === "granted";
+        $("#notifyBtn").textContent = state.notifyOn ? "التنبيهات شغالة" : "التنبيهات مرفوضة";
+        beep();
       });
     });
 
