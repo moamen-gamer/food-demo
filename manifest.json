@@ -9,8 +9,8 @@
   "scope": "/food-demo/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#faf8f5",
-  "theme_color": "#FF681F",
+  "background_color": "#F2FAFE",
+  "theme_color": "#DFF3FE",
   "categories": [
     "food",
     "shopping",
