@@ -51,7 +51,22 @@
     note.textContent = provider.mode === "mock"
       ? "الوضع التجريبي: الدخول " + cfg.mock.email + " / " + cfg.mock.password + " — البيانات محلية على المتصفح."
       : "متصل بـ Supabase: الدخول بإيميل وحساب Supabase الحقيقي.";
-    if (provider.currentUser()) openApp();
+
+    // الجلسة المحفوظة: بندخل على طول من غير ما يكتب الباسورد
+    var restored = provider.restore ? provider.restore() : Promise.resolve(provider.currentUser());
+    restored.then(function (user) {
+      if (user) { openApp(); return; }
+      $("#loginEmail").focus();
+    }).catch(function () {});
+  }
+
+  // لو الجلسة انتهت والموقع رجّع 401، بنرجّعه لشاشة الدخول بهدوء
+  function backToLogin() {
+    try { provider.signOut(); } catch (e) {}
+    stopPolling();
+    $("#appView").hidden = true;
+    $("#loginView").hidden = false;
+    showError($("#loginErr"), "انتهت الجلسة، سجّل الدخول تاني.");
   }
 
   function openApp() {
@@ -101,6 +116,7 @@
         return loadOrders();
       })
       .catch(function (e) {
+        if (provider.mode === "supabase" && !provider.currentUser()) { backToLogin(); return; }
         toast("مشكلة في التحميل: " + e.message);
       });
   }
@@ -370,8 +386,12 @@
     } catch (e) {}
   }
 
+  function stopPolling() {
+    if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; }
+  }
+
   function startPolling() {
-    if (state.pollTimer) clearInterval(state.pollTimer);
+    stopPolling();
     state.pollTimer = setInterval(function () {
       if (document.hidden && !state.notifyOn) return;
       loadOrders(true);

@@ -865,6 +865,8 @@
     // حسابي
     $("#accOrders").addEventListener("click", function () { go("orders"); });
     $("#accSupport").addEventListener("click", function () { go("support"); });
+    var adminEntry = $("#adminEntry");
+    if (adminEntry) adminEntry.addEventListener("click", function () { location.href = "admin/"; });
     $("#accAddressBtn").addEventListener("click", function () { $("#areasBackdrop").hidden = false; });
     $("#accClear").addEventListener("click", function () {
       state.cart = { restaurantId: null, items: {} };

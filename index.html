@@ -327,6 +327,17 @@
       </div>
     </div>
 
+    <button class="admin-entry" id="adminEntry" type="button">
+      <span class="admin-entry-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M8.5 7V5.2h7V7"/><path d="M8.5 12.5h7"/></svg>
+      </span>
+      <span class="admin-entry-txt">
+        <strong>لوحة التحكم</strong>
+        <small>لأصحاب المطاعم وإدارة المنصة</small>
+      </span>
+      <span class="li-chev">‹</span>
+    </button>
+
     <ul class="menu-list">
       <li><button id="accOrders">طلباتي<span class="li-chev">‹</span></button></li>
       <li><button id="accAddressBtn">عنوان التوصيل<span class="li-chev">‹</span></button></li>
@@ -424,7 +435,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v11";
+    var CACHE = "alexfood-shell-v12";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {

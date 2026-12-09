@@ -157,16 +157,16 @@
         if (String(email).trim().toLowerCase() !== String(m.email).toLowerCase() || password !== m.password) {
           return Promise.reject(new Error("الإيميل أو الباسورد غلط"));
         }
-        try { sessionStorage.setItem(SESSION_KEY, String(m.email)); } catch (e) {}
+        try { localStorage.setItem(SESSION_KEY, String(m.email)); } catch (e) {}
         return Promise.resolve({ email: m.email });
       },
       signOut: function () {
-        try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
         return Promise.resolve();
       },
       currentUser: function () {
         var v = null;
-        try { v = sessionStorage.getItem(SESSION_KEY); } catch (e) {}
+        try { v = localStorage.getItem(SESSION_KEY); } catch (e) {}
         return v ? { email: v } : null;
       },
 
@@ -256,35 +256,75 @@
   function createSupabaseProvider(cfg) {
     var url = String(cfg.supabaseUrl || "").replace(/\/+$/, "");
     var anon = cfg.supabaseAnonKey || "";
-    var TOKEN_KEY = "af_admin_supabase_session";
+    var TOKEN_KEY = "af_admin_supabase_session_v2";
     var session = null;
-    try { session = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || "null"); } catch (e) {}
+    // الجلسة محفوظة على الجهاز عشان ميكتبش الباسورد كل مرة
+    try { session = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null"); } catch (e) {}
+    if (!session) {
+      // ترقية من النسخة القديمة اللي كانت بتحفظ في sessionStorage
+      try { session = JSON.parse(sessionStorage.getItem("af_admin_supabase_session") || "null"); } catch (e) {}
+      try { sessionStorage.removeItem("af_admin_supabase_session"); } catch (e) {}
+    }
 
     function persist() {
       try {
-        if (session) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(session));
-        else sessionStorage.removeItem(TOKEN_KEY);
+        if (session) localStorage.setItem(TOKEN_KEY, JSON.stringify(session));
+        else localStorage.removeItem(TOKEN_KEY);
       } catch (e) {}
+    }
+    persist();
+
+    // بيجدّد التوكن لو خلص وقته، عشان الجلسة تفضل شغالة
+    var refreshing = null;
+    function ensureToken() {
+      if (!session || !session.access_token) return Promise.resolve(null);
+      if (!session.expires_at || session.expires_at - Date.now() > 60000) return Promise.resolve(session);
+      if (!session.refresh_token) { session = null; persist(); return Promise.resolve(null); }
+      if (refreshing) return refreshing;
+      refreshing = fetch(url + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { "apikey": anon, "Authorization": "Bearer " + anon, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: session.refresh_token })
+      }).then(function (res) {
+        return res.text().then(function (text) {
+          var data = null;
+          try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+          if (!res.ok || !data || !data.access_token) { session = null; persist(); return null; }
+          session = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || (session && session.refresh_token) || "",
+            expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+            email: (data.user && data.user.email) || (session && session.email) || "",
+            userId: (data.user && data.user.id) || (session && session.userId) || ""
+          };
+          persist();
+          return session;
+        });
+      }).catch(function () { return session; }).then(function (r) { refreshing = null; return r; });
+      return refreshing;
     }
 
     function api(path, opts) {
       opts = opts || {};
-      var headers = Object.assign({
-        "apikey": anon,
-        "Content-Type": "application/json"
-      }, opts.headers || {});
-      var token = (session && session.access_token) || anon;
-      headers["Authorization"] = "Bearer " + token;
-      return fetch(url + path, Object.assign({}, opts, { headers: headers })).then(function (res) {
-        if (res.status === 204) return null;
-        return res.text().then(function (text) {
-          var body = null;
-          try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
-          if (!res.ok) {
-            var msg = (body && (body.message || body.error_description || body.hint || body.error)) || ("HTTP " + res.status);
-            throw new Error(msg);
-          }
-          return body;
+      return ensureToken().then(function () {
+        var headers = Object.assign({
+          "apikey": anon,
+          "Content-Type": "application/json"
+        }, opts.headers || {});
+        var token = (session && session.access_token) || anon;
+        headers["Authorization"] = "Bearer " + token;
+        return fetch(url + path, Object.assign({}, opts, { headers: headers })).then(function (res) {
+          if (res.status === 204) return null;
+          return res.text().then(function (text) {
+            var body = null;
+            try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
+            if (!res.ok) {
+              if (res.status === 401 && session) { session = null; persist(); }
+              var msg = (body && (body.message || body.error_description || body.hint || body.error)) || ("HTTP " + res.status);
+              throw new Error(msg);
+            }
+            return body;
+          });
         });
       });
     }
@@ -320,6 +360,13 @@
       currentUser: function () {
         if (!session || !session.access_token) return null;
         return { email: session.email, id: session.userId || "" };
+      },
+      restore: function () {
+        // بترجّع المستخدم لو الجلسة المحفوظة لسه صالحة (أو اتجددت)
+        return ensureToken().then(function (s) {
+          if (!s) return null;
+          return { email: s.email || "", id: s.userId || "" };
+        }).catch(function () { return null; });
       },
       me: function () {
         return { id: (session && session.userId) || "", email: (session && session.email) || "" };
