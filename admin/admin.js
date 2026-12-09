@@ -71,6 +71,14 @@
     startPolling();
   }
 
+  function updateRoleNote() {
+    if (state.role === "admin") return;
+    var mine = state.restos.filter(function (r) { return r.ownerId && state.me && r.ownerId === state.me.id; });
+    $("#ordersNote").textContent = mine.length
+      ? "بتشوف طلبات: " + mine.map(function (r) { return r.name; }).join("، ")
+      : "الحساب ده مش مربوط بمطعم لسه. كلم صاحب المنصة يربطه من صفحة المطعم.";
+  }
+
   function applyRole() {
     var isAdmin = state.role === "admin";
     $("#tabRestos").hidden = !isAdmin;
@@ -78,12 +86,7 @@
     $("#tabOrders").classList.toggle("active", true);
     $("#tabRestos").classList.toggle("active", false);
     showSection("orders");
-    if (!isAdmin) {
-      var mine = state.restos.filter(function (r) { return r.ownerId && state.me && r.ownerId === state.me.id; });
-      $("#ordersNote").textContent = mine.length
-        ? "بتشوف طلبات: " + mine.map(function (r) { return r.name; }).join("، ")
-        : "الحساب ده مش مربوط بمطعم لسه. كلّم صاحب المنصة يربطه من صفحة المطعم.";
-    }
+    updateRoleNote();
   }
 
   /* ---------------- تحميل ---------------- */
@@ -93,6 +96,7 @@
         state.restos = res[0] || [];
         state.dishes = res[1] || [];
         renderRestos();
+        updateRoleNote();
         if (state.restoId) renderDishes();
         return loadOrders();
       })
