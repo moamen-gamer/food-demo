@@ -242,6 +242,10 @@
       panelCustomers: function () {
         return Promise.resolve({ total: 0, today: 0, month: 0, list: [] });
       },
+      panelCommissions: function () {
+        return Promise.resolve({ totals: { orders: 0, sales: 0, commission: 0 }, restaurants: [] });
+      },
+      setCommissionRate: function () { return Promise.resolve({ ok: true }); },
       setReviewStatus: function () { return Promise.resolve(null); },
       listOrders: function () {
         var raw = [];
@@ -469,6 +473,12 @@
       },
       panelCustomers: function () {
         return api("/rest/v1/rpc/panel_customers", { method: "POST", body: "{}" });
+      },
+      panelCommissions: function (from, to) {
+        return api("/rest/v1/rpc/panel_commissions", { method: "POST", body: JSON.stringify({ p_from: from, p_to: to }) });
+      },
+      setCommissionRate: function (id, rate) {
+        return api("/rest/v1/rpc/panel_set_commission_rate", { method: "POST", body: JSON.stringify({ p_id: id, p_rate: Number(rate) }) });
       },
       setReviewStatus: function (id, status) {
         return api("/rest/v1/rpc/panel_review_status", { method: "POST", body: JSON.stringify({ p_id: id, p_status: status }) });

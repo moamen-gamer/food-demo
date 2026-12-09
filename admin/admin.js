@@ -11,7 +11,7 @@
 
   var state = { restos: [], dishes: [], restoId: null, dishesCache: {},
                 orders: [], orderFilter: "new", role: "admin", me: null,
-                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null };
+                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month' };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -100,12 +100,14 @@
     $("#tabReviews").hidden = !isAdmin;
     $("#tabStats").hidden = !isAdmin;
     $("#tabCustomers").hidden = !isAdmin;
+    $("#tabComm").hidden = !isAdmin;
     $("#rOwnerWrap").hidden = !isAdmin;
     $("#tabOrders").classList.toggle("active", true);
     $("#tabRestos").classList.toggle("active", false);
     $("#tabReviews").classList.toggle("active", false);
     $("#tabStats").classList.toggle("active", false);
     $("#tabCustomers").classList.toggle("active", false);
+    $("#tabComm").classList.toggle("active", false);
     showSection("orders");
     updateRoleNote();
   }
@@ -597,12 +599,72 @@
     $("#custEmpty").hidden = list.length > 0;
   }
 
+  /* ---------------- حساب المطاعم (المرحلة 6) ---------------- */
+  function ymd(d) {
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" + m : m) + "-" + (day < 10 ? "0" + day : day);
+  }
+
+  function commRange(period) {
+    var now = new Date();
+    if (period === "last") {
+      var first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      var last = new Date(now.getFullYear(), now.getMonth(), 0);
+      return { from: ymd(first), to: ymd(last) };
+    }
+    if (period === "custom") {
+      return { from: $("#commFrom").value || ymd(new Date(now.getFullYear(), now.getMonth(), 1)), to: $("#commTo").value || ymd(now) };
+    }
+    return { from: ymd(new Date(now.getFullYear(), now.getMonth(), 1)), to: ymd(now) };
+  }
+
+  function loadComm() {
+    var r = commRange(state.commPeriod);
+    $("#commFrom").value = r.from;
+    $("#commTo").value = r.to;
+    return provider.panelCommissions(r.from, r.to).then(function (d) {
+      state.comm = d || {};
+      renderComm();
+    }).catch(function (e) { toast("مقدرناش نجيب الحساب: " + e.message); });
+  }
+
+  function renderComm() {
+    var d = state.comm || {};
+    var t = d.totals || {};
+    $("#commTotal").textContent = money(t.commission || 0);
+    $("#commTotalSub").textContent = (t.orders || 0) + " طلب · مبيعات " + money(t.sales || 0);
+    $("#commPeriodLabel").textContent = d.from && d.to ? ("الفترة من " + d.from + " إلى " + d.to) : "";
+    var rows = d.restaurants || [];
+    $("#commList").innerHTML = rows.map(function (r) {
+      var list = (r.list || []).map(function (o) {
+        return '<li class="cm-order"><span>#' + esc(o.code || "") + "</span><span>" + esc(dateShort(o.created_at)) +
+          "</span><strong>" + money(o.subtotal || 0) + "</strong><em>" + money(o.commission || 0) + "</em></li>";
+      }).join("");
+      return '' +
+        '<li class="cm-card" data-resto="' + esc(r.id) + '">' +
+          '<div class="cm-head">' +
+            '<strong class="cm-name">' + esc(r.name) + "</strong>" +
+            '<span class="cm-comm">' + money(r.commission || 0) + "</span>" +
+          "</div>" +
+          '<div class="cm-meta"><span>' + (r.orders || 0) + " طلب</span><span>مبيعات " + money(r.sales || 0) + "</span>" +
+            '<span class="cm-rate">' + (r.rate || 0) + "%</span></div>" +
+          '<div class="cm-rate-edit">' +
+            '<label>نسبة العمولة <input type="number" min="0" max="100" step="0.5" value="' + (r.rate || 0) + '" data-rate-input></label>' +
+            '<button class="btn btn-sm btn-outline" type="button" data-save-rate>حفظ</button>' +
+          "</div>" +
+          (list ? '<button class="link-btn cm-toggle" type="button" data-toggle-orders>اعرض الطلبات</button><ul class="cm-orders" hidden>' + list + "</ul>" : '<p class="muted small">مفيش طلبات في الفترة دي.</p>') +
+        "</li>";
+    }).join("");
+    $("#commEmpty").hidden = rows.length > 0;
+  }
+
   /* ---------------- الأقسام ---------------- */
   function showSection(name) {
     $("#ordersView").hidden = name !== "orders";
     $("#reviewsView").hidden = name !== "reviews";
     $("#statsView").hidden = name !== "stats";
     $("#customersView").hidden = name !== "customers";
+    $("#commView").hidden = name !== "comm";
     $("#adminTabs").hidden = state.role !== "admin" ? true : false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
@@ -633,6 +695,7 @@
 
     $("#tabOrders").addEventListener("click", function () {
       $("#tabOrders").classList.add("active");
+      $("#tabComm").classList.remove("active");
       $("#tabCustomers").classList.remove("active");
       $("#tabRestos").classList.remove("active");
       $("#tabReviews").classList.remove("active");
@@ -642,6 +705,7 @@
     });
     $("#tabRestos").addEventListener("click", function () {
       $("#tabRestos").classList.add("active");
+      $("#tabComm").classList.remove("active");
       $("#tabCustomers").classList.remove("active");
       $("#tabOrders").classList.remove("active");
       $("#tabReviews").classList.remove("active");
@@ -650,6 +714,7 @@
     });
     $("#tabReviews").addEventListener("click", function () {
       $("#tabReviews").classList.add("active");
+      $("#tabComm").classList.remove("active");
       $("#tabCustomers").classList.remove("active");
       $("#tabOrders").classList.remove("active");
       $("#tabRestos").classList.remove("active");
@@ -659,6 +724,7 @@
     });
     $("#tabStats").addEventListener("click", function () {
       $("#tabStats").classList.add("active");
+      $("#tabComm").classList.remove("active");
       $("#tabCustomers").classList.remove("active");
       $("#tabOrders").classList.remove("active");
       $("#tabRestos").classList.remove("active");
@@ -669,6 +735,7 @@
     $("#statsRefresh").addEventListener("click", function () { loadStats(); toast("اتحدثت"); });
     $("#tabCustomers").addEventListener("click", function () {
       $("#tabCustomers").classList.add("active");
+      $("#tabComm").classList.remove("active");
       $("#tabOrders").classList.remove("active");
       $("#tabRestos").classList.remove("active");
       $("#tabReviews").classList.remove("active");
@@ -677,6 +744,42 @@
       loadCustomers();
     });
     $("#customersRefresh").addEventListener("click", function () { loadCustomers(); toast("اتحدثت"); });
+    $("#tabComm").addEventListener("click", function () {
+      $("#tabComm").classList.add("active");
+      $("#tabOrders").classList.remove("active");
+      $("#tabRestos").classList.remove("active");
+      $("#tabReviews").classList.remove("active");
+      $("#tabStats").classList.remove("active");
+      $("#tabCustomers").classList.remove("active");
+      showSection("comm");
+      loadComm();
+    });
+    $("#commRefresh").addEventListener("click", function () { loadComm(); toast("اتحدثت"); });
+    $("#commPeriods").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-period]");
+      if (!b) return;
+      state.commPeriod = b.dataset.period;
+      $$("#commPeriods .chip-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
+      $("#commRange").hidden = state.commPeriod !== "custom";
+      loadComm();
+    });
+    $("#commApply").addEventListener("click", function () { loadComm(); });
+    $("#commList").addEventListener("click", function (e) {
+      var tgl = e.target.closest("[data-toggle-orders]");
+      if (tgl) {
+        var ul = tgl.parentNode.querySelector(".cm-orders");
+        if (ul) { ul.hidden = !ul.hidden; tgl.textContent = ul.hidden ? "اعرض الطلبات" : "اخفي الطلبات"; }
+        return;
+      }
+      var save = e.target.closest("[data-save-rate]");
+      if (save) {
+        var card = save.closest("[data-resto]");
+        var inp = card.querySelector("[data-rate-input]");
+        provider.setCommissionRate(card.dataset.resto, inp.value).then(function () {
+          toast("اتحفظت النسبة"); loadComm();
+        }).catch(function (err) { toast("مقدرناش نحفظ: " + err.message); });
+      }
+    });
     $("#reviewsRefresh").addEventListener("click", function () { loadReviews(); toast("اتحدثت"); });
     $("#reviewList").addEventListener("click", function (e) {
       var b = e.target.closest("[data-rstatus]");
