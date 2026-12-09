@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FF681F">
+<title>تحديث Alex Food</title>
+<style>
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 24px; box-sizing: border-box;
+    background: #FFF6EE; color: #2B2118; text-align: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    font-size: 18px; line-height: 1.7;
+  }
+  p { max-width: 22em; }
+</style>
+<script>
+/* صفحة تنضيف/تحديث: بتشيل أي service worker قديم وأي كاش قديم، وبعدين
+   بترجّع المستخدم للموقع. اللينك ده جديد، فمفيش نسخة محفوظة منه، وبيتحمّل
+   من النت على طول حتى لو فيه worker قديم لسه شغّال. */
+(function () {
+  var moved = false;
+
+  function go() {
+    if (moved) return;
+    moved = true;
+    location.replace("./?fresh=" + Date.now());
+  }
+
+  function clean() {
+    var jobs = [];
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+      }).catch(function () {}));
+    }
+    if (window.caches && caches.keys) {
+      jobs.push(caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+      }).catch(function () {}));
+    }
+    Promise.all(jobs).then(go, go);
+  }
+
+  clean();
+  // لو المتصفح اتأخر لأي سبب، بنكمّل على الموقع برضه
+  setTimeout(go, 2000);
+})();
+</script>
+</head>
+<body>
+<p>بنجهّز النسخة الجديدة من التطبيق…</p>
+</body>
+</html>

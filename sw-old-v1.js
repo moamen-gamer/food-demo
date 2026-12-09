@@ -1,0 +1,90 @@
+/* ==========================================================================
+   مطعم البركة — service worker (يخلي الموقع يفتح من غير نت)
+   غيّر رقم النسخة لما تعدّل أي ملف من ملفات الموقع
+   ========================================================================== */
+const CACHE = "abk-shell-v1";
+
+const SHELL = [
+  "./",
+  "index.html",
+  "styles.css",
+  "app.js",
+  "config.js",
+  "menu.js",
+  "manifest.json",
+  "assets/fonts/cairo-arabic.woff2",
+  "assets/fonts/cairo-latin.woff2",
+  "assets/img/icon-192.png",
+  "assets/img/icon-512.png",
+  "assets/img/icon-maskable-512.png",
+  "assets/img/apple-touch-icon.png",
+  "assets/img/basbousa.svg",
+  "assets/img/burger.svg",
+  "assets/img/falafel.svg",
+  "assets/img/fries.svg",
+  "assets/img/grill.svg",
+  "assets/img/juice.svg",
+  "assets/img/koshari.svg",
+  "assets/img/pizza.svg",
+  "assets/img/salad.svg",
+  "assets/img/shawarma.svg"
+];
+
+self.addEventListener("install", function (event) {
+  event.waitUntil(
+    caches.open(CACHE).then(function (cache) {
+      // بنحمّل كل ملف لوحده عشان لو ملف واحد ناقص، الباقي يتحفظ عادي
+      return Promise.all(SHELL.map(function (url) {
+        return cache.add(url).catch(function () { return null; });
+      }));
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener("activate", function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (key) {
+        return key === CACHE ? null : caches.delete(key);
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener("fetch", function (event) {
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return; // واتساب وأي حاجة برّه الموقع متتخزّنش
+
+  // صفحات: جرّب النت الأول، ولو مفيش نت افتح النسخة المحفوظة
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).then(function (response) {
+        const copy = response.clone();
+        caches.open(CACHE).then(function (cache) { cache.put("index.html", copy); });
+        return response;
+      }).catch(function () {
+        return caches.match("index.html").then(function (hit) {
+          return hit || caches.match("./");
+        });
+      })
+    );
+    return;
+  }
+
+  // ملفات: من الكاش الأول، وحدّثها في الخلفية
+  event.respondWith(
+    caches.match(request).then(function (hit) {
+      if (hit) return hit;
+      return fetch(request).then(function (response) {
+        if (response && response.ok && response.type === "basic") {
+          const copy = response.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(request, copy); });
+        }
+        return response;
+      });
+    })
+  );
+});
