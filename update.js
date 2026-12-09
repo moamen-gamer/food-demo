@@ -18,8 +18,8 @@
     } catch (e) { return ""; }
   }
 
-  /* بنقرا appv الأول، وبعدين v — عشان يشتغل مع أي اسم يتفق عليه فريق التطبيق */
-  var appVersion = param("appv") || param("v") || "";
+  /* العقد مع فريق التطبيق: الرابط بييجي ?v=1.0.1.0 (نسخة التطبيق بأربع أرقام) */
+  var appVersion = param("v") || param("appv") || "";
   if (!appVersion) return;
 
   function parts(v) {
@@ -42,17 +42,18 @@
     try { localStorage.setItem(DISMISS_KEY, v); } catch (e) {}
   }
 
-  function show(info) {
+  function show(info, siteVersion) {
     var bar = document.getElementById("appUpdate");
     if (!bar) return;
     var link = bar.querySelector("[data-update-link]");
-    if (link && info.apkUrl) link.href = info.apkUrl;
+    var apk = info.url || info.apkUrl || "";
+    if (link && apk) link.href = apk;
     bar.hidden = false;
     var close = bar.querySelector("[data-update-close]");
     if (close) {
       close.addEventListener("click", function () {
         bar.hidden = true;
-        remember(info.appVersion || appVersion);
+        remember(siteVersion);
       });
     }
   }
@@ -60,10 +61,12 @@
   fetch(VERSION_FILE + "?t=" + Date.now(), { cache: "no-store" })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (info) {
-      if (!info || !info.appVersion) return;
-      if (dismissed(info.appVersion)) return;
-      if (!newer(info.appVersion, appVersion)) return;
-      show(info);
+      if (!info) return;
+      var siteVersion = info.version || info.appVersion || "";
+      if (!siteVersion) return;
+      if (dismissed(siteVersion)) return;
+      if (!newer(siteVersion, appVersion)) return;
+      show(info, siteVersion);
     })
     .catch(function () {});
 })();

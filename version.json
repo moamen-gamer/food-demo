@@ -1,6 +1,4 @@
 {
-  "appVersion": "1.0.0.9",
-  "apkUrl": "https://moamen-gamer.github.io/food-demo/app-splash.apk",
-  "apkFallbackUrl": "https://moamen-gamer.github.io/food-demo/app.apk",
-  "notes": "أحدث نسخة من تطبيق Alex Food"
+  "version": "1.0.1.0",
+  "url": "https://moamen-gamer.github.io/food-demo/app.apk"
 }
