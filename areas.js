@@ -96,7 +96,12 @@
         { id: "dekhila", name: "الدخيلة" },
         { id: "max", name: "المكس" },
         { id: "king-mariout", name: "كينج مريوط" },
-        { id: "wadi-el-qamar", name: "وادي القمر" }
+        { id: "wadi-el-qamar", name: "وادي القمر" },
+        { id: "zwayda", name: "الزوايدة" },
+        { id: "abis", name: "أبيس" },
+        { id: "ezbet-mohsen", name: "عزبة محسن" },
+        { id: "ezbet-sekina", name: "عزبة سكينة" },
+        { id: "ezbet-el-qalaa", name: "عزبة القلعة" }
       ]
     },
     {
