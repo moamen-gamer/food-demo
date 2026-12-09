@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Alex Food">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 
@@ -430,6 +430,10 @@
     <img class="sheet-img" id="sheetImg" src="" alt="">
     <h3 id="sheetName"></h3>
     <p class="sheet-desc" id="sheetDesc"></p>
+    <div class="sheet-opts" id="sheetOpts" hidden></div>
+    <label class="sheet-note"><span>ملاحظة على الصنف (اختياري)</span>
+      <input id="sheetNote" type="text" placeholder="مثال: من غير بصل، شطة على الجنب">
+    </label>
     <div class="sheet-foot">
       <div class="stepper">
         <button type="button" id="sheetMinus" aria-label="تقليل">−</button>
@@ -463,13 +467,13 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=20"></script>
-<script src="data-config.js?v=20"></script>
-<script src="restaurants.js?v=20"></script>
-<script src="data-loader.js?v=20"></script>
-<script src="areas.js?v=20"></script>
-<script src="customer.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="data-config.js?v=21"></script>
+<script src="restaurants.js?v=21"></script>
+<script src="data-loader.js?v=21"></script>
+<script src="areas.js?v=21"></script>
+<script src="customer.js?v=21"></script>
+<script src="app.js?v=21"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:

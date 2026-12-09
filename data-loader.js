@@ -50,7 +50,8 @@
               .map(function (d) {
                 return {
                   id: d.id, name: d.name, desc: d.description, price: d.price,
-                  cat: d.category, img: d.image, tag: ""
+                  cat: d.category, img: d.image, tag: "",
+                  options: Array.isArray(d.option_groups) ? d.option_groups : []
                 };
               })
           };

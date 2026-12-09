@@ -124,12 +124,20 @@
     if (!r) return [];
     return Object.keys(state.cart.items)
       .filter(function (id) { return state.cart.items[id] > 0; })
-      .map(function (id) {
+      .map(function (key) {
+        var m = (state.cart.meta && state.cart.meta[key]) || { dishId: key, opts: [], note: "" };
         var dish = null;
-        for (var i = 0; i < r.dishes.length; i++) if (r.dishes[i].id === id) dish = r.dishes[i];
+        for (var i = 0; i < r.dishes.length; i++) if (r.dishes[i].id === m.dishId) dish = r.dishes[i];
         if (!dish) return null;
-        var qty = state.cart.items[id];
-        return { id: id, name: dish.name, price: dish.price, img: dish.img, qty: qty, line: dish.price * qty };
+        var qty = state.cart.items[key];
+        var opts = m.opts || [];
+        var extra = opts.reduce(function (s, o) { return s + Number(o.price || 0); }, 0);
+        var unit = Number(dish.price) + extra;
+        return {
+          key: key, id: m.dishId, name: dish.name, price: unit, img: dish.img, qty: qty,
+          opts: opts, optText: opts.map(function (o) { return o.name; }).join("، "),
+          note: m.note || "", line: unit * qty
+        };
       })
       .filter(Boolean);
   }
@@ -517,20 +525,22 @@
 
     $("#cartList").innerHTML = lines.map(function (l) {
       return '' +
-        '<li class="cart-item" data-id="' + l.id + '">' +
+        '<li class="cart-item" data-id="' + l.key + '">' +
           '<img src="' + l.img + '" alt="' + l.name + '" width="62" height="62">' +
           '<div class="ci-main">' +
             '<span class="ci-name">' + l.name + "</span>" +
+            (l.optText ? '<span class="ci-opts">' + l.optText + "</span>" : "") +
+            (l.note ? '<span class="ci-note">ملاحظة: ' + l.note + "</span>" : "") +
             '<span class="ci-unit">' + money(l.price) + (l.qty > 1 ? " للقطعة" : "") + "</span>" +
             '<div class="stepper">' +
-              '<button data-dec="' + l.id + '" aria-label="تقليل ' + l.name + '">−</button>' +
+              '<button data-dec="' + l.key + '" aria-label="تقليل ' + l.name + '">−</button>' +
               "<span>" + l.qty + "</span>" +
-              '<button data-inc="' + l.id + '" aria-label="زيادة ' + l.name + '">+</button>' +
+              '<button data-inc="' + l.key + '" aria-label="زيادة ' + l.name + '">+</button>' +
             "</div>" +
           "</div>" +
           '<div class="ci-side">' +
             '<span class="ci-total">' + money(l.line) + "</span>" +
-            '<button class="remove-btn" data-remove="' + l.id + '" aria-label="احذف ' + l.name + ' من السلة">' +
+            '<button class="remove-btn" data-remove="' + l.key + '" aria-label="احذف ' + l.name + ' من السلة">' +
               '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>' +
             "</button>" +
           "</div>" +
@@ -552,7 +562,14 @@
     $("#goCheckoutBtn").disabled = below || empty;
   }
 
-  function addToCart(dishId, qty) {
+  // مفتاح السطر: نفس الصنف باختيارات مختلفة = سطرين في السلة
+  function lineKey(dishId, opts, note) {
+    if ((!opts || !opts.length) && !note) return dishId;
+    var sig = (opts || []).map(function (o) { return o.cid; }).sort().join("+");
+    return dishId + "~" + sig + (note ? "~n" + note.length : "");
+  }
+
+  function addToCart(dishId, qty, opts, note) {
     var hit = findDish(dishId);
     if (!hit) return;
     var r = hit.resto;
@@ -560,26 +577,33 @@
 
     // مطعم مختلف والسلة فيها حاجة؟ نسأل الأول
     if (state.cart.restaurantId && state.cart.restaurantId !== r.id && cartLines().length) {
-      openSwitch(hit.resto, dishId, n);
+      openSwitch(hit.resto, dishId, n, opts, note);
       return;
     }
 
     if (state.cart.restaurantId !== r.id) {
-      state.cart = { restaurantId: r.id, items: {} };
+      state.cart = { restaurantId: r.id, items: {}, meta: {} };
     }
-    state.cart.items[dishId] = (state.cart.items[dishId] || 0) + n;
+    if (!state.cart.meta) state.cart.meta = {};
+    var key = lineKey(dishId, opts, note);
+    state.cart.items[key] = (state.cart.items[key] || 0) + n;
+    if (key !== dishId) {
+      state.cart.meta[key] = { dishId: dishId, opts: opts || [], note: note || "" };
+    }
     saveCart();
     updateBadges();
     if (parseHash().view === "cart") renderCart();
     toast("تمت إضافة " + hit.dish.name + " من " + r.name);
   }
 
-  function setQty(dishId, qty) {
+  function setQty(key, qty) {
     if (!state.cart.restaurantId) return;
-    if (qty <= 0) delete state.cart.items[dishId];
-    else state.cart.items[dishId] = qty;
+    if (qty <= 0) {
+      delete state.cart.items[key];
+      if (state.cart.meta) delete state.cart.meta[key];
+    } else state.cart.items[key] = qty;
     if (!Object.keys(state.cart.items).length) {
-      state.cart = { restaurantId: null, items: {} };
+      state.cart = { restaurantId: null, items: {}, meta: {} };
     }
     saveCart();
     updateBadges();
@@ -599,9 +623,9 @@
   }
 
   /* ---------------- نافذة تغيير المطعم ---------------- */
-  function openSwitch(newResto, dishId, qty) {
+  function openSwitch(newResto, dishId, qty, opts, note) {
     var old = cartResto();
-    state.pendingAdd = { dishId: dishId, qty: qty };
+    state.pendingAdd = { dishId: dishId, qty: qty, opts: opts || [], note: note || "" };
     $("#switchDesc").textContent =
       "السلة فيها أصناف من " + (old ? old.name : "مطعم تاني") + ". لو كمّلت هتمسحها وتضيف من " + newResto.name + ".";
     $("#switchBackdrop").hidden = false;
@@ -666,7 +690,10 @@
     if (order.notes) lines.push("ملاحظات: " + order.notes);
     lines.push("-----------------------------");
     order.items.forEach(function (l) {
-      lines.push(l.qty + " × " + l.name + " = " + money(l.line));
+      var extra = "";
+      if (l.optText) extra += " (" + l.optText + ")";
+      if (l.note) extra += " — ملاحظة: " + l.note;
+      lines.push(l.qty + " × " + l.name + extra + " = " + money(l.line));
     });
     lines.push("-----------------------------");
     lines.push("المجموع: " + money(order.subtotal));
@@ -705,7 +732,9 @@
         dish_id: l.id || null,
         name: l.name,
         price: Number(l.price || 0),
-        qty: Number(l.qty || 1)
+        qty: Number(l.qty || 1),
+        options: l.optText || null,
+        note: l.note || null
       };
     });
     function post(path, payload) {
@@ -800,7 +829,9 @@
     state.orders.unshift({
       number: order.number, iso: order.iso, dateLabel: order.dateLabel,
       restaurantName: order.restaurantName,
-      items: order.items.map(function (l) { return { name: l.name, qty: l.qty, line: l.line }; }),
+      items: order.items.map(function (l) {
+        return { name: l.name + (l.optText ? " (" + l.optText + ")" : ""), qty: l.qty, line: l.line };
+      }),
       total: order.total, status: order.status
     });
     state.orders = state.orders.slice(0, 10);
@@ -893,20 +924,66 @@
     if (!hit) return;
     state.sheet = hit;
     state.sheetQty = 1;
+    state.sheetGroups = hit.dish.options || [];
+    state.sheetSel = {};
+    state.sheetGroups.forEach(function (g) {
+      if (g.type === "single") state.sheetSel[g.id] = (g.choices && g.choices[0]) ? g.choices[0].id : null;
+      else state.sheetSel[g.id] = [];
+    });
     $("#sheetImg").src = hit.dish.img;
     $("#sheetImg").alt = hit.dish.name;
     $("#sheetName").textContent = hit.dish.name;
     $("#sheetDesc").textContent = hit.dish.desc + " — من " + hit.resto.name;
-    $("#sheetQty").textContent = "1";
-    $("#sheetPrice").textContent = money(hit.dish.price);
+    $("#sheetNote").value = "";
+    renderSheetOpts();
     $("#sheetBackdrop").hidden = false;
+  }
+
+  // اختيارات الصنف: حجم (اختيار واحد) وإضافات (اختيار متعدد) بسعر لكل اختيار
+  function renderSheetOpts() {
+    var host = $("#sheetOpts");
+    if (!host) return;
+    var groups = state.sheetGroups || [];
+    if (!groups.length) { host.innerHTML = ""; host.hidden = true; return; }
+    host.hidden = false;
+    host.innerHTML = groups.map(function (g) {
+      var single = g.type === "single";
+      var rows = (g.choices || []).map(function (c) {
+        var on = single ? state.sheetSel[g.id] === c.id
+                        : (state.sheetSel[g.id] || []).indexOf(c.id) !== -1;
+        return '' +
+          '<label class="opt-row' + (on ? " on" : "") + '">' +
+            '<input type="' + (single ? "radio" : "checkbox") + '" name="opt-' + g.id + '" value="' + c.id + '"' +
+              (on ? " checked" : "") + '>' +
+            '<span class="opt-name">' + c.name + "</span>" +
+            '<span class="opt-price">' + (Number(c.price) > 0 ? "+ " + money(c.price) : "مجاناً") + "</span>" +
+          "</label>";
+      }).join("");
+      return '<div class="opt-group" data-group="' + g.id + '">' +
+        '<div class="opt-title">' + g.name + (single ? "" : ' <span class="opt-hint">(تقدر تختار أكتر من واحدة)</span>') + "</div>" +
+        rows + "</div>";
+    }).join("");
+    syncSheetPrice();
+  }
+
+  function selectedOpts() {
+    var out = [];
+    (state.sheetGroups || []).forEach(function (g) {
+      var sel = state.sheetSel[g.id];
+      (g.choices || []).forEach(function (c) {
+        var on = g.type === "single" ? sel === c.id : (sel || []).indexOf(c.id) !== -1;
+        if (on) out.push({ gid: g.id, cid: c.id, name: c.name, price: Number(c.price || 0) });
+      });
+    });
+    return out;
   }
   function closeSheet() { $("#sheetBackdrop").hidden = true; state.sheet = null; }
 
   function syncSheetPrice() {
     if (!state.sheet) return;
+    var extra = selectedOpts().reduce(function (s, o) { return s + Number(o.price || 0); }, 0);
     $("#sheetQty").textContent = state.sheetQty;
-    $("#sheetPrice").textContent = money(state.sheet.dish.price * state.sheetQty);
+    $("#sheetPrice").textContent = money((Number(state.sheet.dish.price) + extra) * state.sheetQty);
   }
 
   /* ---------------- التهيئة ---------------- */
@@ -1109,7 +1186,7 @@
       state.cart = { restaurantId: null, items: {} };
       saveCart();
       closeSwitch();
-      if (pending) addToCart(pending.dishId, pending.qty);
+      if (pending) addToCart(pending.dishId, pending.qty, pending.opts, pending.note);
       updateBadges();
       if (parseHash().view === "cart") renderCart();
     });
@@ -1125,8 +1202,27 @@
       if (!state.sheet) return;
       var dishId = state.sheet.dish.id;
       var qty = state.sheetQty;
+      var opts = selectedOpts();
+      var note = ($("#sheetNote").value || "").trim();
       closeSheet();
-      addToCart(dishId, qty);
+      addToCart(dishId, qty, opts, note);
+    });
+    var sheetOptsEl = $("#sheetOpts");
+    if (sheetOptsEl) sheetOptsEl.addEventListener("change", function (e) {
+      var input = e.target;
+      if (!input || !input.name || input.name.indexOf("opt-") !== 0) return;
+      var gid = input.name.slice(4);
+      var g = (state.sheetGroups || []).filter(function (x) { return x.id === gid; })[0];
+      if (!g) return;
+      if (g.type === "single") state.sheetSel[gid] = input.value;
+      else {
+        var list = (state.sheetSel[gid] || []).slice();
+        var at = list.indexOf(input.value);
+        if (input.checked && at === -1) list.push(input.value);
+        if (!input.checked && at !== -1) list.splice(at, 1);
+        state.sheetSel[gid] = list;
+      }
+      renderSheetOpts();
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") { closeSheet(); closeSwitch(); $("#areasBackdrop").hidden = true; }

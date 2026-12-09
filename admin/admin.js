@@ -360,7 +360,10 @@
   function orderCard(o) {
     var resto = state.restos.filter(function (r) { return r.id === o.restaurantId; })[0];
     var items = o.items.map(function (i) {
-      return "<li>" + esc(i.qty) + " × " + esc(i.name) + " — " + money(i.price * i.qty) + "</li>";
+      var extra = "";
+      if (i.options) extra += '<span class="oi-opts">' + esc(i.options) + "</span>";
+      if (i.note) extra += '<span class="oi-note">ملاحظة: ' + esc(i.note) + "</span>";
+      return "<li>" + esc(i.qty) + " × " + esc(i.name) + " — " + money(i.price * i.qty) + extra + "</li>";
     }).join("");
     var actions = "";
     if (o.status === "new") {

@@ -115,7 +115,10 @@
       rejectedAt: o.rejected_at,
       deliveredAt: o.delivered_at,
       items: (o.order_items || []).map(function (i) {
-        return { name: i.name, price: Number(i.price || 0), qty: Number(i.qty || 1) };
+        return {
+          name: i.name, price: Number(i.price || 0), qty: Number(i.qty || 1),
+          options: i.options || "", note: i.note || ""
+        };
       })
     };
   }

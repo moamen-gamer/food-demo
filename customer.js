@@ -176,8 +176,21 @@
     if (!resto || !items.length) { AF.toast("مقدرناش نعيد الطلب ده — الأصناف اتغيرت"); return; }
     var found = items.filter(function (i) { return AF.findDish(i.dish_id); });
     if (!found.length) { AF.toast("الأصناف دي مش موجودة في المنيو دلوقتي"); return; }
-    AF.state.cart = { restaurantId: resto.id, items: {} };
-    found.forEach(function (i) { AF.state.cart.items[i.dish_id] = Number(i.qty) || 1; });
+    AF.state.cart = { restaurantId: resto.id, items: {}, meta: {} };
+    found.forEach(function (i, idx) {
+      var dish = AF.findDish(i.dish_id).dish;
+      var delta = Number(i.price || 0) - Number(dish.price || 0);
+      var key = i.dish_id;
+      if (i.options || i.note) {
+        key = i.dish_id + "~saved" + idx;
+        AF.state.cart.meta[key] = {
+          dishId: i.dish_id,
+          opts: i.options ? [{ gid: "saved", cid: "saved" + idx, name: i.options, price: delta }] : [],
+          note: i.note || ""
+        };
+      }
+      AF.state.cart.items[key] = Number(i.qty) || 1;
+    });
     AF.saveCart();
     AF.updateBadges();
     AF.renderCart();
