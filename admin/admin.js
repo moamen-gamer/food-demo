@@ -11,7 +11,9 @@
 
   var state = { restos: [], dishes: [], restoId: null, dishesCache: {}, areaActive: {},
                 orders: [], orderFilter: "new", orderRange: "today", orderQuery: "", dishCat: "", role: "admin", me: null,
-                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null, statsPeriod: 'month', dishOptions: [] };
+                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null, statsPeriod: 'month', dishOptions: [],
+                reviews: [], revFilter: "", custQuery: "", restoStats: {}, monthComm: null,
+                activity: [], actRestaurant: "", actKind: "", actFrom: "", actTo: "", restoDetail: null, restoDetailId: "" };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -158,6 +160,7 @@
   }
 
   function enterApp() {
+    if (provider.logSession) { try { provider.logSession(window.AF_ADMIN_APP ? "admin" : "restaurant"); } catch (e) {} }
     $("#loginView").hidden = true;
     $("#appView").hidden = false;
     if (window.Notification && Notification.permission === "default") $("#notifyBtn").hidden = false;
@@ -252,6 +255,16 @@
   }
 
   /* ---------------- تحميل ---------------- */
+  function cairoDay(iso) {
+    if (!iso) return "";
+    try {
+      var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(iso));
+      var o = {};
+      parts.forEach(function (p) { o[p.type] = p.value; });
+      return o.year + "-" + o.month + "-" + o.day;
+    } catch (e) { return String(iso).slice(0, 10); }
+  }
+
   function loadAll() {
     return Promise.all([provider.listRestaurants(), provider.listAllDishes()])
       .then(function (res) {
@@ -261,6 +274,7 @@
         updateRoleNote();
         renderOwnerShop();
         if (state.restoId) renderDishes();
+        if (isAdminRole()) loadRestoStats();
         return loadOrders();
       })
       .catch(function (e) {
@@ -316,6 +330,10 @@
     $("#restoListEmpty").hidden = list.length > 0;
     $("#restoList").innerHTML = list.map(function (r) {
       var count = dishesOf(r.id).length;
+      var st = (state.restoStats || {})[r.id];
+      var figLine = '<span class="ai-sub resto-figures">' + (st && st.orders
+        ? (st.orders + " طلب · مبيعات " + money(st.sales) + " · عمولة " + money(st.commission))
+        : "مفيش طلبات لسه") + "</span>";
       return '' +
         '<li class="admin-item' + (isOpenNow(r) ? "" : " closed") + '" data-resto="' + esc(r.id) + '">' +
           '<img class="ai-thumb" src="' + esc(assetUrl(r.cover)) + '" alt="">' +
@@ -324,6 +342,7 @@
             '<span class="ai-sub">' + esc(r.area || "—") + " · " + esc(r.cuisineLabel || r.cuisine || "") + " · " + count + " صنف</span>" +
             '<span class="ai-sub">توصيل ' + money(r.deliveryFee) + " · أقل طلب " + money(r.minOrder) + "</span>" +
             '<span class="ai-sub">مواعيد: ' + esc(hoursLabel(r)) + ((r.closedDays || []).length ? " · إجازة " + r.closedDays.length + " يوم" : "") + "</span>" +
+            figLine +
             '<span class="ai-sub owner-line' + (r.ownerId ? " is-linked" : "") + '">' +
               (r.ownerId ? "الحساب مربوط" + (r.ownerEmail ? " · " + esc(r.ownerEmail) : "") : "مفيش حساب مربوط") +
             "</span>" +
@@ -332,12 +351,29 @@
           '<span class="pill' + (isOpenNow(r) ? "" : " off") + '">' + (isOpenNow(r) ? "مفتوح" : "مقفول") + "</span>" +
           '<div class="ai-actions">' +
             '<button class="link-btn" data-act="dishes">الأصناف</button>' +
+            (isAdminRole() ? '<button class="link-btn" data-act="detail">تفاصيل</button>' : "") +
             (isAdminRole() ? '<button class="link-btn" data-act="edit">تعديل</button>' : "") +
             (isAdminRole() ? '<button class="link-btn danger" data-act="delete">حذف</button>' : "") +
           "</div>" +
         "</li>";
     }).join("");
     renderOwnerLinkedAlert();
+  }
+
+  /* ---- أرقام كل مطعم في القائمة (من أول يوم) ---- */
+  function loadRestoStats() {
+    var today = ymd(new Date());
+    var monthStart = ymd(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+    return Promise.all([
+      provider.panelCommissions("2020-01-01", today).catch(function () { return null; }),
+      provider.panelCommissions(monthStart, today).catch(function () { return null; })
+    ]).then(function (res) {
+      var map = {};
+      ((res[0] && res[0].restaurants) || []).forEach(function (r) { map[r.id] = r; });
+      state.restoStats = map;
+      state.monthComm = res[1] && res[1].totals ? res[1].totals : null;
+      if (state.role === "admin") { renderRestos(); renderDash(); }
+    });
   }
 
   /* ---------------- محرر المطعم ---------------- */
@@ -670,6 +706,28 @@
     $("#printSheet").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function openStatsPrint() {
+    var s = state.stats || {};
+    var rows = (s.restaurants || []).map(function (x) {
+      return "<tr><td>" + esc(x.name || x.id) + "</td><td>" + (x.count || 0) + "</td><td>" + money(x.total) + "</td></tr>";
+    }).join("");
+    var top = (s.top || []).map(function (x) {
+      return "<tr><td>" + esc(x.name) + "</td><td>" + (x.qty || 0) + "</td></tr>";
+    }).join("");
+    $("#psTitle").textContent = "تقرير الفترة";
+    $("#psMeta").textContent = (s.from && s.to ? "من " + s.from + " إلى " + s.to : "") + " · طُبع " + dateShort(new Date().toISOString());
+    $("#psBody").innerHTML =
+      '<div class="ps-totals">' +
+        '<div><span>المبيعات</span><strong>' + money(s.sales || 0) + "</strong></div>" +
+        '<div><span>عدد الطلبات</span><strong>' + (s.count || 0) + "</strong></div>" +
+        '<div class="ps-grand"><span>متوسط الطلب</span><strong>' + money(s.avg || 0) + "</strong></div>" +
+      "</div>" +
+      (rows ? '<table class="ps-table"><thead><tr><th>المطعم</th><th>طلبات</th><th>مبيعات</th></tr></thead><tbody>' + rows + "</tbody></table>" : "<p>مفيش طلبات في الفترة دي.</p>") +
+      (top ? '<table class="ps-table"><thead><tr><th>الصنف</th><th>الكمية</th></tr></thead><tbody>' + top + "</tbody></table>" : "");
+    $("#printSheet").hidden = false;
+    $("#printSheet").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function orderCard(o) {
     var resto = state.restos.filter(function (r) { return r.id === o.restaurantId; })[0];
     var items = o.items.map(function (i) {
@@ -744,7 +802,27 @@
   }
 
   function renderReviews() {
-    var list = state.reviews || [];
+    var all = state.reviews || [];
+    var list = all.filter(function (v) { return !state.revFilter || v.restaurant_id === state.revFilter; });
+    var pub = list.filter(function (v) { return v.status !== "hidden"; });
+    var sum = pub.reduce(function (s, v) { return s + Number(v.rating || 0); }, 0);
+    var avg = pub.length ? sum / pub.length : 0;
+    if ($("#revSummary")) {
+      $("#revSummary").textContent = list.length
+        ? ("متوسط التقييم " + (avg ? avg.toFixed(1) : "—") + " من ٥ · " + pub.length + " تقييم منشور" +
+           (list.length - pub.length ? " · " + (list.length - pub.length) + " مخفي" : ""))
+        : "";
+    }
+    var sel = $("#revRestoFilter");
+    if (sel) {
+      var names = {};
+      all.forEach(function (v) { if (v.restaurant_id) names[v.restaurant_id] = v.restaurant_name || v.restaurant_id; });
+      var opts = ['<option value="">كل المطاعم</option>'];
+      Object.keys(names).forEach(function (id) {
+        opts.push('<option value="' + esc(id) + '"' + (state.revFilter === id ? " selected" : "") + ">" + esc(names[id]) + "</option>");
+      });
+      sel.innerHTML = opts.join("");
+    }
     $("#reviewList").innerHTML = list.map(reviewCard).join("");
     $("#reviewsEmpty").hidden = list.length > 0;
   }
@@ -766,6 +844,8 @@
 
   function statsRange(period) {
     var now = new Date();
+    if (period === "today") return { from: ymd(now), to: ymd(now) };
+    if (period === "week") return { from: ymd(new Date(now.getTime() - 6 * 86400000)), to: ymd(now) };
     if (period === "last") {
       var first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       var last = new Date(now.getFullYear(), now.getMonth(), 0);
@@ -840,6 +920,24 @@
     return true;
   }
 
+  /* ---------------- لوحة النهاردة ---------------- */
+  function renderDash() {
+    var box = $("#dashStrip");
+    if (!box) return;
+    if (!isAdminRole()) { box.hidden = true; return; }
+    box.hidden = false;
+    var today = cairoDay(new Date().toISOString());
+    var todays = (state.orders || []).filter(function (o) { return cairoDay(o.createdAt) === today; });
+    var paid = todays.filter(function (o) {
+      return o.status === "accepted" || o.status === "on_the_way" || o.status === "delivered";
+    });
+    var sales = paid.reduce(function (s, o) { return s + Number(o.total || 0); }, 0);
+    $("#dashOrders").textContent = todays.length ? todays.length + " طلب" : "٠";
+    $("#dashSales").textContent = money(sales);
+    $("#dashPending").textContent = String(newCount());
+    $("#dashComm").textContent = state.monthComm ? money(state.monthComm.commission || 0) : "—";
+  }
+
   function renderOrders() {
     var list = state.orders.filter(orderMatches);
     $("#orderList").innerHTML = list.map(orderCard).join("");
@@ -851,6 +949,7 @@
     badge.hidden = fresh === 0;
     badge.textContent = String(fresh);
     updateNewOrderAlert();
+    renderDash();
   }
 
   function loadOrders(silent) {
@@ -991,6 +1090,17 @@
     $("#custToday").textContent = (d.today || 0) + " عميل";
     $("#custMonth").textContent = (d.month || 0) + " عميل";
     var list = d.list || [];
+    var q = (state.custQuery || "").trim().toLowerCase();
+    if (q) {
+      list = list.filter(function (c) {
+        return (String(c.name || "") + " " + String(c.phone || "")).toLowerCase().indexOf(q) !== -1;
+      });
+    }
+    if ($("#custNote")) {
+      $("#custNote").textContent = q
+        ? ("نتيجة البحث: " + list.length + " عميل")
+        : (list.length ? ("إجمالي " + list.length + " عميل مسجل") : "");
+    }
     $("#custList").innerHTML = list.map(function (c) {
       return '<li><span>' + esc(c.name || "بدون اسم") + '<em>' + esc(c.phone || "") + " · " + esc(dateShort(c.created_at)) +
         "</em></span><strong>" + (c.orders || 0) + " طلب</strong><em>" + money(c.spent || 0) + "</em></li>";
@@ -1006,6 +1116,8 @@
 
   function commRange(period) {
     var now = new Date();
+    if (period === "today") return { from: ymd(now), to: ymd(now) };
+    if (period === "week") return { from: ymd(new Date(now.getTime() - 6 * 86400000)), to: ymd(now) };
     if (period === "last") {
       var first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       var last = new Date(now.getFullYear(), now.getMonth(), 0);
@@ -1024,8 +1136,7 @@
     return provider.panelCommissions(r.from, r.to).then(function (d) {
       state.comm = d || {};
       renderComm();
-    }).catch(function (e) { toast("مقدرناش نجيب الحساب: " + e.message); });
-  }
+    }).catch(function (e) { toast("مقدرناش نجيب الحساب: " + e.message); });  }
 
   function renderComm() {
     var d = state.comm || {};
@@ -1055,6 +1166,130 @@
         "</li>";
     }).join("");
     $("#commEmpty").hidden = rows.length > 0;
+  }
+
+  /* ---------------- السجل: كل حركة ومين عملها ---------------- */
+  var KIND_LABEL = {
+    order_created: "طلب جديد", order_accepted: "قبول طلب", order_rejected: "رفض طلب",
+    order_canceled: "إلغاء طلب", order_on_the_way: "الطلب في الطريق", order_delivered: "تسليم طلب",
+    order_status: "تغيير حالة طلب",
+    dish_added: "إضافة صنف", dish_updated: "تعديل صنف", dish_deleted: "حذف صنف",
+    dish_price: "تغيير سعر", dish_paused: "وقف صنف", dish_available: "تشغيل صنف",
+    restaurant_added: "إضافة مطعم", restaurant_updated: "تعديل مطعم", restaurant_deleted: "حذف مطعم",
+    restaurant_opened: "فتح مطعم", restaurant_closed: "قفل مطعم", restaurant_hours: "مواعيد مطعم",
+    owner_linked: "ربط حساب صاحب مطعم", owner_unlinked: "فك ربط حساب", commission_rate: "تغيير عمولة",
+    review_added: "تقييم جديد", review_hidden: "إخفاء تقييم", review_published: "نشر تقييم",
+    customer_signup: "عميل جديد", area_open: "فتح منطقة", area_close: "قفل منطقة",
+    settings_updated: "تعديل الإعدادات", signin: "دخول"
+  };
+  var ROLE_LABEL = { platform_admin: "صاحب المنصة", owner: "صاحب مطعم", staff: "فريق", customer: "عميل", system: "النظام" };
+
+  function dtLabel(iso) {
+    if (!iso) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(iso));
+    } catch (e) { return String(iso); }
+  }
+
+  function loadActivity() {
+    if (!provider.panelActivity) return;
+    var sel = $("#actResto");
+    if (sel) {
+      var opts = ['<option value="">كل المطاعم</option>'];
+      (state.restos || []).forEach(function (r) {
+        opts.push('<option value="' + esc(r.id) + '"' + (state.actRestaurant === r.id ? " selected" : "") + ">" + esc(r.name) + "</option>");
+      });
+      sel.innerHTML = opts.join("");
+    }
+    var ks = $("#actKind");
+    if (ks && !ks.dataset.filled) {
+      var ko = ['<option value="">كل الأنواع</option>'];
+      Object.keys(KIND_LABEL).forEach(function (k) { ko.push('<option value="' + k + '">' + KIND_LABEL[k] + "</option>"); });
+      ks.innerHTML = ko.join("");
+      ks.dataset.filled = "1";
+      ks.value = state.actKind || "";
+    }
+    if ($("#actFrom")) $("#actFrom").value = state.actFrom || "";
+    if ($("#actTo")) $("#actTo").value = state.actTo || "";
+    var list = $("#actList");
+    if (list) list.innerHTML = '<li class="act-item muted">بجيب السجل…</li>';
+    return provider.panelActivity({
+      restaurant: state.actRestaurant || null,
+      kind: state.actKind || null,
+      from: state.actFrom || null,
+      to: state.actTo || null,
+      limit: 200
+    }).then(function (rows) {
+      state.activity = rows || [];
+      renderActivity();
+    }).catch(function (e) { toast("مقدرناش نجيب السجل: " + e.message); });
+  }
+
+  function renderActivity() {
+    var rows = state.activity || [];
+    if ($("#actCount")) $("#actCount").textContent = rows.length ? rows.length + " حركة" : "";
+    if ($("#actEmpty")) $("#actEmpty").hidden = rows.length > 0;
+    var list = $("#actList");
+    if (!list) return;
+    list.innerHTML = rows.map(function (a) {
+      var kind = KIND_LABEL[a.kind] || a.kind;
+      var who = ROLE_LABEL[a.actor_role] || a.actor_role || "";
+      var bits = [kind];
+      if (a.restaurant_name) bits.push(a.restaurant_name);
+      bits.push(who + (a.actor_email ? " · " + a.actor_email : ""));
+      return '<li class="act-item">' +
+        '<div class="act-main">' +
+          '<span class="act-sum">' + esc(a.summary || kind) + "</span>" +
+          '<span class="act-meta">' + esc(bits.join(" · ")) + "</span>" +
+        "</div>" +
+        '<span class="act-time">' + esc(dtLabel(a.created_at)) + "</span>" +
+      "</li>";
+    }).join("");
+  }
+
+  /* ---------------- تفاصيل مطعم واحد ---------------- */
+  function openRestoDetail(id) {
+    state.restoDetailId = id;
+    showSection("restoDetail");
+    var r = (state.restos || []).filter(function (x) { return x.id === id; })[0];
+    if ($("#rdName")) $("#rdName").textContent = r ? r.name : id;
+    var body = $("#rdBody");
+    if (body) body.innerHTML = '<p class="muted">بجيب التفاصيل…</p>';
+    provider.panelRestaurantDetail(id).then(function (d) {
+      state.restoDetail = d;
+      renderRestoDetail(d);
+    }).catch(function (e) { toast("مقدرناش نجيب تفاصيل المطعم: " + e.message); });
+  }
+
+  function renderRestoDetail(d) {
+    var body = $("#rdBody");
+    if (!body) return;
+    if (!d) { body.innerHTML = '<p class="empty">مفيش بيانات.</p>'; return; }
+    var r = d.resto || {}, o = d.orders || {}, c = d.commission || {}, rv = d.reviews || {}, ds = d.dishes || {}, ow = d.owner || {};
+    function card(label, value, sub) {
+      return '<div class="rd-card"><span class="rd-l">' + label + '</span><strong class="rd-v">' + value + "</strong>" +
+        (sub ? '<span class="rd-s">' + sub + "</span>" : "") + "</div>";
+    }
+    var ordersList = (d.recent_orders || []).map(function (x) {
+      return "<li><span>#" + esc(x.code || "") + "</span><span>" + esc(STATUS_LABEL[x.status] || x.status) +
+        "</span><strong>" + money(x.total) + "</strong><em>" + esc(dtLabel(x.created_at)) + "</em></li>";
+    }).join("");
+    var actList = (d.recent_activity || []).map(function (a) {
+      return "<li><span>" + esc(a.summary || KIND_LABEL[a.kind] || a.kind) + "</span><em>" + esc(dtLabel(a.created_at)) + "</em></li>";
+    }).join("");
+    body.innerHTML =
+      '<div class="rd-grid">' +
+        card("حالة المطعم", r.is_open ? "مفتوح" : "مقفول", esc(r.area || "")) +
+        card("حساب صاحبه", ow.linked ? "مربوط" : "مش مربوط", esc(ow.email || "")) +
+        card("كل الطلبات", String(o.all || 0), "النهاردة " + (o.today || 0) + " · الشهر " + (o.month || 0)) +
+        card("مستنية موافقة", String(o.new || 0), "مسلّم " + (o.delivered || 0) + " · مرفوض " + (o.rejected || 0)) +
+        card("المبيعات", money(o.sales_all || 0), "الشهر " + money(o.sales_month || 0)) +
+        card("العمولة", money(c.all || 0), (c.rate || 0) + "% · الشهر " + money(c.month || 0)) +
+        card("الأصناف", String(ds.total || 0), "متاح " + (ds.available || 0) + " · موقوف " + (ds.paused || 0)) +
+        card("التقييمات", (rv.count || 0) + " تقييم", "متوسط " + (rv.avg || 0) + " من ٥" + (rv.hidden ? " · مخفي " + rv.hidden : "")) +
+      "</div>" +
+      (ordersList ? '<h3 class="stat-h">آخر الطلبات</h3><ul class="stat-list">' + ordersList + "</ul>" : "") +
+      (actList ? '<h3 class="stat-h">آخر الحركات</h3><ul class="rd-act">' + actList + "</ul>" : "");
   }
 
   /* ---------------- الإعدادات ---------------- */
@@ -1244,6 +1479,8 @@
 
   /* ---------------- الأقسام ---------------- */
   function showSection(name) {
+    if ($("#activityView")) $("#activityView").hidden = name !== "activity";
+    if ($("#restoDetailView")) $("#restoDetailView").hidden = name !== "restoDetail";
     $("#ordersView").hidden = name !== "orders";
     $("#reviewsView").hidden = name !== "reviews";
     $("#statsView").hidden = name !== "stats";
@@ -1352,6 +1589,15 @@
       loadStats();
     });
     $("#statsApply").addEventListener("click", function () { loadStats(); });
+    if ($("#statsPrint")) $("#statsPrint").addEventListener("click", function () { openStatsPrint(); });
+    if ($("#revRestoFilter")) $("#revRestoFilter").addEventListener("change", function () {
+      state.revFilter = this.value;
+      renderReviews();
+    });
+    if ($("#custSearch")) $("#custSearch").addEventListener("input", function () {
+      state.custQuery = this.value;
+      renderCustomers();
+    });
     $("#tabCustomers").addEventListener("click", function () {
       $("#tabCustomers").classList.add("active");
       $("#tabSettings").classList.remove("active");
@@ -1417,6 +1663,20 @@
       loadComm();
     });
     $("#commApply").addEventListener("click", function () { loadComm(); });
+    if ($("#adminTabs")) $("#adminTabs").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tab]");
+      if (!b) return;
+      $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
+      if (b.dataset.tab === "activity") { showSection("activity"); loadActivity(); }
+    });
+    if ($("#actRefresh")) $("#actRefresh").addEventListener("click", function () { loadActivity(); toast("اتحدث"); });
+    if ($("#actApply")) $("#actApply").addEventListener("click", function () { loadActivity(); });
+    if ($("#actResto")) $("#actResto").addEventListener("change", function () { state.actRestaurant = this.value; loadActivity(); });
+    if ($("#actKind")) $("#actKind").addEventListener("change", function () { state.actKind = this.value; loadActivity(); });
+    if ($("#actFrom")) $("#actFrom").addEventListener("change", function () { state.actFrom = this.value; loadActivity(); });
+    if ($("#actTo")) $("#actTo").addEventListener("change", function () { state.actTo = this.value; loadActivity(); });
+    if ($("#rdBack")) $("#rdBack").addEventListener("click", function () { showSection("restos"); });
+    if ($("#rdRefresh")) $("#rdRefresh").addEventListener("click", function () { if (state.restoDetailId) openRestoDetail(state.restoDetailId); });
     $("#commList").addEventListener("click", function (e) {
       var tgl = e.target.closest("[data-toggle-orders]");
       if (tgl) {
@@ -1618,6 +1878,7 @@
       var act = e.target.closest("[data-act]");
       var action = act ? act.dataset.act : "edit";
       if (action === "dishes") { openDishes(id); return; }
+      if (action === "detail") { openRestoDetail(id); return; }
       if (action === "edit") { openRestoForm(resto); return; }
       if (action === "delete") {
         if (!window.confirm("حذف " + resto.name + " وكل أصنافه؟")) return;

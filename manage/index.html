@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="../admin/admin.css?v=41">
+<link rel="stylesheet" href="../admin/admin.css?v=42">
 </head>
 <body class="admin-body">
 
@@ -69,6 +69,7 @@
       <button class="tab-btn" id="tabComm" data-tab="comm">الحساب</button>
       <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف<span class="tab-badge" id="restosBadge" hidden></span></button>
       <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
+      <button class="tab-btn" id="tabActivity" data-tab="activity">السجل</button>
       <button class="tab-btn" id="tabSettings" data-tab="settings">الإعدادات</button>
     </nav>
 
@@ -100,6 +101,24 @@
           <small id="olaSub">اتربط صاحبه بالإيميل</small>
         </span>
         <button class="btn btn-sm btn-primary" type="button" id="olaShow">اعرض</button>
+      </div>
+      <div class="dash-strip" id="dashStrip" hidden>
+        <div class="dash-cell">
+          <span class="dash-l">طلبات النهاردة</span>
+          <strong class="dash-v" id="dashOrders">—</strong>
+        </div>
+        <div class="dash-cell">
+          <span class="dash-l">مبيعات النهاردة</span>
+          <strong class="dash-v" id="dashSales">—</strong>
+        </div>
+        <div class="dash-cell">
+          <span class="dash-l">مستنية موافقة</span>
+          <strong class="dash-v" id="dashPending">—</strong>
+        </div>
+        <div class="dash-cell">
+          <span class="dash-l">عمولة الشهر</span>
+          <strong class="dash-v" id="dashComm">—</strong>
+        </div>
       </div>
       <div class="order-tools">
         <div class="chip-row" id="orderRange">
@@ -340,6 +359,10 @@
         <div class="head-actions"><button class="link-btn" id="reviewsRefresh">تحديث</button></div>
       </div>
       <p class="muted small">كل تقييم جاي من طلب اتسلّم. "إخفاء" بيشيله من متوسط تقييم المطعم على الموقع.</p>
+      <div class="rev-top">
+        <p class="rev-summary" id="revSummary"></p>
+        <select class="order-search" id="revRestoFilter"><option value="">كل المطاعم</option></select>
+      </div>
       <p class="empty" id="reviewsEmpty" hidden>مفيش تقييمات لسه.</p>
       <ul class="orders-list" id="reviewList"></ul>
     </section>
@@ -354,6 +377,8 @@
       </div>
       <p class="muted small">العمولة بتتحسب على قيمة الطلب من غير رسوم التوصيل. الطلبات المرفوضة مش محسوبة.</p>
       <div class="comm-periods" id="commPeriods">
+        <button class="chip-btn" data-period="today">اليوم</button>
+        <button class="chip-btn" data-period="week">آخر ٧ أيام</button>
         <button class="chip-btn active" data-period="month">الشهر الحالي</button>
         <button class="chip-btn" data-period="last">الشهر اللي فات</button>
         <button class="chip-btn" data-period="custom">مخصص</button>
@@ -383,6 +408,10 @@
         <div class="head-actions"><button class="link-btn" id="customersRefresh">تحديث</button></div>
       </div>
       <p class="muted small">كل عميل عمل حساب برقم موبايله. الطلبات والمبالغ محسوبة من الطلبات المقبولة واللي اتسلّمت واللي في الطريق.</p>
+      <div class="order-tools">
+        <input class="order-search" id="custSearch" type="search" placeholder="دوّر باسم العميل أو الموبايل">
+      </div>
+      <p class="muted small" id="custNote"></p>
       <div class="stat-grid">
         <div class="stat-card">
           <span class="stat-label">إجمالي العملاء</span>
@@ -409,10 +438,15 @@
     <section id="statsView" hidden>
       <div class="admin-head">
         <h2>الأرقام</h2>
-        <div class="head-actions"><button class="link-btn" id="statsRefresh">تحديث</button></div>
+        <div class="head-actions">
+          <button class="btn btn-sm btn-outline" id="statsPrint" type="button">طباعة التقرير</button>
+          <button class="link-btn" id="statsRefresh">تحديث</button>
+        </div>
       </div>
       <p class="muted small">محسوبة من الطلبات المقبولة واللي في الطريق واللي اتسلّمت. الطلبات المرفوضة مش محسوبة.</p>
       <div class="comm-periods" id="statsPeriods">
+        <button class="chip-btn" data-period="today">اليوم</button>
+        <button class="chip-btn" data-period="week">آخر ٧ أيام</button>
         <button class="chip-btn active" data-period="month">الشهر الحالي</button>
         <button class="chip-btn" data-period="last">الشهر اللي فات</button>
         <button class="chip-btn" data-period="custom">مخصص</button>
@@ -453,6 +487,39 @@
       <h3 class="stat-h">كل مطعم</h3>
       <ul class="stat-list" id="statRestos"></ul>
       <p class="empty" id="statRestosEmpty" hidden>مفيش طلبات في الفترة دي.</p>
+    </section>
+
+    <!-- السجل -->
+    <section id="activityView" hidden>
+      <div class="admin-head">
+        <h2>السجل</h2>
+        <div class="head-actions"><button class="link-btn" id="actRefresh" type="button">تحديث</button></div>
+      </div>
+      <p class="muted small">كل حركة على المنصة بتتسجل هنا من الداتابيز نفسها: مين عملها، امتى، وعلى أنهي مطعم.</p>
+      <div class="act-filters">
+        <select id="actResto"><option value="">كل المطاعم</option></select>
+        <select id="actKind"><option value="">كل الأنواع</option></select>
+        <div class="act-dates">
+          <label>من <input type="date" id="actFrom"></label>
+          <label>إلى <input type="date" id="actTo"></label>
+        </div>
+        <button class="btn btn-sm btn-primary" id="actApply" type="button">اعرض</button>
+      </div>
+      <p class="muted small" id="actCount"></p>
+      <ul class="act-list" id="actList"></ul>
+      <p class="empty" id="actEmpty" hidden>مفيش حركات في الفترة دي.</p>
+    </section>
+
+    <!-- تفاصيل مطعم -->
+    <section id="restoDetailView" hidden>
+      <div class="admin-head">
+        <h2 id="rdName">تفاصيل المطعم</h2>
+        <div class="head-actions">
+          <button class="link-btn" id="rdRefresh" type="button">تحديث</button>
+          <button class="link-btn" id="rdBack" type="button">رجوع للمطاعم</button>
+        </div>
+      </div>
+      <div id="rdBody"></div>
     </section>
 
     <!-- الإعدادات -->
@@ -618,8 +685,8 @@
 <script src="../restaurants.js?v=19"></script>
 <script src="../areas.js?v=22"></script>
 <script src="../admin/admin-config.js?v=18"></script>
-<script src="../admin/data-provider.js?v=34"></script>
+<script src="../admin/data-provider.js?v=35"></script>
 <script>window.AF_ADMIN_APP = true; window.AF_APP_ID = "admin";</script>
-<script src="../admin/admin.js?v=39"></script>
+<script src="../admin/admin.js?v=42"></script>
 </body>
 </html>

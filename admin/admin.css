@@ -793,3 +793,107 @@ select.order-search { appearance: none; background-image: none; }
 .owner-notify .chk { margin-bottom: 8px; }
 .owner-notify .field { margin-bottom: 8px; }
 .owner-notify select { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13.5px; background: #fff; }
+
+/* ===== لوحة النهاردة (تاب الطلبات) ===== */
+.dash-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.dash-cell {
+  background: #fff;
+  border: 1px solid #d8e9f5;
+  border-radius: 14px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dash-l { font-size: 12px; color: #4b6a7d; font-weight: 600; }
+.dash-v {
+  font-size: 17px;
+  line-height: 1.3;
+  color: #0b3b56;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ===== أرقام المطعم في القائمة ===== */
+.resto-figures { color: #0b3b56; font-weight: 700; }
+
+/* ===== التقييمات ===== */
+.rev-top { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 6px; }
+.rev-summary {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0b3b56;
+  background: #eaf7fe;
+  border: 1px solid #cfeafb;
+  border-radius: 12px;
+  padding: 8px 11px;
+}
+.rev-summary:empty { display: none; }
+
+/* ===== السجل ===== */
+.act-filters { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 8px; }
+.act-filters select, .act-filters input[type="date"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d8e9f5;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  color: #0b3b56;
+}
+.act-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.act-dates label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4b6a7d; font-weight: 600; }
+.act-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.act-item {
+  background: #fff;
+  border: 1px solid #d8e9f5;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.act-item.muted { color: #6b8494; font-size: 13px; }
+.act-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.act-sum { font-size: 13.5px; font-weight: 700; color: #0b3b56; }
+.act-meta { font-size: 11.5px; color: #5b7a8c; }
+.act-time { font-size: 11px; color: #6b8494; white-space: nowrap; }
+
+/* ===== تفاصيل مطعم ===== */
+.rd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 6px; }
+.rd-card {
+  background: #fff;
+  border: 1px solid #d8e9f5;
+  border-radius: 16px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rd-l { font-size: 12px; color: #4b6a7d; font-weight: 600; }
+.rd-v { font-size: 17px; color: #0b3b56; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-s { font-size: 11.5px; color: #5b7a8c; overflow: hidden; text-overflow: ellipsis; }
+.rd-act { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rd-act li {
+  background: #fff;
+  border: 1px solid #d8e9f5;
+  border-radius: 12px;
+  padding: 8px 11px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #0b3b56;
+}
+.rd-act li em { color: #6b8494; font-style: normal; white-space: nowrap; font-size: 11px; }

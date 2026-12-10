@@ -263,6 +263,9 @@
       panelAreaStatus: function () { return Promise.resolve([]); },
       setAreaActive: function (id, active) { return Promise.resolve({ area_id: id, active: !!active }); },
       setReviewStatus: function () { return Promise.resolve(null); },
+      panelActivity: function () { return Promise.resolve([]); },
+      panelRestaurantDetail: function () { return Promise.resolve(null); },
+      logSession: function () { return Promise.resolve({ ok: true }); },
       listOrders: function () {
         var raw = [];
         try { raw = JSON.parse(localStorage.getItem("af_admin_orders_v1") || "[]"); } catch (e) {}
@@ -535,6 +538,26 @@
       },
       setReviewStatus: function (id, status) {
         return api("/rest/v1/rpc/panel_review_status", { method: "POST", body: JSON.stringify({ p_id: id, p_status: status }) });
+      },
+      panelActivity: function (opts) {
+        opts = opts || {};
+        return api("/rest/v1/rpc/panel_activity", {
+          method: "POST",
+          body: JSON.stringify({
+            p_restaurant: opts.restaurant || null,
+            p_kind: opts.kind || null,
+            p_from: opts.from || null,
+            p_to: opts.to || null,
+            p_limit: opts.limit || 200
+          })
+        });
+      },
+      panelRestaurantDetail: function (id) {
+        return api("/rest/v1/rpc/panel_restaurant_detail", { method: "POST", body: JSON.stringify({ p_id: id }) });
+      },
+      logSession: function (app) {
+        return api("/rest/v1/rpc/panel_log_session", { method: "POST", body: JSON.stringify({ p_app: app || "admin" }) })
+          .catch(function () { return { ok: false }; });
       },
       updateOrderStatus: function (id, status) {
         var stamp = {};
