@@ -709,3 +709,16 @@
 .chk-line { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
 .chk-line input { width: 18px; height: 18px; accent-color: var(--brand); }
 #setColor { height: 42px; padding: 4px; }
+
+/* حالة المطعم لصاحب المطعم */
+.owner-shop {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  box-shadow: var(--shadow);
+}
+.owner-shop .os-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.owner-shop .row-2 { margin: 8px 0; }
+.owner-shop .btn { width: 100%; }

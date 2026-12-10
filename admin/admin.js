@@ -130,6 +130,58 @@
     startPolling();
   }
 
+  function isAdminRole() { return state.role === "admin"; }
+  function myRestaurantId() {
+    if (isAdminRole()) return "";
+    var me = state.me || {};
+    var mine = (state.restos || []).filter(function (r) { return r.ownerId && r.ownerId === me.id; });
+    return mine.length ? mine[0].id : "";
+  }
+
+  /* بطاقة مطعم صاحب المطعم: فتح/قفل + المواعيد */
+  function renderOwnerShop() {
+    var box = $("#ownerShop");
+    if (!box) return;
+    var mid = myRestaurantId();
+    var mine = (!isAdminRole() && mid) ? (state.restos.filter(function (r) { return r.id === mid; })[0] || null) : null;
+    box.hidden = !mine;
+    if (!mine) return;
+    $("#osName").textContent = mine.name;
+    $("#osOpen").checked = mine.isOpen !== false;
+    $("#osFrom").value = mine.openTime || "";
+    $("#osTo").value = mine.closeTime || "";
+    $("#osState").textContent = mine.isOpen !== false ? "مفتوح" : "مقفول";
+    $("#osState").className = "pill" + (mine.isOpen !== false ? "" : " off");
+  }
+
+  function saveOwnerShop() {
+    var mid = myRestaurantId();
+    var mine = state.restos.filter(function (r) { return r.id === mid; })[0];
+    if (!mine) return;
+    var from = $("#osFrom").value || "";
+    var to = $("#osTo").value || "";
+    if (from && to && from >= to) { toast("وقت القفل لازم يكون بعد وقت الفتح"); return; }
+    var patch = {
+      id: mine.id, name: mine.name, cuisine: mine.cuisine, cuisineLabel: mine.cuisineLabel,
+      area: mine.area, cover: mine.cover, rating: mine.rating, deliveryTime: mine.deliveryTime,
+      deliveryFee: mine.deliveryFee, minOrder: mine.minOrder, freeDeliveryOver: mine.freeDeliveryOver,
+      whatsappNumber: mine.whatsappNumber, phoneNumber: mine.phoneNumber, tag: mine.tag,
+      sortOrder: mine.sortOrder, areas: mine.areas, areaFees: mine.areaFees,
+      isOpen: $("#osOpen").checked, openTime: from, closeTime: to, closedDays: mine.closedDays || []
+    };
+    var btn = $("#osSave");
+    btn.disabled = true;
+    provider.saveRestaurant(patch).then(function (saved) {
+      var i = state.restos.findIndex(function (r) { return r.id === mine.id; });
+      if (i > -1) state.restos[i] = saved;
+      renderOwnerShop();
+      toast("حالة المطعم اتحفظت");
+    }).catch(function (e) {
+      var m = String((e && e.message) || "");
+      toast(m.indexOf("OWNER_FIELD_NOT_ALLOWED") > -1 ? "الحقل ده مش من صلاحيتك" : "مقدرناش نحفظ — جرب تاني");
+    }).then(function () { btn.disabled = false; });
+  }
+
   function updateRoleNote() {
     if (state.role === "admin") return;
     var mine = state.restos.filter(function (r) { return r.ownerId && state.me && r.ownerId === state.me.id; });
@@ -140,7 +192,7 @@
 
   function applyRole() {
     var isAdmin = state.role === "admin";
-    $("#tabRestos").hidden = !isAdmin;
+    $("#tabRestos").hidden = false;
     $("#tabReviews").hidden = !isAdmin;
     $("#tabStats").hidden = !isAdmin;
     $("#tabCustomers").hidden = !isAdmin;
@@ -154,6 +206,7 @@
     $("#tabComm").classList.toggle("active", false);
     showSection("orders");
     updateRoleNote();
+    renderOwnerShop();
   }
 
   /* ---------------- تحميل ---------------- */
@@ -182,6 +235,12 @@
     var list = state.restos.slice().sort(function (a, b) {
       return (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.name).localeCompare(String(b.name), "ar");
     });
+    var mineId = myRestaurantId();
+    if (!isAdminRole()) {
+      list = list.filter(function (r) { return r.id === mineId; });
+    }
+    var newBtn = $("#newRestoBtn");
+    if (newBtn) newBtn.hidden = !isAdminRole();
     $("#restoCount").textContent = list.length ? list.length + " مطعم" : "";
     $("#restoListEmpty").hidden = list.length > 0;
     $("#restoList").innerHTML = list.map(function (r) {
@@ -198,8 +257,8 @@
           '<span class="pill' + (isOpenNow(r) ? "" : " off") + '">' + (isOpenNow(r) ? "مفتوح" : "مقفول") + "</span>" +
           '<div class="ai-actions">' +
             '<button class="link-btn" data-act="dishes">الأصناف</button>' +
-            '<button class="link-btn" data-act="edit">تعديل</button>' +
-            '<button class="link-btn danger" data-act="delete">حذف</button>' +
+            (isAdminRole() ? '<button class="link-btn" data-act="edit">تعديل</button>' : "") +
+            (isAdminRole() ? '<button class="link-btn danger" data-act="delete">حذف</button>' : "") +
           "</div>" +
         "</li>";
     }).join("");
@@ -1143,6 +1202,8 @@
       e.preventDefault();
       saveSettings();
     });
+    var osSave = $("#osSave");
+    if (osSave) osSave.addEventListener("click", function () { saveOwnerShop(); });
     $("#commRefresh").addEventListener("click", function () { loadComm(); toast("اتحدثت"); });
     $("#commPeriods").addEventListener("click", function (e) {
       var b = e.target.closest("[data-period]");

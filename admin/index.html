@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=35">
+<link rel="stylesheet" href="admin.css?v=36">
 </head>
 <body class="admin-body">
 
@@ -103,6 +103,19 @@
         <button class="chip-btn" data-filter="rejected">مرفوض</button>
         <button class="chip-btn" data-filter="canceled">ملغي</button>
         <button class="chip-btn" data-filter="all">الكل</button>
+      </div>
+      <div class="owner-shop" id="ownerShop" hidden>
+        <div class="os-head">
+          <strong id="osName">—</strong>
+          <span class="pill" id="osState">—</span>
+        </div>
+        <p class="muted small">من هنا تفتح أو تقفل مطعمك وتظبط مواعيده. المنيو والطلبات في تاباتها.</p>
+        <label class="chk"><input type="checkbox" id="osOpen"><span>المطعم مفتوح للطلبات</span></label>
+        <div class="row-2">
+          <label class="field"><span>يفتح الساعة</span><input type="time" id="osFrom"></label>
+          <label class="field"><span>يقفل الساعة</span><input type="time" id="osTo"></label>
+        </div>
+        <button class="btn btn-primary btn-sm" id="osSave" type="button">حفظ حالة المطعم</button>
       </div>
       <p class="muted" id="ordersNote">اللوحة بتشوف الطلبات الجديدة كل ١٥ ثانية وهي مفتوحة.</p>
       <p class="muted" id="ordersCount"></p>
@@ -583,6 +596,6 @@
 <script src="../areas.js?v=22"></script>
 <script src="admin-config.js?v=18"></script>
 <script src="data-provider.js?v=31"></script>
-<script src="admin.js?v=33"></script>
+<script src="admin.js?v=34"></script>
 </body>
 </html>
