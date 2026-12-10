@@ -77,6 +77,56 @@
     if (b) b.hidden = !on;
   }
 
+  /* ---- لما كروم يكون رافض الإشعارات: خطوات واضحة بدل تحذير ميت ---- */
+  function panelUrl() {
+    return location.origin + "/food-demo/admin/";
+  }
+
+  function showHelp(on) {
+    var h = $("#pushHelp");
+    if (h) h.hidden = !on;
+    var o = $("#pushOrigin");
+    if (o) o.textContent = location.host + "/food-demo/admin/";
+    var a = $("#pushOpenChrome");
+    if (a) {
+      var isAndroid = /Android/i.test(navigator.userAgent || "");
+      a.href = isAndroid
+        ? "intent://" + location.host + "/food-demo/admin/#Intent;scheme=https;package=com.android.chrome;end"
+        : panelUrl();
+    }
+    var c = $("#pushCopy");
+    if (c) c.textContent = "انسخ رابط الموقع";
+  }
+
+  function copyOrigin() {
+    var txt = panelUrl();
+    var btn = $("#pushCopy");
+    function done() {
+      if (!btn) return;
+      btn.textContent = "اتنسخ ✓";
+      setTimeout(function () { btn.textContent = "انسخ رابط الموقع"; }, 2500);
+    }
+    function legacy() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = txt;
+        ta.setAttribute("readonly", "readonly");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        done();
+      } catch (e) {
+        say("مقدرناش ننسخ، اكتب الرابط بإيدك: " + txt, "warn");
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(legacy);
+    } else legacy();
+  }
+
   /* إشعار تجربة: بيتبعت من السيرفر للجهاز ده بالظبط، عشان نتأكد إنه واصل */
   function testNow() {
     var btn = $("#pushTest");
@@ -113,9 +163,11 @@
       return;
     }
     if (Notification.permission === "denied") {
-      say("الإشعارات مرفوضة من إعدادات المتصفح. افتح إعدادات الموقع في كروم واسمح بالإشعارات، وبعدين اضغط الزر تاني.", "warn");
+      say("الإشعارات مقفولة لموقع اللوحة في كروم. سمّحها من إعدادات كروم بالخطوات اللي تحت، وبعدين اضغط الزر تاني.", "warn");
+      showHelp(true);
       return;
     }
+    showHelp(false);
     if (!token()) { say("سجّل دخول الأول عشان نربط الإشعارات بمطعمك.", "warn"); return; }
     navigator.serviceWorker.getRegistration("./").then(function (reg) {
       if (!reg) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); return; }
@@ -134,12 +186,28 @@
       if (btn) btn.disabled = false;
       return;
     }
+    /* الإذن مرفوض قبل كده: مفيش نافذة هتظهر، فبنقول الخطوات على طول */
+    if (Notification.permission === "denied") {
+      say("الإشعارات مقفولة لموقع اللوحة في كروم. سمّحها من إعدادات كروم بالخطوات اللي تحت، وبعدين اضغط الزر تاني.", "warn");
+      showHelp(true);
+      if (btn) btn.disabled = false;
+      return;
+    }
     navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function (reg) {
+      /* الطلب جوه ضغطة الزرار نفسها، عشان كروم ما يرفضهوش تلقائيًا */
       return Notification.requestPermission().then(function (perm) {
+        if (perm === "default") {
+          /* النافذة مظهرتش خالص: بيحصل جوه التطبيق المثبّت */
+          say("كروم مسألش عن الإشعارات. افتح اللوحة في كروم واسمح بالإشعارات من علامة القفل، وبعدين ارجع اضغط الزر تاني.", "warn");
+          showHelp(true);
+          throw new Error("pending");
+        }
         if (perm !== "granted") {
-          say("من غير إذن الإشعارات مش هنقدر نوصلك. من إعدادات كروم تقدر تسمح بيها في أي وقت.", "warn");
+          say("من غير إذن الإشعارات مش هنقدر نوصلك. سمّحها من إعدادات كروم بالخطوات اللي تحت.", "warn");
+          showHelp(true);
           throw new Error("denied");
         }
+        showHelp(false);
         return reg.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: b64ToU8(VAPID_PUBLIC)
@@ -155,7 +223,12 @@
       showTest(true);
     }).catch(function (e) {
       var m = String((e && e.message) || "");
-      if (m === "denied") return;
+      if (m === "denied" || m === "pending") return;
+      if (/NotAllowedError|Permission/i.test(m)) {
+        say("كروم رفض الإشعارات. سمّحها من إعدادات كروم بالخطوات اللي تحت، وبعدين اضغط الزر تاني.", "warn");
+        showHelp(true);
+        return;
+      }
       say("مقدرناش نشغّل الإشعارات: " + (m || "جرب تاني"), "warn");
     }).then(function () { if (btn) btn.disabled = false; });
   }
@@ -164,6 +237,8 @@
     if (!$("#pushBtn")) return;
     $("#pushBtn").addEventListener("click", enable);
     if ($("#pushTest")) $("#pushTest").addEventListener("click", testNow);
+    if ($("#pushCopy")) $("#pushCopy").addEventListener("click", copyOrigin);
+    showHelp(false);
     refresh();
     navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function (ev) {
       if (ev.data && ev.data.type === "af-open-order") location.href = "./";

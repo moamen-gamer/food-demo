@@ -519,6 +519,20 @@
             <p class="muted small">هنبعتلك إشعار على شاشة الموبايل مع كل طلب جديد، حتى لو التطبيق مقفول. لازم تسمح بالإشعارات مرة واحدة بس.</p>
             <button class="btn btn-sm btn-outline" id="pushBtn" type="button">تشغيل إشعارات الموبايل</button>
             <p class="push-status" id="pushStatus">بنتحقق من الإشعارات…</p>
+            <div class="push-help" id="pushHelp" hidden>
+              <p class="ph-title">إزاي تسمح بالإشعارات في كروم على الأندرويد:</p>
+              <ol class="ph-steps">
+                <li>افتح تطبيق كروم على الموبايل.</li>
+                <li>اكتب في شريط العنوان رابط لوحة المطاعم <code id="pushOrigin">moamen-gamer.github.io/food-demo/admin/</code>.</li>
+                <li>دوس على علامة القفل 🔒 اللي جنب الرابط.</li>
+                <li>اختار «الأذونات» ← «الإشعارات» ← «السماح».</li>
+                <li>ارجع للتطبيق واضغط «تشغيل إشعارات الموبايل» تاني.</li>
+              </ol>
+              <div class="ph-actions">
+                <button class="btn btn-sm btn-primary" id="pushCopy" type="button">انسخ رابط الموقع</button>
+                <a class="btn btn-sm btn-outline" id="pushOpenChrome" href="https://moamen-gamer.github.io/food-demo/admin/" target="_blank" rel="noopener">افتحه في كروم</a>
+              </div>
+            </div>
             <button class="btn btn-sm btn-outline" id="pushTest" type="button" hidden>جرّب الإشعار دلوقتي</button>
           </div>
         </div>

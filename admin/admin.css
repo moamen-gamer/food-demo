@@ -977,3 +977,23 @@ select.order-search { appearance: none; background-image: none; }
 .push-status { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: #0b3d57; }
 .push-status.ok { color: #0a7c3f; font-weight: 600; }
 .push-status.warn { color: #b45309; font-weight: 600; }
+/* خطوات السماح بالإشعارات لما كروم يكون رافض */
+.push-help {
+  margin: 10px 0 4px;
+  padding: 12px;
+  border: 1px solid #f0c48a;
+  background: #fff8ec;
+  border-radius: 12px;
+}
+.push-help .ph-title { margin: 0 0 8px; font-weight: 800; font-size: 13px; color: #7a4a00; }
+.push-help .ph-steps { margin: 0 0 10px; padding-inline-start: 20px; font-size: 13px; line-height: 1.9; color: #0b3d57; }
+.push-help .ph-steps code {
+  display: inline-block;
+  direction: ltr;
+  background: #fff;
+  border: 1px solid #e3d2b6;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 12px;
+}
+.push-help .ph-actions { display: flex; gap: 8px; flex-wrap: wrap; }
