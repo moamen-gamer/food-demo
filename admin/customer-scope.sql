@@ -134,3 +134,9 @@ revoke all on public.customer_sessions from anon, authenticated;
 revoke all on public.addresses         from anon, authenticated;
 revoke all on public.customer_favorites from anon, authenticated;
 grant select on public.restaurants, public.dishes to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 4) إنشاء الطلبات: مسموح للعميل (anon) زي الأول، والحماية بقت في الـ trigger
+-- ---------------------------------------------------------------------------
+grant insert on public.orders to anon;
+grant insert on public.order_items to anon;
