@@ -1146,7 +1146,8 @@
             '<span class="order-status">' + o.status + "</span>" +
           "</div>" +
           (o.restaurantName ? '<div class="order-resto">' + o.restaurantName + "</div>" : "") +
-          '<div class="order-meta">' + o.dateLabel + (o.schedLabel ? ' · <strong>مجدول ' + o.schedLabel + "</strong>" : "") + "</div>" +
+          '<div class="order-meta">' + o.dateLabel + "</div>" +
+          (o.schedLabel ? '<div class="order-sched">مجدول ' + o.schedLabel + "</div>" : "") +
           '<div class="order-items">' + o.items.map(function (i) { return i.qty + " × " + i.name; }).join(" · ") + "</div>" +
           '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
         "</li>";
