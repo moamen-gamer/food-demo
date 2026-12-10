@@ -193,7 +193,10 @@
       if (btn) btn.disabled = false;
       return;
     }
-    navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function (reg) {
+    navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function () {
+      /* بنستنى الـworker يبقى شغال فعلًا قبل ما نشترك، وإلا الاشتراك بيرمي */
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
       /* الطلب جوه ضغطة الزرار نفسها، عشان كروم ما يرفضهوش تلقائيًا */
       return Notification.requestPermission().then(function (perm) {
         if (perm === "default") {

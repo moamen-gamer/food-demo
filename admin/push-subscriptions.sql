@@ -78,6 +78,12 @@ create trigger trg_notify_new_order
   after insert on public.orders
   for each row execute function public.notify_new_order();
 
+-- ===== صلاحيات الحسابات ================================================
+-- RLS لوحده مش كفاية: لازم grant على الجدول نفسه، وإلا أي كتابة من صاحب
+-- المطعم بترجع 42501 permission denied حتى لو الـpolicy سامحة.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+
 -- ===== صلاحيات الـedge function (service_role) ==========================
 -- service_role بيتخطى RLS، بس محتاج grants على الجداول.
 grant usage on schema public to service_role;

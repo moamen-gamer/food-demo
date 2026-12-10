@@ -990,6 +990,9 @@ select.order-search { appearance: none; background-image: none; }
 .push-help .ph-steps code {
   display: inline-block;
   direction: ltr;
+  unicode-bidi: embed;
+  word-break: break-all;
+  max-width: 100%;
   background: #fff;
   border: 1px solid #e3d2b6;
   border-radius: 6px;

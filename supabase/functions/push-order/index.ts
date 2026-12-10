@@ -25,10 +25,18 @@ function serviceKey(): string {
 
 const KEY = serviceKey();
 
+// اللوحة بتنده الدالة من المتصفح، فلازم CORS وإلا النداء يفشل قبل ما يوصل.
+const CORS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400"
+};
+
 function json(o: unknown, status = 200) {
   return new Response(JSON.stringify(o), {
     status,
-    headers: { "Content-Type": "application/json" }
+    headers: { "Content-Type": "application/json", ...CORS }
   });
 }
 
@@ -105,6 +113,7 @@ async function sendAll(restaurantId: string, payload: string) {
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
     return json({ error: "vapid secrets missing", vapid: "missing" }, 500);
   }
