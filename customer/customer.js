@@ -448,7 +448,7 @@
     $("#custAddrForm").hidden = signedIn ? $("#custAddrForm").hidden : true;
     $("#accName").textContent = signedIn ? (S.customer.name || "عميل") : "زائر";
     $("#accPhone").textContent = signedIn
-      ? (S.customer.phone ? phonePretty(S.customer.phone) : (S.customer.email || "حساب جوجل"))
+      ? (S.customer.phone ? phonePretty(S.customer.phone) : "حسابك على الجهاز ده")
       : "لسه مسجلتش بياناتك";
     var def = defaultAddress();
     $("#accAddress").textContent = signedIn && def ? (def.area_name + " · " + def.details) : "";
