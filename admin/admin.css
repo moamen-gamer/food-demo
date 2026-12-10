@@ -169,11 +169,14 @@
 /* ===== تابات اللوحة ===== */
 .admin-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 14px;
 }
 .tab-btn {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--line, #dceaf2);
