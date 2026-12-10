@@ -193,6 +193,10 @@
   function applyRole() {
     var isAdmin = state.role === "admin";
     $("#tabRestos").hidden = false;
+    var setTab = $("#tabSettings");
+    if (setTab) setTab.hidden = !isAdmin;
+    var setTab2 = document.querySelector('[data-tab="settings"]');
+    if (setTab2 && setTab2 !== setTab) setTab2.hidden = !isAdmin;
     $("#tabReviews").hidden = !isAdmin;
     $("#tabStats").hidden = !isAdmin;
     $("#tabCustomers").hidden = !isAdmin;
@@ -217,6 +221,7 @@
         state.dishes = res[1] || [];
         renderRestos();
         updateRoleNote();
+        renderOwnerShop();
         if (state.restoId) renderDishes();
         return loadOrders();
       })

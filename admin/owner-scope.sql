@@ -39,6 +39,8 @@ begin
   if auth.uid() is null then return new; end if;
   -- صاحب المنصة: كل حاجة
   if public.is_platform_admin() then return new; end if;
+  -- ربط مطعم بكود (owner_claim): الدالة نفسها بتعلّم المعاملة
+  if coalesce(current_setting('af.owner_claim', true), '') = '1' then return new; end if;
 
   -- أي حساب تاني: لازم يكون صاحب المطعم ده
   if old.owner_id is distinct from auth.uid() then
@@ -231,3 +233,46 @@ revoke insert, update, delete on public.restaurants          from anon;
 revoke insert, update, delete on public.dishes               from anon;
 revoke insert, update, delete on public.orders               from anon;
 
+-- ---------------------------------------------------------------------------
+-- 6) ربط المطعم بكود: الدالة بتعلّم المعاملة إن ده ربط مش تعديل عادي
+-- ---------------------------------------------------------------------------
+create or replace function public.owner_claim(p_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_rid text;
+  v_taken uuid;
+begin
+  if v_uid is null then
+    raise exception 'AUTH_REQUIRED' using errcode = '42501';
+  end if;
+  if p_code is null or btrim(p_code) = '' then
+    raise exception 'CODE_REQUIRED' using errcode = '22023';
+  end if;
+
+  select restaurant_id into v_rid
+    from public.restaurant_owner_codes
+   where upper(code) = upper(btrim(p_code));
+
+  if v_rid is null then
+    raise exception 'CODE_INVALID' using errcode = '22023';
+  end if;
+
+  select owner_id into v_taken from public.restaurants where id = v_rid;
+  if v_taken is not null and v_taken <> v_uid then
+    raise exception 'ALREADY_LINKED' using errcode = '22023';
+  end if;
+
+  perform set_config('af.owner_claim', '1', true);
+  update public.restaurants set owner_id = v_uid where id = v_rid;
+  perform set_config('af.owner_claim', '', true);
+  delete from public.restaurant_owner_codes where restaurant_id = v_rid;
+
+  return jsonb_build_object('ok', true, 'restaurant_id', v_rid);
+end;
+$$;
+grant execute on function public.owner_claim(text) to authenticated;
