@@ -1108,11 +1108,17 @@
       }
     }
     $("#supportHours").textContent = C.workingHours;
-    $("#supportAddress").textContent = C.deliveryAreas.join("، ");
-    $("#faqAreas").textContent = C.deliveryAreas.join("، ");
+    // مناطق التوصيل اللي بتتعرض للعميل = المناطق المتاحة فعلًا (من areas.js وحالة اللوحة)
+    var liveAreas = (window.ALEX_AREA_FLAT || []).filter(function (a) {
+      return window.isAreaActive ? window.isAreaActive(a.id) : true;
+    }).map(function (a) { return a.name; });
+    if (!liveAreas.length) liveAreas = (C.deliveryAreas || []);
+
+    $("#supportAddress").textContent = liveAreas.join("، ");
+    $("#faqAreas").textContent = liveAreas.join("، ");
     $("#supportWa").href = buildWaLink(C.whatsappNumber, "مرحبًا " + C.brandName + "، عندي سؤال بخصوص طلب.");
     $("#aboutBrand").textContent = C.brandName;
-    $("#areasList").innerHTML = C.deliveryAreas.map(function (a) { return "<li>" + a + "</li>"; }).join("");
+    $("#areasList").innerHTML = liveAreas.map(function (a) { return "<li>" + a + "</li>"; }).join("");
 
     // لو المنطقة اللي محفوظة بقت مقفولة، نفضّيها ونقول للعميل يختار منطقة متاحة
     if (state.area && window.isAreaActive && !window.isAreaActive(state.area.id)) {
