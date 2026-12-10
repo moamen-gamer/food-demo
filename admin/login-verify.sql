@@ -37,7 +37,7 @@ revoke all on public.login_codes from anon, authenticated;
 
 -- الكود نفسه مش بيتخزن، بيتخزن هاش مربوط بالـ id فمفيش حد يقدر يقرا الأكواد
 create or replace function public.login_code_hash(p_id uuid, p_code text)
-returns text language sql immutable as $$
+returns text language sql immutable set search_path = public, extensions as $$
   select encode(digest(p_id::text || ':' || btrim(p_code), 'sha256'), 'hex');
 $$;
 revoke all on function public.login_code_hash(uuid, text) from anon, authenticated;
@@ -50,7 +50,7 @@ create or replace function public.customer_request_code(p_phone text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_phone text;
@@ -107,7 +107,7 @@ create or replace function public.customer_verify_code(p_challenge uuid, p_code 
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_row public.login_codes;
@@ -158,7 +158,7 @@ create or replace function public.customer_start(p_phone text, p_name text defau
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 begin
   raise exception 'VERIFY_REQUIRED' using errcode = '42501';
@@ -181,7 +181,7 @@ create or replace function public.customer_update_profile(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_cid uuid;
