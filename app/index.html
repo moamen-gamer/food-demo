@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نزّل تطبيق Alex Food</title>
+<meta name="description" content="نزّل تطبيق Alex Food على موبايلك واطلب من مطاعم إسكندرية.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://moamen-gamer.github.io/food-demo/app/">
+<meta name="theme-color" content="#38bdf8">
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<style>
+@font-face {
+  font-family: "Cairo";
+  src: url("../assets/fonts/cairo-arabic.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+08A0-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: "Cairo";
+  src: url("../assets/fonts/cairo-latin.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --sky: #38bdf8;
+  --brand: #0369a1;
+  --brand-soft: #e6f6fe;
+  --bg: #f2fafe;
+  --card: #ffffff;
+  --ink: #0f2a3d;
+  --muted: #526f81;
+  --line: #dceaf2;
+  --shadow: 0 8px 24px rgba(15, 42, 61, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background:
+    radial-gradient(120% 60% at 50% 0%, #dff3fe 0%, rgba(223, 243, 254, 0) 60%),
+    var(--bg);
+  color: var(--ink);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px calc(28px + env(safe-area-inset-bottom));
+}
+
+.wrap {
+  width: 100%;
+  max-width: 440px;
+}
+
+.brand {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 2px;
+}
+
+.brand img {
+  width: 132px;
+  height: 132px;
+  display: block;
+  filter: drop-shadow(0 10px 18px rgba(3, 105, 161, 0.18));
+}
+
+h1 {
+  margin: 10px 0 6px;
+  font-size: 26px;
+  line-height: 1.35;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: -0.2px;
+}
+
+.lead {
+  margin: 0 0 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.dl {
+  display: block;
+  width: 100%;
+  padding: 17px 20px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #45c2f9 0%, #0ea5e9 100%);
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+  font-size: 19px;
+  font-weight: 800;
+  box-shadow: 0 10px 22px rgba(14, 165, 233, 0.34);
+  transition: transform .12s ease, box-shadow .12s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dl:active {
+  transform: translateY(1px);
+  box-shadow: 0 6px 14px rgba(14, 165, 233, 0.3);
+}
+
+.dl:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+
+.meta {
+  margin: 10px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.steps {
+  margin-top: 22px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 18px 6px;
+  box-shadow: var(--shadow);
+}
+
+.steps h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-bottom: 14px;
+}
+
+.num {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.step p {
+  margin: 0;
+  font-size: 14.5px;
+}
+
+.step b { font-weight: 700; }
+
+.note {
+  margin: 16px 2px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+@media (min-width: 520px) {
+  body { padding-top: 44px; }
+  h1 { font-size: 30px; }
+  .brand img { width: 152px; height: 152px; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <div class="brand">
+    <img src="../assets/img/splash-mark.png" width="132" height="132" alt="Alex Food">
+  </div>
+
+  <h1>نزّل تطبيق Alex Food</h1>
+  <p class="lead">اطلب من مطاعم إسكندرية من موبايلك في كام خطوة.</p>
+
+  <a class="dl" href="../app.apk" download="AlexFood.apk" rel="noopener">نزّل التطبيق</a>
+  <p class="meta">أندرويد · الحجم 1.6 ميجا · مش محتاج حساب جوجل بلاي</p>
+
+  <section class="steps">
+    <h2>طريقة التثبيت</h2>
+
+    <div class="step">
+      <span class="num">1</span>
+      <p>اضغط <b>نزّل التطبيق</b> واستنى التحميل يخلص.</p>
+    </div>
+
+    <div class="step">
+      <span class="num">2</span>
+      <p>لو ظهرت رسالة <b>مفيش سماح بالتثبيت من المصدر ده</b>: اضغط <b>الإعدادات</b> جوه الرسالة، وشغّل <b>السماح من المصدر ده</b>، وبعدين ارجع للتطبيق تاني.</p>
+    </div>
+
+    <div class="step">
+      <span class="num">3</span>
+      <p>افتح الملف من إشعار التحميل أو من مجلد <b>التنزيلات</b>، اضغط <b>تثبيت</b>، وبعد ما يخلص افتح Alex Food.</p>
+    </div>
+  </section>
+
+  <p class="note">لو ظهر تحذير من Play Protect، اضغط <b>More details</b> وبعدين <b>Install anyway</b>.</p>
+
+</main>
+</body>
+</html>
