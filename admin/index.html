@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=50">
+<link rel="stylesheet" href="admin.css?v=51">
 </head>
 <body class="admin-body">
 
@@ -50,10 +50,9 @@
 <!-- ===================== اللوحة ===================== -->
 <div id="appView" hidden>
   <header class="admin-topbar">
-    <a class="admin-back" href="../" aria-label="رجوع للمتجر">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-    </a>
-    <img src="../logo-lockup-on-light.png" alt="Alex Food" class="admin-logo" width="120" height="33">
+    <button class="topbar-icon" id="menuBtn" type="button" aria-label="القائمة" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
     <span class="admin-bar-title">Alex Food للمطاعم</span>
     <div class="admin-topbar-side">
       <span class="mode-pill" id="modePill">—</span>
@@ -80,6 +79,16 @@
       <button class="tab-btn" id="tabSettings" data-tab="settings">الإعدادات</button>
     </nav>
     <span id="tabRestos" hidden></span><span id="tabAccount" hidden></span>
+
+    <!-- الشاشة الرئيسية -->
+    <section id="homeView" class="home-hero" hidden>
+      <img class="home-mark" src="../logo-lockup-on-light.png" alt="Alex Food">
+      <p class="home-tag">طلبات مطعمك من أول ما تفتح.</p>
+      <button class="home-cta" id="homeGoOrders" type="button">
+        <span class="hc-txt"><strong>الطلبات</strong><em id="homeOrdersHint">افتح طلبات النهاردة</em></span>
+        <span class="hc-badge" id="homeOrdersBadge" hidden>0</span>
+      </button>
+    </section>
 
     <div class="dash-strip" id="dashStrip">
       <div class="dash-cell"><span class="dash-l">طلبات اليوم</span><strong class="dash-v" id="dashOrders">—</strong></div>
@@ -720,6 +729,20 @@
   </div>
 </div>
 
+<div class="menu-sheet" id="menuSheet" hidden>
+  <div class="ms-card">
+    <div class="ms-head">
+      <strong>القائمة</strong>
+      <button class="ms-close" type="button" id="menuClose" aria-label="إغلاق">✕</button>
+    </div>
+    <button class="ms-item" type="button" data-menu-tab="orders">الطلبات</button>
+    <button class="ms-item" type="button" data-menu-tab="menu">المنيو</button>
+    <button class="ms-item" type="button" data-menu-tab="stats">الأرقام</button>
+    <button class="ms-item" type="button" data-menu-tab="settings">الإعدادات</button>
+    <a class="ms-item" href="../">رجوع للمتجر</a>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../restaurants.js?v=19"></script>
@@ -727,7 +750,7 @@
 <script src="admin-config.js?v=18"></script>
 <script>window.AF_APP_ID = "restaurant";</script>
 <script src="data-provider.js?v=43"></script>
-<script src="admin.js?v=55"></script>
+<script src="admin.js?v=56"></script>
     <script src="push.js?v=1" defer></script>
 <script src="update.js?v=1" defer></script>
 </body>

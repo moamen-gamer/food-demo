@@ -239,11 +239,13 @@
   function applyRole() {
     var isAdmin = state.role === "admin";
     if ($("#rOwnerWrap")) $("#rOwnerWrap").hidden = !isAdmin;
+    var startSec = focusOrderCode ? "orders" : "home";
     $$("#adminTabs .tab-btn").forEach(function (b) {
       b.hidden = false; b.style.display = "";
-      b.classList.toggle("active", b.dataset.tab === "orders");
+      b.classList.toggle("active", b.dataset.tab === "orders" && startSec === "orders");
     });
-    showSection("orders");
+    showSection(startSec);
+    if (startSec === "orders") loadOrders();
     updateRoleNote();
     renderOwnerShop();
     renderDash();
@@ -954,6 +956,37 @@
     $("#dashSales").textContent = money(sales);
     $("#dashPending").textContent = String(newCount());
     $("#dashComm").textContent = state.monthComm ? money(state.monthComm.commission || 0) : "—";
+    var hb = $("#homeOrdersBadge");
+    var hint = $("#homeOrdersHint");
+    var fresh = newCount();
+    if (hb) { hb.hidden = fresh === 0; hb.textContent = String(fresh); }
+    if (hint) hint.textContent = fresh ? "فيه " + fresh + (fresh === 1 ? " طلب مستني موافقتك" : " طلبات مستنية موافقتك") : "افتح طلبات النهاردة";
+  }
+
+  /* ---- الشاشة الرئيسية والقائمة الجانبية ---- */
+  function bindHome() {
+    var cta = $("#homeGoOrders");
+    if (cta) cta.addEventListener("click", function () {
+      $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x.dataset.tab === "orders"); });
+      showSection("orders");
+      loadOrders();
+    });
+    var mb = $("#menuBtn"), sheet = $("#menuSheet");
+    if (!mb || !sheet) return;
+    function closeMenu() { sheet.hidden = true; mb.setAttribute("aria-expanded", "false"); }
+    mb.addEventListener("click", function () {
+      sheet.hidden = false;
+      mb.setAttribute("aria-expanded", "true");
+    });
+    if ($("#menuClose")) $("#menuClose").addEventListener("click", closeMenu);
+    sheet.addEventListener("click", function (e) { if (e.target === sheet) closeMenu(); });
+    $$("#menuSheet [data-menu-tab]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        closeMenu();
+        var tabBtn = $('#adminTabs .tab-btn[data-tab="' + b.dataset.menuTab + '"]');
+        if (tabBtn) tabBtn.click();
+      });
+    });
   }
 
   /* ---- الطلب اللي جاي من الإشعار (?order=CODE): نروح عليه ونضوّيه ---- */
@@ -1568,6 +1601,7 @@
 
   /* ---------------- الأقسام ---------------- */
   function showSection(name) {
+    if ($("#homeView")) $("#homeView").hidden = name !== "home";
     if ($("#activityView")) $("#activityView").hidden = name !== "activity";
     if ($("#restoDetailView")) $("#restoDetailView").hidden = name !== "restoDetail";
     $("#ordersView").hidden = name !== "orders";
@@ -2288,6 +2322,7 @@
 
   function wire() {
     bindTabs();
+    try { bindHome(); } catch (e) { if (window.console) console.warn("home:", e && e.message); }
     try { wireRest(); } catch (e) { if (window.console) console.warn("wire partial:", e && e.message); }
   }
 
