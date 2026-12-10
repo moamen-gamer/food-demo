@@ -188,6 +188,7 @@
     $("#osFrom").value = mine.openTime || "";
     $("#osTo").value = mine.closeTime || "";
     $("#osState").textContent = mine.isOpen !== false ? "مفتوح" : "مقفول";
+    renderOwnerNotify();
     $("#osState").className = "pill" + (mine.isOpen !== false ? "" : " off");
   }
 
@@ -1112,6 +1113,39 @@
     if (s.notify_sound === false) state.notifySound = false;
     if (s.notify_repeat_seconds != null) state.repeatMs = Math.max(0, Number(s.notify_repeat_seconds)) * 1000;
     if (s.poll_seconds != null) state.pollMs = Math.max(5, Number(s.poll_seconds)) * 1000;
+    applyOwnerNotifyPrefs();
+  }
+
+  /* ---------------- إعدادات تنبيه صاحب المطعم (على الجهاز) ---------------- */
+  var OWNER_NOTIFY_KEY = "af_owner_notify_v1";
+  function ownerNotifyPrefs() {
+    var d = { sound: true, repeat: 30 };
+    try {
+      var raw = JSON.parse(localStorage.getItem(OWNER_NOTIFY_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        if (typeof raw.sound === "boolean") d.sound = raw.sound;
+        if (raw.repeat != null) d.repeat = Math.max(0, Number(raw.repeat) || 0);
+      }
+    } catch (e) {}
+    return d;
+  }
+  function applyOwnerNotifyPrefs() {
+    var p = ownerNotifyPrefs();
+    state.notifySound = p.sound;
+    state.repeatMs = p.repeat * 1000;
+    renderOwnerNotify();
+  }
+  function renderOwnerNotify() {
+    var p = ownerNotifyPrefs();
+    if (!$("#ownerNotify")) return;
+    $("#onSound").checked = p.sound;
+    $("#onRepeat").value = String(p.repeat);
+    $("#onTest").disabled = !p.sound;
+  }
+  function saveOwnerNotifyPrefs(sound, repeat) {
+    try { localStorage.setItem(OWNER_NOTIFY_KEY, JSON.stringify({ sound: !!sound, repeat: Number(repeat) || 0 })); } catch (e) {}
+    applyOwnerNotifyPrefs();
+    toast("إعدادات التنبيه اتحفظت");
   }
 
   /* ---------------- مناطق التوصيل المتاحة ---------------- */
@@ -1361,6 +1395,14 @@
       e.preventDefault();
       saveSettings();
     });
+    if ($("#onSound")) $("#onSound").addEventListener("change", function () {
+      saveOwnerNotifyPrefs(this.checked, $("#onRepeat").value);
+    });
+    if ($("#onRepeat")) $("#onRepeat").addEventListener("change", function () {
+      saveOwnerNotifyPrefs($("#onSound").checked, this.value);
+    });
+    if ($("#onTest")) $("#onTest").addEventListener("click", function () { beep(2); });
+
     var osSave = $("#osSave");
     if (osSave) osSave.addEventListener("click", function () { saveOwnerShop(); });
     $("#commRefresh").addEventListener("click", function () { loadComm(); toast("اتحدثت"); });

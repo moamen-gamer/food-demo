@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=41">
+<link rel="stylesheet" href="admin.css?v=42">
 </head>
 <body class="admin-body">
 
@@ -131,6 +131,19 @@
           <label class="field"><span>يقفل الساعة</span><input type="time" id="osTo"></label>
         </div>
         <button class="btn btn-primary btn-sm" id="osSave" type="button">حفظ حالة المطعم</button>
+        <div class="owner-notify" id="ownerNotify">
+          <p class="hint">تنبيه الطلب الجديد</p>
+          <label class="chk"><input type="checkbox" id="onSound"><span>صوت التنبيه شغال</span></label>
+          <label class="field"><span>يكرر الصوت كل</span>
+            <select id="onRepeat">
+              <option value="0">مرة واحدة بس</option>
+              <option value="15">١٥ ثانية</option>
+              <option value="30">٣٠ ثانية</option>
+              <option value="60">دقيقة</option>
+            </select>
+          </label>
+          <button class="btn btn-sm btn-outline" id="onTest" type="button">جرّب الصوت</button>
+        </div>
       </div>
       <p class="muted" id="ordersNote">اللوحة بتشوف الطلبات الجديدة كل ١٥ ثانية وهي مفتوحة.</p>
       <p class="muted" id="ordersCount"></p>
@@ -633,6 +646,6 @@
 <script src="admin-config.js?v=18"></script>
 <script>window.AF_APP_ID = "restaurant";</script>
 <script src="data-provider.js?v=34"></script>
-<script src="admin.js?v=39"></script>
+<script src="admin.js?v=40"></script>
 </body>
 </html>

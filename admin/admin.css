@@ -786,3 +786,10 @@ select.order-search { appearance: none; background-image: none; }
 .pill.owner-pill.on { background: #e6f7ee; color: #127a4a; }
 .pill.owner-pill.off { background: #f1f5f9; color: #64748b; }
 #restosBadge { background: #e11d48; color: #fff; }
+
+/* إعدادات تنبيه صاحب المطعم */
+.owner-notify { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.owner-notify .hint { margin: 0 0 8px; font-weight: 800; color: var(--ink); }
+.owner-notify .chk { margin-bottom: 8px; }
+.owner-notify .field { margin-bottom: 8px; }
+.owner-notify select { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13.5px; background: #fff; }
