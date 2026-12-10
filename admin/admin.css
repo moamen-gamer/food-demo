@@ -977,6 +977,17 @@ select.order-search { appearance: none; background-image: none; }
 .push-status { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: #0b3d57; }
 .push-status.ok { color: #0a7c3f; font-weight: 600; }
 .push-status.warn { color: #b45309; font-weight: 600; }
+/* سطر الحالة الفعلية اللي اللوحة شايفاها، عشان مفيش «مفيش حاجة بتتغير» */
+.push-diag {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #475569;
+  background: #f4f8fb;
+  border: 1px dashed #cfe1ec;
+  border-radius: 10px;
+  padding: 6px 10px;
+}
 /* خطوات السماح بالإشعارات لما كروم يكون رافض */
 .push-help {
   margin: 10px 0 4px;

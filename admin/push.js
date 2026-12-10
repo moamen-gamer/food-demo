@@ -157,7 +157,22 @@
     }).then(function () { if (btn) btn.disabled = false; });
   }
 
+  /* سطر الحالة اللي بيوضّح للمستخدم (ولينا) هو واقف فين بالظبط */
+  function diag(extra) {
+    var el = $("#pushDiag");
+    if (!el) return;
+    var perm = (window.Notification && Notification.permission) || "unsupported";
+    var permAr = { granted: "مسموحة", denied: "مرفوضة", "default": "لسه متسألتش", unsupported: "مش مدعومة" }[perm] || perm;
+    var mode = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ? "جوه التطبيق" : "في المتصفح";
+    var sw = ("serviceWorker" in navigator) ? "متسجلة" : "مش موجودة";
+    var parts = ["حالة الجهاز: " + permAr, "الخدمة: " + sw, mode];
+    if (extra) parts.push(extra);
+    el.hidden = false;
+    el.textContent = parts.join(" · ");
+  }
+
   function refresh() {
+    diag();
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
       say("المتصفح ده مش بيدعم إشعارات الموبايل. افتح التطبيق من كروم على أندرويد.", "warn");
       return;
@@ -172,8 +187,8 @@
     navigator.serviceWorker.getRegistration("./").then(function (reg) {
       if (!reg) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); return; }
       return reg.pushManager.getSubscription().then(function (sub) {
-        if (sub) { say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok"); showTest(true); }
-        else { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); showTest(false); }
+        if (sub) { say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok"); showTest(true); diag("الاشتراك: محفوظ"); }
+        else { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); showTest(false); diag("الاشتراك: مش موجود"); }
       });
     }).catch(function () { say("مش عارفين نقرأ حالة الإشعارات. جرّب الزر تاني.", "warn"); });
   }
@@ -224,6 +239,7 @@
     }).then(function () {
       say("تم. الإشعارات شغالة على الجهاز ده وهتيجي حتى لو التطبيق مقفول.", "ok");
       showTest(true);
+      diag("الاشتراك: محفوظ");
     }).catch(function (e) {
       var m = String((e && e.message) || "");
       if (m === "denied" || m === "pending") return;

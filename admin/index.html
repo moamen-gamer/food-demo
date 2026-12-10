@@ -519,14 +519,16 @@
             <p class="muted small">هنبعتلك إشعار على شاشة الموبايل مع كل طلب جديد، حتى لو التطبيق مقفول. لازم تسمح بالإشعارات مرة واحدة بس.</p>
             <button class="btn btn-sm btn-outline" id="pushBtn" type="button">تشغيل إشعارات الموبايل</button>
             <p class="push-status" id="pushStatus">بنتحقق من الإشعارات…</p>
+            <p class="push-diag" id="pushDiag" hidden></p>
             <div class="push-help" id="pushHelp" hidden>
               <p class="ph-title">إزاي تسمح بالإشعارات في كروم على الأندرويد:</p>
               <ol class="ph-steps">
-                <li>افتح تطبيق كروم على الموبايل.</li>
-                <li>اكتب في شريط العنوان رابط لوحة المطاعم <code id="pushOrigin">moamen-gamer.github.io/food-demo/admin/</code>.</li>
-                <li>دوس على علامة القفل 🔒 اللي جنب الرابط.</li>
-                <li>اختار «الأذونات» ← «الإشعارات» ← «السماح».</li>
+                <li>افتح تطبيق كروم على الموبايل (مش التطبيق).</li>
+                <li>اكتب في شريط العنوان رابط لوحة المطاعم <code id="pushOrigin">moamen-gamer.github.io/food-demo/admin/</code> — فيه زرار تحت بينسخهولك.</li>
+                <li>من كروم: دوس على علامة القفل 🔒 جنب العنوان ← «الأذونات» ← «الإشعارات» ← «السماح».</li>
+                <li>لو مفيش علامة قفل: من كروم دوس ⋮ ← الإعدادات ← إعدادات المواقع ← الإشعارات ← دوّر على <b>moamen-gamer.github.io</b> ← السماح.</li>
                 <li>ارجع للتطبيق واضغط «تشغيل إشعارات الموبايل» تاني.</li>
+                <li>ولو لسه مرفوضة: إعدادات الموبايل ← التطبيقات ← Alex Food للمطاعم ← الإشعارات ← السماح.</li>
               </ol>
               <div class="ph-actions">
                 <button class="btn btn-sm btn-primary" id="pushCopy" type="button">انسخ رابط الموقع</button>
