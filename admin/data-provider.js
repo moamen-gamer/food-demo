@@ -390,7 +390,7 @@
             try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
             if (!res.ok) {
               if (res.status === 401 && session) { session = null; persist(); }
-              var msg = (body && (body.message || body.error_description || body.hint || body.error)) || ("HTTP " + res.status);
+              var msg = (body && (body.message || body.msg || body.error_description || body.hint || body.error)) || ("HTTP " + res.status);
               throw new Error(msg);
             }
             return body;
