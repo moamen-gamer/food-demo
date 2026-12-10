@@ -19,6 +19,62 @@
 
   function money(n) { return Number(n).toLocaleString("en-US") + " ج.م"; }
 
+  /* ---------------- مواعيد العمل ---------------- */
+  function toMin(hhmm) {
+    var p = String(hhmm || "").split(":");
+    var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    if (isNaN(h)) return null;
+    return h * 60 + (isNaN(m) ? 0 : m);
+  }
+
+  function fmtTime(hhmm) {
+    var t = toMin(hhmm);
+    if (t == null) return "";
+    var h = Math.floor(t / 60), m = t % 60;
+    var ampm = h < 12 ? "ص" : "م";
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + (m ? ":" + (m < 10 ? "0" + m : m) : "") + " " + ampm;
+  }
+
+  // الساعة والأيام بتوقيت القاهرة مهما كان توقيت الجهاز
+  function cairoNow() {
+    try {
+      var parts = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Cairo", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+      var pick = function (t) { var x = parts.filter(function (y) { return y.type === t; })[0]; return x ? x.value : ""; };
+      var wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[pick("weekday")];
+      var hh = parseInt(pick("hour"), 10); if (hh === 24) hh = 0;
+      return { day: isNaN(wd) ? new Date().getDay() : wd, minutes: hh * 60 + parseInt(pick("minute"), 10) };
+    } catch (e) {
+      var d = new Date();
+      return { day: d.getDay(), minutes: d.getHours() * 60 + d.getMinutes() };
+    }
+  }
+
+  function isOpenNow(r) {
+    if (!r || r.isOpen === false) return false;
+    var om = toMin(r.openTime), cm = toMin(r.closeTime);
+    if (om == null || cm == null) return true;
+    var now = cairoNow();
+    var startDay = now.day;
+    if (cm <= om && now.minutes < cm) startDay = (now.day + 6) % 7;
+    if ((r.closedDays || []).indexOf(startDay) !== -1) return false;
+    if (cm > om) return now.minutes >= om && now.minutes < cm;
+    return now.minutes >= om || now.minutes < cm;
+  }
+
+  function closedNote(r) {
+    if (!r) return "";
+    if (r.isOpen === false) return "المطعم مقفول مؤقتًا";
+    var om = toMin(r.openTime), cm = toMin(r.closeTime);
+    if (om == null || cm == null) return "المطعم مقفول دلوقتي";
+    var now = cairoNow();
+    var startDay = now.day;
+    if (cm <= om && now.minutes < cm) startDay = (now.day + 6) % 7;
+    if ((r.closedDays || []).indexOf(startDay) !== -1) return "المطعم في أجازة النهاردة";
+    if (cm > om && now.minutes < om) return "يفتح الساعة " + fmtTime(r.openTime);
+    return "يفتح بكرة الساعة " + fmtTime(r.openTime);
+  }
+
   /* ---------------- منطقة التوصيل ---------------- */
   function areaFeeFor(r) {
     var a = state.area;
@@ -267,6 +323,7 @@
             "<span>توصيل " + money(fee) + "</span>" +
             "<span>أقل طلب " + money(r.minOrder) + "</span>" +
           "</div>" +
+          (isOpenNow(r) ? "" : '<p class="closed-miss">' + closedNote(r) + "</p>") +
           (ok ? "" : '<p class="area-miss">مش بيوصّل لمنطقة ' + areaLabel() + "</p>") +
           (chips ? '<div class="dish-hits">' + chips + "</div>" : "") +
         "</div>" +
@@ -573,6 +630,7 @@
     var hit = findDish(dishId);
     if (!hit) return;
     var r = hit.resto;
+    if (!isOpenNow(r)) { toast(r.name + " مقفول دلوقتي — " + closedNote(r)); return; }
     var n = qty || 1;
 
     // مطعم مختلف والسلة فيها حاجة؟ نسأل الأول
@@ -789,6 +847,7 @@
     var lines = cartLines();
     var r = cartResto();
     if (!lines.length || !r) { toast("السلة فاضية — اختار مطعم وأكلك الأول"); go("cart"); return; }
+    if (!isOpenNow(r)) { toast(r.name + " مقفول دلوقتي — " + closedNote(r) + ". جرّب تطلب لما يفتح."); return; }
 
     var t = totals();
     if (t.subtotal < t.minOrder) {

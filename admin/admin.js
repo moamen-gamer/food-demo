@@ -22,6 +22,40 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  function toMin(hhmm) {
+    var p = String(hhmm || "").split(":");
+    var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+    if (isNaN(h)) return null;
+    return h * 60 + (isNaN(m) ? 0 : m);
+  }
+  function cairoNow() {
+    try {
+      var parts = new Intl.DateTimeFormat("en-US", { timeZone: "Africa/Cairo", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+      var pick = function (t) { var x = parts.filter(function (y) { return y.type === t; })[0]; return x ? x.value : ""; };
+      var wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[pick("weekday")];
+      var hh = parseInt(pick("hour"), 10); if (hh === 24) hh = 0;
+      return { day: isNaN(wd) ? new Date().getDay() : wd, minutes: hh * 60 + parseInt(pick("minute"), 10) };
+    } catch (e) {
+      var d = new Date();
+      return { day: d.getDay(), minutes: d.getHours() * 60 + d.getMinutes() };
+    }
+  }
+  function isOpenNow(r) {
+    if (!r || r.isOpen === false) return false;
+    var om = toMin(r.openTime), cm = toMin(r.closeTime);
+    if (om == null || cm == null) return true;
+    var now = cairoNow();
+    var startDay = now.day;
+    if (cm <= om && now.minutes < cm) startDay = (now.day + 6) % 7;
+    if ((r.closedDays || []).indexOf(startDay) !== -1) return false;
+    if (cm > om) return now.minutes >= om && now.minutes < cm;
+    return now.minutes >= om || now.minutes < cm;
+  }
+  function hoursLabel(r) {
+    if (!r || !r.openTime || !r.closeTime) return "من غير مواعيد";
+    return r.openTime + " — " + r.closeTime;
+  }
+
   function assetUrl(u) {
     var v = String(u == null ? "" : u).trim();
     if (!v) return "../assets/img/koshari.svg";
@@ -144,14 +178,15 @@
     $("#restoList").innerHTML = list.map(function (r) {
       var count = dishesOf(r.id).length;
       return '' +
-        '<li class="admin-item' + (r.isOpen === false ? " closed" : "") + '" data-resto="' + esc(r.id) + '">' +
+        '<li class="admin-item' + (isOpenNow(r) ? "" : " closed") + '" data-resto="' + esc(r.id) + '">' +
           '<img class="ai-thumb" src="' + esc(assetUrl(r.cover)) + '" alt="">' +
           '<div class="ai-main">' +
             '<span class="ai-title">' + esc(r.name) + "</span>" +
             '<span class="ai-sub">' + esc(r.area || "—") + " · " + esc(r.cuisineLabel || r.cuisine || "") + " · " + count + " صنف</span>" +
             '<span class="ai-sub">توصيل ' + money(r.deliveryFee) + " · أقل طلب " + money(r.minOrder) + "</span>" +
+            '<span class="ai-sub">مواعيد: ' + esc(hoursLabel(r)) + ((r.closedDays || []).length ? " · إجازة " + r.closedDays.length + " يوم" : "") + "</span>" +
           "</div>" +
-          '<span class="pill' + (r.isOpen === false ? " off" : "") + '">' + (r.isOpen === false ? "مقفول" : "مفتوح") + "</span>" +
+          '<span class="pill' + (isOpenNow(r) ? "" : " off") + '">' + (isOpenNow(r) ? "مفتوح" : "مقفول") + "</span>" +
           '<div class="ai-actions">' +
             '<button class="link-btn" data-act="dishes">الأصناف</button>' +
             '<button class="link-btn" data-act="edit">تعديل</button>' +
@@ -238,6 +273,9 @@
     $("#rPhone").value = r.phoneNumber || "";
     $("#rSort").value = r.sortOrder || 0;
     $("#rOpen").value = r.isOpen === false ? "closed" : "open";
+    $("#rOpenTime").value = r.openTime || "";
+    $("#rCloseTime").value = r.closeTime || "";
+    $$("#rDays input").forEach(function (i) { i.checked = (r.closedDays || []).indexOf(Number(i.value)) !== -1; });
     $("#rOwner").value = r.ownerId || "";
     renderAreaPicker(r.areas || [], r.areaFees || {});
     if ($("#areaSearch")) $("#areaSearch").value = "";
@@ -265,6 +303,9 @@
       phoneNumber: $("#rPhone").value.trim(),
       tag: $("#rTag").value.trim(),
       isOpen: $("#rOpen").value === "open",
+      openTime: $("#rOpenTime").value || "",
+      closeTime: $("#rCloseTime").value || "",
+      closedDays: $$("#rDays input").filter(function (i) { return i.checked; }).map(function (i) { return Number(i.value); }),
       sortOrder: Number($("#rSort").value || 0),
       ownerId: ($("#rOwner").value || "").trim(),
       areas: pickedAreaIds(),
@@ -286,6 +327,7 @@
     if (r.name.length < 2) fail("rName", "اكتب اسم المطعم");
     if (r.whatsappNumber.length < 8) fail("rWa", "رقم واتساب بالصيغة الدولية، مثال 201012345678");
     if (!(r.deliveryFee >= 0) || !(r.minOrder >= 0)) fail("rFee", "الأرقام لازم تكون صفر أو أكتر");
+    if ((r.openTime && !r.closeTime) || (!r.openTime && r.closeTime)) fail("rOpenTime", "اكتب وقت الفتح والقفل مع بعض، أو سيبهم فاضيين");
     return ok;
   }
 

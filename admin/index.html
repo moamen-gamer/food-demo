@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة تحكم Alex Food</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
-<link rel="stylesheet" href="../styles.css?v=18">
-<link rel="stylesheet" href="admin.css?v=30">
+<link rel="stylesheet" href="../styles.css?v=19">
+<link rel="stylesheet" href="admin.css?v=31">
 </head>
 <body class="admin-body">
 
@@ -200,9 +200,32 @@
             <label for="rOpen">حالة المطعم</label>
             <select id="rOpen">
               <option value="open">مفتوح</option>
-              <option value="closed">مقفول</option>
+              <option value="closed">مقفول مؤقتًا</option>
             </select>
           </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rOpenTime">يفتح الساعة</label>
+            <input id="rOpenTime" type="time" dir="ltr">
+          </div>
+          <div class="field">
+            <label for="rCloseTime">يقفل الساعة</label>
+            <input id="rCloseTime" type="time" dir="ltr">
+          </div>
+        </div>
+        <div class="field">
+          <label>أيام الإجازة</label>
+          <div class="days-row" id="rDays">
+            <label class="day-chip"><input type="checkbox" value="6"><span>السبت</span></label>
+            <label class="day-chip"><input type="checkbox" value="0"><span>الأحد</span></label>
+            <label class="day-chip"><input type="checkbox" value="1"><span>الاثنين</span></label>
+            <label class="day-chip"><input type="checkbox" value="2"><span>الثلاثاء</span></label>
+            <label class="day-chip"><input type="checkbox" value="3"><span>الأربعاء</span></label>
+            <label class="day-chip"><input type="checkbox" value="4"><span>الخميس</span></label>
+            <label class="day-chip"><input type="checkbox" value="5"><span>الجمعة</span></label>
+          </div>
+          <em class="field-hint">لو سيبت المواعيد فاضية، المطعم بيتحسب مفتوح طول اليوم. لو وقت القفل قبل الفتح (مثلًا ٦ م لـ٢ ص) بيتحسب إنه شغال بعد نص الليل.</em>
         </div>
         <div class="field" id="rAreasField">
           <label>مناطق التوصيل</label>
@@ -499,7 +522,7 @@
 <script src="../restaurants.js?v=18"></script>
 <script src="../areas.js?v=19"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=28"></script>
-<script src="admin.js?v=28"></script>
+<script src="data-provider.js?v=29"></script>
+<script src="admin.js?v=29"></script>
 </body>
 </html>

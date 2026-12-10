@@ -23,7 +23,6 @@
     .then(function (rows) {
       if (!Array.isArray(rows) || !rows.length) return; // قاعدة فاضية؟ نكمّل بالبيانات المحلية
       window.RESTAURANTS = rows
-        .filter(function (w) { return w.is_open !== false; })
         .map(function (w) {
           return {
             id: w.id,
@@ -39,6 +38,10 @@
             freeDeliveryOver: w.free_delivery_over,
             whatsappNumber: w.whatsapp_number,
             phoneNumber: w.phone_number,
+            isOpen: w.is_open !== false,
+            openTime: w.open_time ? String(w.open_time).slice(0, 5) : "",
+            closeTime: w.close_time ? String(w.close_time).slice(0, 5) : "",
+            closedDays: Array.isArray(w.closed_days) ? w.closed_days.map(Number) : [],
             tag: w.tag || "",
             areas: Array.isArray(w.delivery_areas) ? w.delivery_areas : [],
             areaFees: (w.area_fees && typeof w.area_fees === "object") ? w.area_fees : {},

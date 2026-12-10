@@ -44,6 +44,9 @@
       owner_id: r.ownerId || null,
       delivery_areas: Array.isArray(r.areas) ? r.areas : [],
       area_fees: (r.areaFees && typeof r.areaFees === "object") ? r.areaFees : {},
+      open_time: r.openTime ? r.openTime : null,
+      close_time: r.closeTime ? r.closeTime : null,
+      closed_days: Array.isArray(r.closedDays) ? r.closedDays : [],
       commission_rate: (r.commissionRate != null && r.commissionRate !== "") ? Number(r.commissionRate) : undefined
     };
   }
@@ -64,6 +67,9 @@
       phoneNumber: w.phone_number,
       tag: w.tag || "",
       isOpen: w.is_open !== false,
+      openTime: w.open_time ? String(w.open_time).slice(0,5) : "",
+      closeTime: w.close_time ? String(w.close_time).slice(0,5) : "",
+      closedDays: Array.isArray(w.closed_days) ? w.closed_days.map(Number) : [],
       sortOrder: w.sort_order || 0,
       ownerId: w.owner_id || "",
       areas: Array.isArray(w.delivery_areas) ? w.delivery_areas : [],
