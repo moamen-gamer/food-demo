@@ -10,7 +10,7 @@
   try { provider = window.AdminData.create(cfg); } catch (e) { providerError = e.message; }
 
   var state = { restos: [], dishes: [], restoId: null, dishesCache: {}, areaActive: {},
-                orders: [], orderFilter: "new", role: "admin", me: null,
+                orders: [], orderFilter: "new", orderRange: "today", orderQuery: "", dishCat: "", role: "admin", me: null,
                 knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null, statsPeriod: 'month', dishOptions: [] };
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -432,10 +432,26 @@
   function renderDishes() {
     var resto = state.restos.filter(function (r) { return r.id === state.restoId; })[0];
     $("#dishesTitle").textContent = resto ? "أصناف " + resto.name : "الأصناف";
-    var list = dishesOf(state.restoId).sort(function (a, b) {
+    var all = dishesOf(state.restoId).sort(function (a, b) {
       return (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.name).localeCompare(String(b.name), "ar");
     });
-    $("#dishesCount").textContent = list.length ? list.length + " صنف" : "";
+    var cats = [];
+    all.forEach(function (d) {
+      var c = (d.cat || "").trim();
+      if (c && cats.indexOf(c) === -1) cats.push(c);
+    });
+    var sel = $("#dishCatFilter");
+    if (sel) {
+      if (state.dishCat && cats.indexOf(state.dishCat) === -1) state.dishCat = "";
+      sel.innerHTML = '<option value="">كل الأقسام</option>' + cats.map(function (c) {
+        return '<option value="' + esc(c) + '"' + (c === state.dishCat ? " selected" : "") + ">" + esc(c) + "</option>";
+      }).join("");
+    }
+    var list = state.dishCat ? all.filter(function (d) { return (d.cat || "").trim() === state.dishCat; }) : all;
+    var off = list.filter(function (d) { return d.isAvailable === false; }).length;
+    $("#dishesCount").textContent = list.length
+      ? list.length + " صنف" + (off ? " · " + off + " مش متاح" : "") + (state.dishCat ? " في " + state.dishCat : "")
+      : "";
     $("#dishListEmpty").hidden = list.length > 0;
     $("#dishList").innerHTML = list.map(function (d) {
       return '' +
@@ -448,6 +464,7 @@
           "</div>" +
           '<span class="pill' + (d.isAvailable === false ? " off" : "") + '">' + (d.isAvailable === false ? "مش متاح" : "متاح") + "</span>" +
           '<div class="ai-actions">' +
+            '<button class="link-btn" data-act="toggle">' + (d.isAvailable === false ? "رجّعه متاح" : "وقفه مؤقتًا") + "</button>" +
             '<button class="link-btn" data-act="edit">تعديل</button>' +
             '<button class="link-btn danger" data-act="delete">حذف</button>' +
           "</div>" +
@@ -496,6 +513,12 @@
     $("#dId").value = d.id || "";
     $("#dName").value = d.name || "";
     $("#dCat").value = d.cat || "";
+    var catSeen = [];
+    dishesOf(state.restoId).forEach(function (x) {
+      var c = (x.cat || "").trim();
+      if (c && catSeen.indexOf(c) === -1) catSeen.push(c);
+    });
+    $("#dCatList").innerHTML = catSeen.map(function (c) { return '<option value="' + esc(c) + '"></option>'; }).join("");
     $("#dPrice").value = d.price != null ? d.price : "";
     $("#dDesc").value = d.desc || "";
     $("#dImg").value = d.img || "";
@@ -539,6 +562,41 @@
     "</div>";
   }
 
+  function openPrintSheet(o) {
+    var resto = state.restos.filter(function (r) { return r.id === o.restaurantId; })[0];
+    $("#psTitle").textContent = "طلب #" + (o.code || o.id.slice(0, 6));
+    $("#psMeta").textContent = (resto ? resto.name + " · " : "") + timeLabel(o.createdAt) + " · " + (STATUS_LABEL[o.status] || o.status);
+    var rows = o.items.map(function (i) {
+      var extra = [];
+      if (i.options) extra.push(esc(i.options));
+      if (i.note) extra.push("ملاحظة: " + esc(i.note));
+      return "<tr><td>" + esc(i.qty) + "</td><td>" + esc(i.name) +
+        (extra.length ? '<div class="ps-opt">' + extra.join(" · ") + "</div>" : "") +
+        "</td><td>" + money(i.price) + "</td><td>" + money(i.price * i.qty) + "</td></tr>";
+    }).join("");
+    var trail = [];
+    if (o.acceptedAt) trail.push("اتقبل " + timeLabel(o.acceptedAt));
+    if (o.onTheWayAt) trail.push("في الطريق " + timeLabel(o.onTheWayAt));
+    if (o.deliveredAt) trail.push("اتسلم " + timeLabel(o.deliveredAt));
+    if (o.rejectedAt) trail.push("اترفض " + timeLabel(o.rejectedAt));
+    $("#psBody").innerHTML =
+      '<table class="ps-table"><thead><tr><th>كمية</th><th>الصنف</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<div class="ps-totals">' +
+        '<div><span>المجموع</span><strong>' + money(o.subtotal) + "</strong></div>" +
+        '<div><span>التوصيل</span><strong>' + money(o.deliveryFee) + "</strong></div>" +
+        '<div class="ps-grand"><span>الإجمالي</span><strong>' + money(o.total) + "</strong></div>" +
+      "</div>" +
+      '<div class="ps-info">' +
+        "<div><span>العميل</span><strong>" + esc(o.customerName) + "</strong></div>" +
+        "<div><span>الموبايل</span><strong>" + esc(o.customerPhone) + "</strong></div>" +
+        "<div><span>العنوان</span><strong>" + esc(o.address) + "</strong></div>" +
+        (o.notes ? "<div><span>ملاحظات</span><strong>" + esc(o.notes) + "</strong></div>" : "") +
+        (trail.length ? "<div><span>سجل الطلب</span><strong>" + esc(trail.join(" · ")) + "</strong></div>" : "") +
+      "</div>";
+    $("#printSheet").hidden = false;
+    $("#printSheet").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function orderCard(o) {
     var resto = state.restos.filter(function (r) { return r.id === o.restaurantId; })[0];
     var items = o.items.map(function (i) {
@@ -576,7 +634,9 @@
         addrBlock(o) +
         (o.notes ? '<div class="oc-notes">ملاحظات: ' + esc(o.notes) + '</div>' : '') +
         '<div class="oc-total">الإجمالي ' + money(o.total) + ' <span class="muted">(توصيل ' + money(o.deliveryFee) + ')</span></div>' +
-        (actions ? '<div class="oc-actions">' + actions + '</div>' : '') +
+        '<div class="oc-actions">' + actions +
+          '<button class="btn btn-sm btn-outline" data-print="1" type="button">تفاصيل وطباعة</button>' +
+        '</div>' +
         '<div class="oc-trail">' + esc(trail.join(" · ")) + '</div>' +
       '</li>';
   }
@@ -685,12 +745,34 @@
     $("#statRestosEmpty").hidden = rs.length > 0;
   }
 
-  function renderOrders() {
+  function rangeStart(r) {
+    var now = new Date();
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (r === "today") return d.getTime();
+    if (r === "week") return d.getTime() - 6 * 86400000;
+    if (r === "month") return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    return 0;
+  }
+
+  function orderMatches(o) {
     var f = state.orderFilter;
-    var list = state.orders.filter(function (o) { return f === "all" ? true : o.status === f; });
+    if (f !== "all" && o.status !== f) return false;
+    var t = Date.parse(o.createdAt || "") || 0;
+    if (t < rangeStart(state.orderRange)) return false;
+    var q = (state.orderQuery || "").trim().toLowerCase();
+    if (q) {
+      var hay = [o.code, o.customerName, o.customerPhone, o.address].join(" ").toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  }
+
+  function renderOrders() {
+    var list = state.orders.filter(orderMatches);
     $("#orderList").innerHTML = list.map(orderCard).join("");
     $("#orderListEmpty").hidden = list.length > 0;
-    $("#ordersCount").textContent = list.length ? list.length + " طلب" : "";
+    var all = state.orders.length;
+    $("#ordersCount").textContent = list.length ? list.length + " طلب" + (list.length !== all ? " من " + all : "") : "";
     var fresh = newCount();
     var badge = $("#ordersBadge");
     badge.hidden = fresh === 0;
@@ -1251,7 +1333,28 @@
       $$("#orderFilters .chip-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
       renderOrders();
     });
+    if ($("#orderRange")) $("#orderRange").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-range]");
+      if (!b) return;
+      state.orderRange = b.dataset.range;
+      $$("#orderRange .chip-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
+      renderOrders();
+    });
+    if ($("#orderSearch")) $("#orderSearch").addEventListener("input", function () {
+      state.orderQuery = this.value;
+      renderOrders();
+    });
+    if ($("#psPrint")) $("#psPrint").addEventListener("click", function () { window.print(); });
+    if ($("#psClose")) $("#psClose").addEventListener("click", function () { $("#printSheet").hidden = true; });
+
     $("#orderList").addEventListener("click", function (e) {
+      var pr = e.target.closest("[data-print]");
+      if (pr) {
+        var li0 = pr.closest("[data-order]");
+        var ord0 = li0 && state.orders.filter(function (x) { return x.id === li0.dataset.order; })[0];
+        if (ord0) openPrintSheet(ord0);
+        return;
+      }
       var b = e.target.closest("[data-ostatus]");
       if (!b) return;
       var li = b.closest("[data-order]");
@@ -1390,6 +1493,11 @@
       if (e.target === $("#dishBackdrop")) $("#dishBackdrop").hidden = true;
     });
 
+    if ($("#dishCatFilter")) $("#dishCatFilter").addEventListener("change", function () {
+      state.dishCat = this.value;
+      renderDishes();
+    });
+
     $("#dishList").addEventListener("click", function (e) {
       var li = e.target.closest("[data-dish]");
       if (!li) return;
@@ -1398,6 +1506,21 @@
       var act = e.target.closest("[data-act]");
       var action = act ? act.dataset.act : "edit";
       if (action === "edit") { openDishForm(dish); return; }
+      if (action === "toggle") {
+        if (!dish) return;
+        var copy = {};
+        for (var k in dish) copy[k] = dish[k];
+        copy.isAvailable = dish.isAvailable === false;
+        act.disabled = true;
+        provider.saveDish(copy).then(function () {
+          toast(copy.isAvailable ? "الصنف رجع متاح" : "الصنف اتوقف مؤقتًا");
+          return loadAll();
+        }).catch(function (err) {
+          act.disabled = false;
+          toast("مقدرناش نحفظ: " + err.message);
+        });
+        return;
+      }
       if (action === "delete") {
         if (!window.confirm("حذف صنف " + dish.name + "؟")) return;
         provider.deleteDish(id).then(function () { toast("اتحذف الصنف"); loadAll(); })

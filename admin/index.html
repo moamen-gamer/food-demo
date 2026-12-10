@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=36">
+<link rel="stylesheet" href="admin.css?v=38">
 </head>
 <body class="admin-body">
 
@@ -95,6 +95,15 @@
         </span>
         <button class="btn btn-sm btn-primary" type="button" id="noaShow">اعرض</button>
       </div>
+      <div class="order-tools">
+        <div class="chip-row" id="orderRange">
+          <button class="chip-btn active" data-range="today">اليوم</button>
+          <button class="chip-btn" data-range="week">آخر ٧ أيام</button>
+          <button class="chip-btn" data-range="month">الشهر</button>
+          <button class="chip-btn" data-range="all">كل الفترات</button>
+        </div>
+        <input class="order-search" id="orderSearch" type="search" placeholder="دور برقم الطلب أو اسم العميل أو الموبايل">
+      </div>
       <div class="order-filters" id="orderFilters">
         <button class="chip-btn active" data-filter="new">جديد</button>
         <button class="chip-btn" data-filter="accepted">مقبول</button>
@@ -122,6 +131,20 @@
       <ul class="admin-list order-list" id="orderList"></ul>
       <p class="empty" id="orderListEmpty" hidden>مفيش طلبات هنا لسه.</p>
     </section>
+
+    <div class="print-sheet" id="printSheet" hidden>
+      <div class="ps-head">
+        <div>
+          <h2 id="psTitle">طلب</h2>
+          <p class="muted small" id="psMeta"></p>
+        </div>
+        <div class="ps-actions no-print">
+          <button class="btn btn-primary btn-sm" id="psPrint" type="button">طباعة</button>
+          <button class="link-btn" id="psClose" type="button">إغلاق</button>
+        </div>
+      </div>
+      <div id="psBody"></div>
+    </div>
 
     <!-- قائمة المطاعم -->
     <section id="restoListView">
@@ -305,6 +328,9 @@
           <button class="btn btn-primary" id="newDishBtn">+ صنف جديد</button>
           <button class="link-btn" id="dishesBack">رجوع للمطاعم</button>
         </div>
+      </div>
+      <div class="order-tools">
+        <select class="order-search" id="dishCatFilter"><option value="">كل الأقسام</option></select>
       </div>
       <p class="muted" id="dishesCount"></p>
       <ul class="admin-list" id="dishList"></ul>
@@ -543,6 +569,7 @@
         <div class="field">
           <label for="dCat">القسم</label>
           <input id="dCat" type="text" placeholder="مثال: كشري">
+          <datalist id="dCatList"></datalist>
         </div>
         <div class="field">
           <label for="dPrice">السعر</label>
@@ -596,6 +623,6 @@
 <script src="../areas.js?v=22"></script>
 <script src="admin-config.js?v=18"></script>
 <script src="data-provider.js?v=31"></script>
-<script src="admin.js?v=35"></script>
+<script src="admin.js?v=36"></script>
 </body>
 </html>
