@@ -314,8 +314,8 @@
       if (session) { try { localStorage.removeItem(LEGACY_KEY); } catch (e) {} }
       try { sessionStorage.removeItem("af_admin_supabase_session"); } catch (e) {}
     }
-    /* المفتاح القديم المشترك مابنقراهوش في تطبيق المطاعم خلاص */
-    if (APP_ID !== "admin") { try { localStorage.removeItem(LEGACY_KEY); } catch (e) {} }
+    /* تطبيق المطاعم مابيقراش المفتاح القديم المشترك خالص، ومابيمسحوش كمان
+       عشان تطبيق الإدارة يلاقي جلسة صاحبه ويتنقل منها للمفتاح الجديد بتاعه */
 
     function persist() {
       try {
