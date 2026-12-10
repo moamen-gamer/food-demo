@@ -8,7 +8,7 @@
 <title>لوحة تحكم Alex Food</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="../styles.css?v=18">
-<link rel="stylesheet" href="admin.css?v=27">
+<link rel="stylesheet" href="admin.css?v=28">
 </head>
 <body class="admin-body">
 
@@ -66,6 +66,7 @@
       <button class="tab-btn" id="tabComm" data-tab="comm">الحساب</button>
       <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف</button>
       <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
+      <button class="tab-btn" id="tabSettings" data-tab="settings">الإعدادات</button>
     </nav>
 
     <!-- الطلبات -->
@@ -353,6 +354,67 @@
       <p class="empty" id="statRestosEmpty" hidden>لسه مفيش طلبات الشهر ده.</p>
     </section>
 
+    <!-- الإعدادات -->
+    <section id="settingsView" hidden>
+      <div class="admin-head">
+        <h2>الإعدادات</h2>
+        <div class="head-actions"><button class="link-btn" id="settingsRefresh" type="button">تحديث</button></div>
+      </div>
+      <p class="muted small">اللي بتغيّره هنا بيظهر على الموقع على طول من غير ما نرفع نسخة جديدة.</p>
+
+      <form class="admin-form settings-form" id="settingsForm" autocomplete="off">
+        <h3 class="stat-h">بيانات المنصة</h3>
+
+        <label class="field"><span>اسم المنصة</span>
+          <input id="setBrand" type="text" maxlength="40" required>
+        </label>
+
+        <label class="field"><span>الوصف المختصر</span>
+          <input id="setTagline" type="text" maxlength="60">
+        </label>
+
+        <label class="field"><span>رقم التليفون</span>
+          <input id="setPhone" type="tel" inputmode="tel" maxlength="20" placeholder="01012345678">
+        </label>
+
+        <label class="field"><span>رقم الواتساب</span>
+          <input id="setWa" type="tel" inputmode="tel" maxlength="20" placeholder="01012345678">
+          <em class="field-hint">اكتبه عادي زي 01012345678 وإحنا نظبطه لوحده.</em>
+        </label>
+
+        <label class="field"><span>إيميل الدعم</span>
+          <input id="setEmail" type="email" maxlength="80" placeholder="support@example.com">
+          <em class="field-hint">لو سيبته فاضي، مش هيظهر على الموقع.</em>
+        </label>
+
+        <label class="field"><span>مواعيد العمل</span>
+          <input id="setHours" type="text" maxlength="80">
+        </label>
+
+        <label class="field"><span>العنوان</span>
+          <input id="setAddress" type="text" maxlength="80">
+        </label>
+
+        <h3 class="stat-h">القيم الافتراضية للمطاعم الجديدة</h3>
+        <p class="muted small">المطاعم اللي موجودة مش بتتغيّر — كل مطعم ليه قيمه ونسبته زي ما هي.</p>
+
+        <label class="field"><span>رسوم التوصيل (ج.م)</span>
+          <input id="setFee" type="number" min="0" step="1" inputmode="decimal">
+        </label>
+
+        <label class="field"><span>أقل قيمة طلب (ج.م)</span>
+          <input id="setMin" type="number" min="0" step="1" inputmode="decimal">
+        </label>
+
+        <label class="field"><span>نسبة العمولة (%)</span>
+          <input id="setRate" type="number" min="0" max="100" step="0.5" inputmode="decimal">
+        </label>
+
+        <button class="btn btn-primary btn-block" id="settingsSave" type="submit">حفظ الإعدادات</button>
+        <p class="muted small" id="settingsUpdated"></p>
+      </form>
+    </section>
+
   </main>
 </div>
 
@@ -420,7 +482,7 @@
 <script src="../restaurants.js?v=18"></script>
 <script src="../areas.js?v=19"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=25"></script>
-<script src="admin.js?v=25"></script>
+<script src="data-provider.js?v=26"></script>
+<script src="admin.js?v=26"></script>
 </body>
 </html>

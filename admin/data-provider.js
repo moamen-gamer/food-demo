@@ -43,7 +43,8 @@
       sort_order: Number(r.sortOrder || 0),
       owner_id: r.ownerId || null,
       delivery_areas: Array.isArray(r.areas) ? r.areas : [],
-      area_fees: (r.areaFees && typeof r.areaFees === "object") ? r.areaFees : {}
+      area_fees: (r.areaFees && typeof r.areaFees === "object") ? r.areaFees : {},
+      commission_rate: (r.commissionRate != null && r.commissionRate !== "") ? Number(r.commissionRate) : undefined
     };
   }
   function restoFromRow(w) {
@@ -246,6 +247,10 @@
         return Promise.resolve({ totals: { orders: 0, sales: 0, commission: 0 }, restaurants: [] });
       },
       setCommissionRate: function () { return Promise.resolve({ ok: true }); },
+      panelSettings: function () {
+        return Promise.resolve({ brand_name: "Alex Food", brand_tagline: "اطلب من مطاعم إسكندرية", support_phone: "01000000000", whatsapp_number: "201000000000", support_email: "", working_hours: "", address: "", default_delivery_fee: 15, default_min_order: 50, default_commission_rate: 10, updated_at: "" });
+      },
+      saveSettings: function (patch) { return Promise.resolve(patch); },
       setReviewStatus: function () { return Promise.resolve(null); },
       listOrders: function () {
         var raw = [];
@@ -479,6 +484,12 @@
       },
       setCommissionRate: function (id, rate) {
         return api("/rest/v1/rpc/panel_set_commission_rate", { method: "POST", body: JSON.stringify({ p_id: id, p_rate: Number(rate) }) });
+      },
+      panelSettings: function () {
+        return api("/rest/v1/rpc/panel_settings", { method: "POST", body: "{}" });
+      },
+      saveSettings: function (patch) {
+        return api("/rest/v1/rpc/panel_save_settings", { method: "POST", body: JSON.stringify({ p_patch: patch }) });
       },
       setReviewStatus: function (id, status) {
         return api("/rest/v1/rpc/panel_review_status", { method: "POST", body: JSON.stringify({ p_id: id, p_status: status }) });

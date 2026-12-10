@@ -139,6 +139,10 @@
   border-color: var(--brand);
 }
 .admin-form .field.invalid input, .admin-form .field.invalid select { border-color: var(--red); }
+.admin-form .field-hint { font-size: 11px; font-style: normal; color: var(--muted); }
+.settings-form .stat-h { margin: 10px 0 0; }
+.settings-form .stat-h:first-child { margin-top: 0; }
+.settings-form .btn-block { margin-top: 6px; }
 .admin-form .err { font-size: 11px; color: var(--red); min-height: 0; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

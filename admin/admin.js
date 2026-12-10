@@ -11,11 +11,12 @@
 
   var state = { restos: [], dishes: [], restoId: null, dishesCache: {},
                 orders: [], orderFilter: "new", role: "admin", me: null,
-                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month' };
+                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function money(n) { return Number(n || 0).toLocaleString("en-US") + " ج.م"; }
+  function sNum(v, dflt) { var n = Number(v); return isFinite(n) ? n : dflt; }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -164,7 +165,10 @@
   function blankResto() {
     return {
       id: "", name: "", cuisine: "egyptian", cuisineLabel: "", area: "", cover: "",
-      rating: 4.5, deliveryTime: "٢٥–٣٥ دقيقة", deliveryFee: 15, minOrder: 50,
+      rating: 4.5, deliveryTime: "٢٥–٣٥ دقيقة",
+      deliveryFee: sNum(state.settings && state.settings.default_delivery_fee, 15),
+      minOrder: sNum(state.settings && state.settings.default_min_order, 50),
+      commissionRate: sNum(state.settings && state.settings.default_commission_rate, 10),
       freeDeliveryOver: 200, whatsappNumber: "", phoneNumber: "", tag: "",
       isOpen: true, sortOrder: state.restos.length
     };
@@ -658,6 +662,74 @@
     $("#commEmpty").hidden = rows.length > 0;
   }
 
+  /* ---------------- الإعدادات ---------------- */
+  function waNormalize(v) {
+    var d = String(v == null ? "" : v).replace(/\D/g, "");
+    if (!d) return "";
+    if (d.indexOf("00") === 0) d = d.slice(2);
+    if (d.charAt(0) === "0") d = "20" + d.slice(1);
+    return d;
+  }
+
+  function loadSettings() {
+    return provider.panelSettings().then(function (d) {
+      var row = Array.isArray(d) ? d[0] : d;
+      state.settings = row || null;
+      renderSettings();
+    }).catch(function (e) { toast("مقدرناش نجيب الإعدادات: " + e.message); });
+  }
+
+  function renderSettings() {
+    var s = state.settings || {};
+    $("#setBrand").value = s.brand_name || "";
+    $("#setTagline").value = s.brand_tagline || "";
+    $("#setPhone").value = s.support_phone || "";
+    $("#setWa").value = s.whatsapp_number || "";
+    $("#setEmail").value = s.support_email || "";
+    $("#setHours").value = s.working_hours || "";
+    $("#setAddress").value = s.address || "";
+    $("#setFee").value = s.default_delivery_fee != null ? s.default_delivery_fee : "";
+    $("#setMin").value = s.default_min_order != null ? s.default_min_order : "";
+    $("#setRate").value = s.default_commission_rate != null ? s.default_commission_rate : "";
+    $("#settingsUpdated").textContent = s.updated_at ? ("آخر تحديث: " + dateShort(s.updated_at)) : "";
+  }
+
+  function saveSettings() {
+    var brand = $("#setBrand").value.trim();
+    if (!brand) { toast("اسم المنصة مطلوب"); $("#setBrand").focus(); return; }
+    var wa = waNormalize($("#setWa").value);
+    if (wa && (wa.length < 10 || wa.length > 15)) { toast("رقم الواتساب مش مظبوط"); $("#setWa").focus(); return; }
+    var fee = Number($("#setFee").value || 0);
+    var min = Number($("#setMin").value || 0);
+    var rate = Number($("#setRate").value || 0);
+    if (!(rate >= 0 && rate <= 100)) { toast("نسبة العمولة لازم تكون بين 0 و100"); return; }
+    if (!(fee >= 0) || !(min >= 0)) { toast("الأرقام لازم تكون صفر أو أكتر"); return; }
+
+    var patch = {
+      brand_name: brand,
+      brand_tagline: $("#setTagline").value.trim(),
+      support_phone: $("#setPhone").value.trim(),
+      whatsapp_number: wa,
+      support_email: $("#setEmail").value.trim(),
+      working_hours: $("#setHours").value.trim(),
+      address: $("#setAddress").value.trim(),
+      default_delivery_fee: fee,
+      default_min_order: min,
+      default_commission_rate: rate
+    };
+    var btn = $("#settingsSave");
+    btn.disabled = true;
+    provider.saveSettings(patch).then(function (d) {
+      btn.disabled = false;
+      var row = Array.isArray(d) ? d[0] : d;
+      if (row && row.brand_name) { state.settings = row; renderSettings(); }
+      toast("اتحفظت الإعدادات");
+    }).catch(function (e) {
+      btn.disabled = false;
+      toast("مقدرناش نحفظ: " + e.message);
+    });
+  }
+
   /* ---------------- الأقسام ---------------- */
   function showSection(name) {
     $("#ordersView").hidden = name !== "orders";
@@ -665,6 +737,7 @@
     $("#statsView").hidden = name !== "stats";
     $("#customersView").hidden = name !== "customers";
     $("#commView").hidden = name !== "comm";
+    $("#settingsView").hidden = name !== "settings";
     $("#adminTabs").hidden = state.role !== "admin" ? true : false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
@@ -695,6 +768,7 @@
 
     $("#tabOrders").addEventListener("click", function () {
       $("#tabOrders").classList.add("active");
+      $("#tabSettings").classList.remove("active");
       $("#tabComm").classList.remove("active");
       $("#tabCustomers").classList.remove("active");
       $("#tabRestos").classList.remove("active");
@@ -705,6 +779,7 @@
     });
     $("#tabRestos").addEventListener("click", function () {
       $("#tabRestos").classList.add("active");
+      $("#tabSettings").classList.remove("active");
       $("#tabComm").classList.remove("active");
       $("#tabCustomers").classList.remove("active");
       $("#tabOrders").classList.remove("active");
@@ -714,6 +789,7 @@
     });
     $("#tabReviews").addEventListener("click", function () {
       $("#tabReviews").classList.add("active");
+      $("#tabSettings").classList.remove("active");
       $("#tabComm").classList.remove("active");
       $("#tabCustomers").classList.remove("active");
       $("#tabOrders").classList.remove("active");
@@ -724,6 +800,7 @@
     });
     $("#tabStats").addEventListener("click", function () {
       $("#tabStats").classList.add("active");
+      $("#tabSettings").classList.remove("active");
       $("#tabComm").classList.remove("active");
       $("#tabCustomers").classList.remove("active");
       $("#tabOrders").classList.remove("active");
@@ -735,6 +812,7 @@
     $("#statsRefresh").addEventListener("click", function () { loadStats(); toast("اتحدثت"); });
     $("#tabCustomers").addEventListener("click", function () {
       $("#tabCustomers").classList.add("active");
+      $("#tabSettings").classList.remove("active");
       $("#tabComm").classList.remove("active");
       $("#tabOrders").classList.remove("active");
       $("#tabRestos").classList.remove("active");
@@ -746,6 +824,7 @@
     $("#customersRefresh").addEventListener("click", function () { loadCustomers(); toast("اتحدثت"); });
     $("#tabComm").addEventListener("click", function () {
       $("#tabComm").classList.add("active");
+      $("#tabSettings").classList.remove("active");
       $("#tabOrders").classList.remove("active");
       $("#tabRestos").classList.remove("active");
       $("#tabReviews").classList.remove("active");
@@ -753,6 +832,22 @@
       $("#tabCustomers").classList.remove("active");
       showSection("comm");
       loadComm();
+    });
+    $("#tabSettings").addEventListener("click", function () {
+      $("#tabSettings").classList.add("active");
+      $("#tabOrders").classList.remove("active");
+      $("#tabRestos").classList.remove("active");
+      $("#tabReviews").classList.remove("active");
+      $("#tabStats").classList.remove("active");
+      $("#tabCustomers").classList.remove("active");
+      $("#tabComm").classList.remove("active");
+      showSection("settings");
+      loadSettings();
+    });
+    $("#settingsRefresh").addEventListener("click", function () { loadSettings(); toast("اتحدثت"); });
+    $("#settingsForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      saveSettings();
     });
     $("#commRefresh").addEventListener("click", function () { loadComm(); toast("اتحدثت"); });
     $("#commPeriods").addEventListener("click", function (e) {

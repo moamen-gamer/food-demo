@@ -58,6 +58,24 @@
         });
     })
     .then(function () {
+      // إعدادات المنصة من اللوحة (اسم، أرقام، مواعيد، عنوان) — لو فشلت نكمّل باللي في config.js
+      return fetch(url + "/rest/v1/platform_settings?select=*&id=eq.1", { headers: headers })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rows) {
+          var s = Array.isArray(rows) ? rows[0] : rows;
+          if (!s) return;
+          var C = window.SITE_CONFIG || (window.SITE_CONFIG = {});
+          if (s.brand_name) C.brandName = s.brand_name;
+          if (s.brand_tagline) C.brandTagline = s.brand_tagline;
+          if (s.support_phone) C.phoneNumber = s.support_phone;
+          if (s.whatsapp_number) C.whatsappNumber = s.whatsapp_number;
+          if (s.working_hours) C.workingHours = s.working_hours;
+          if (s.address) C.address = s.address;
+          C.supportEmail = s.support_email || "";
+        })
+        .catch(function () {});
+    })
+    .then(function () {
       // تقييمات حقيقية: لو فيه مراجعات، المتوسط بيحل محل الرقم التجريبي
       return fetch(url + "/rest/v1/rpc/restaurant_ratings", {
         method: "POST",

@@ -998,6 +998,15 @@
     if (addrEl) addrEl.textContent = "البيت · " + C.address;
     $("#supportPhoneNum").textContent = C.phoneNumber;
     $("#supportPhone").href = "tel:" + String(C.phoneNumber).replace(/[^\d+]/g, "");
+    var mailCard = $("#supportMail");
+    if (mailCard) {
+      var mail = String(C.supportEmail || "").trim();
+      mailCard.hidden = !mail;
+      if (mail) {
+        $("#supportMailAddr").textContent = mail;
+        mailCard.href = "mailto:" + mail;
+      }
+    }
     $("#supportHours").textContent = C.workingHours;
     $("#supportAddress").textContent = C.deliveryAreas.join("، ");
     $("#faqAreas").textContent = C.deliveryAreas.join("، ");
