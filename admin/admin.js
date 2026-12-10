@@ -11,7 +11,7 @@
 
   var state = { restos: [], dishes: [], restoId: null, dishesCache: {},
                 orders: [], orderFilter: "new", role: "admin", me: null,
-                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null, statsPeriod: 'month' };
+                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null, statsPeriod: 'month', dishOptions: [] };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -322,6 +322,41 @@
     }).join("");
   }
 
+  /* ---------------- خيارات الصنف ---------------- */
+  var optSeq = 0;
+  function optId(prefix) { optSeq += 1; return prefix + Date.now().toString(36) + optSeq; }
+
+  function renderDishOptions() {
+    var host = $("#dOptGroups");
+    if (!host) return;
+    var groups = state.dishOptions || [];
+    if (!groups.length) {
+      host.innerHTML = '<p class="opt-none">مفيش خيارات للصنف ده.</p>';
+      return;
+    }
+    host.innerHTML = groups.map(function (g, gi) {
+      var rows = (g.choices || []).map(function (c, ci) {
+        return '<div class="opt-c">' +
+          '<input type="text" data-cname="' + gi + '.' + ci + '" value="' + esc(c.name) + '" placeholder="اسم الاختيار">' +
+          '<input type="number" data-cprice="' + gi + '.' + ci + '" value="' + (Number(c.price) || 0) + '" step="1" min="0" placeholder="0">' +
+          '<button type="button" class="opt-del" data-cdel="' + gi + '.' + ci + '" aria-label="حذف الاختيار">×</button>' +
+        "</div>";
+      }).join("");
+      return '<div class="opt-g" data-gi="' + gi + '">' +
+        '<div class="opt-g-head">' +
+          '<input type="text" data-gname="' + gi + '" value="' + esc(g.name) + '" placeholder="اسم المجموعة (مثال: الحجم)">' +
+          '<select data-gtype="' + gi + '">' +
+            '<option value="single"' + (g.type === "single" ? " selected" : "") + ">اختيار واحد</option>" +
+            '<option value="multi"' + (g.type === "multi" ? " selected" : "") + ">اختيار متعدد</option>" +
+          "</select>" +
+          '<button type="button" class="opt-del" data-gdel="' + gi + '" aria-label="حذف المجموعة">×</button>' +
+        "</div>" +
+        '<div class="opt-choices">' + (rows || '<p class="opt-none">مفيش اختيارات لسه.</p>') + "</div>" +
+        '<button type="button" class="opt-add-c" data-cadd="' + gi + '">+ اختيار</button>' +
+      "</div>";
+    }).join("");
+  }
+
   function openDishForm(dish) {
     var d = dish || { id: "", name: "", cat: "", desc: "", price: "", img: "", isAvailable: true, sortOrder: dishesOf(state.restoId).length };
     $("#dishFormTitle").textContent = dish ? "تعديل: " + d.name : "صنف جديد";
@@ -334,6 +369,8 @@
     $("#dSort").value = d.sortOrder || 0;
     $("#dAvail").value = d.isAvailable === false ? "0" : "1";
     $("#dImgState").textContent = "";
+    state.dishOptions = JSON.parse(JSON.stringify(d.options || []));
+    renderDishOptions();
     showError($("#dishErr"), "");
     $$("#dishForm .err").forEach(function (e) { e.textContent = ""; });
     $$("#dishForm .field").forEach(function (f) { f.classList.remove("invalid"); });
@@ -1021,6 +1058,37 @@
       }
     });
 
+    $("#dOptAddGroup").addEventListener("click", function () {
+      state.dishOptions = state.dishOptions || [];
+      state.dishOptions.push({ id: optId("g"), name: "", type: "single", choices: [{ id: optId("c"), name: "", price: 0 }] });
+      renderDishOptions();
+    });
+    $("#dOptGroups").addEventListener("input", function (e) {
+      var t = e.target;
+      var d = t.dataset || {};
+      if (d.gname != null) { state.dishOptions[+d.gname].name = t.value; }
+      else if (d.gtype != null) { state.dishOptions[+d.gtype].type = t.value === "multi" ? "multi" : "single"; }
+      else if (d.cname != null) { var a = d.cname.split("."); state.dishOptions[+a[0]].choices[+a[1]].name = t.value; }
+      else if (d.cprice != null) { var b = d.cprice.split("."); state.dishOptions[+b[0]].choices[+b[1]].price = Number(t.value || 0); }
+    });
+    $("#dOptGroups").addEventListener("click", function (e) {
+      var btn = e.target.closest("button");
+      if (!btn) return;
+      var d = btn.dataset || {};
+      if (d.gdel != null) {
+        state.dishOptions.splice(+d.gdel, 1);
+        renderDishOptions();
+      } else if (d.cdel != null) {
+        var a = d.cdel.split(".");
+        state.dishOptions[+a[0]].choices.splice(+a[1], 1);
+        renderDishOptions();
+      } else if (d.cadd != null) {
+        var gi = +d.cadd;
+        state.dishOptions[gi].choices = state.dishOptions[gi].choices || [];
+        state.dishOptions[gi].choices.push({ id: optId("c"), name: "", price: 0 });
+        renderDishOptions();
+      }
+    });
     $("#dishForm").addEventListener("submit", function (e) {
       e.preventDefault();
       var name = $("#dName").value.trim();
@@ -1047,7 +1115,17 @@
         desc: $("#dDesc").value.trim(),
         img: $("#dImg").value.trim(),
         sortOrder: Number($("#dSort").value || 0),
-        isAvailable: $("#dAvail").value === "1"
+        isAvailable: $("#dAvail").value === "1",
+        options: (state.dishOptions || []).map(function (g) {
+          return {
+            id: g.id || optId("g"),
+            name: String(g.name || "").trim(),
+            type: g.type === "multi" ? "multi" : "single",
+            choices: (g.choices || []).filter(function (c) { return String(c.name || "").trim(); }).map(function (c) {
+              return { id: c.id || optId("c"), name: String(c.name).trim(), price: Number(c.price || 0) };
+            })
+          };
+        }).filter(function (g) { return g.name && g.choices.length; })
       };
       var btn = $("#dishSaveBtn");
       btn.disabled = true;

@@ -556,3 +556,36 @@
 #commView .cm-orders { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 #commView .cm-order { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; font-size: 12px; color: #33566b; background: #f6fbfe; border-radius: 10px; padding: 8px 10px; }
 #commView .cm-order em { font-style: normal; color: #0b6fa4; font-weight: 700; }
+
+/* ===== محرر خيارات الصنف ===== */
+.opt-groups { display: flex; flex-direction: column; gap: 10px; }
+.opt-g { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fbfdff; }
+.opt-g-head { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.opt-g-head input[data-gname] { flex: 1 1 120px; min-width: 0; }
+.opt-g-head select[data-gtype] { flex: 0 0 auto; width: auto; }
+.opt-choices { display: flex; flex-direction: column; gap: 6px; }
+.opt-c { display: flex; gap: 6px; align-items: center; }
+.opt-c input[data-cname] { flex: 1 1 auto; min-width: 0; }
+.opt-c input[data-cprice] { flex: 0 0 84px; width: 84px; text-align: center; }
+.opt-del {
+  flex: 0 0 auto;
+  width: 30px; height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--red);
+  font-size: 15px;
+  line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.opt-add-c {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+}
+.opt-hint { font-size: 11px; color: var(--muted); }
+.opt-none { font-size: 12px; color: var(--muted); padding: 2px 0 4px; }

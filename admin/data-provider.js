@@ -80,7 +80,8 @@
       category: d.cat || "",
       image: d.img || "",
       is_available: d.isAvailable !== false,
-      sort_order: Number(d.sortOrder || 0)
+      sort_order: Number(d.sortOrder || 0),
+      option_groups: Array.isArray(d.options) ? d.options : []
     };
   }
   function dishFromRow(w) {
@@ -93,7 +94,8 @@
       cat: w.category,
       img: w.image,
       isAvailable: w.is_available !== false,
-      sortOrder: w.sort_order || 0
+      sortOrder: w.sort_order || 0,
+      options: Array.isArray(w.option_groups) ? w.option_groups : []
     };
   }
 

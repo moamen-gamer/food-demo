@@ -8,7 +8,7 @@
 <title>لوحة تحكم Alex Food</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="../styles.css?v=18">
-<link rel="stylesheet" href="admin.css?v=29">
+<link rel="stylesheet" href="admin.css?v=30">
 </head>
 <body class="admin-body">
 
@@ -479,6 +479,12 @@
           </select>
         </div>
       </div>
+      <div class="field opt-edit">
+        <label>الخيارات (حجم، إضافات، إلخ)</label>
+        <div class="opt-groups" id="dOptGroups"></div>
+        <button class="btn btn-sm btn-outline" type="button" id="dOptAddGroup">+ مجموعة خيارات</button>
+        <em class="field-hint">مثال: مجموعة "الحجم" فيها صغير ووسط وكبير بسعر زيادة لكل واحد. لو سبتها فاضية، الصنف بيتحفظ من غير خيارات.</em>
+      </div>
       <p class="err-block" id="dishErr" hidden></p>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit" id="dishSaveBtn">حفظ الصنف</button>
@@ -493,7 +499,7 @@
 <script src="../restaurants.js?v=18"></script>
 <script src="../areas.js?v=19"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=27"></script>
-<script src="admin.js?v=27"></script>
+<script src="data-provider.js?v=28"></script>
+<script src="admin.js?v=28"></script>
 </body>
 </html>
