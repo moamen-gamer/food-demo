@@ -332,7 +332,7 @@
           '<div class="order-top"><span class="order-id">طلب رقم <span dir="ltr">' + esc(o.number) + "</span></span>" +
           '<span class="order-status">' + esc(o.status) + "</span></div>" +
           (o.restaurantName ? '<div class="order-resto">' + esc(o.restaurantName) + "</div>" : "") +
-          '<div class="order-meta">' + esc(o.dateLabel) + "</div>" +
+          '<div class="order-meta">' + esc(o.dateLabel) + (o.schedLabel ? " · مجدول " + esc(o.schedLabel) : "") + "</div>" +
           '<div class="order-items">' + esc((o.items || []).map(function (i) { return i.qty + " × " + i.name; }).join(" · ")) + "</div>" +
           '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
         "</li>";

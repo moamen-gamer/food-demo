@@ -797,6 +797,61 @@
   }
 
   /* ---------------- إتمام الطلب ---------------- */
+  /* ---------------- وقت التوصيل (جدولة) ---------------- */
+  var sched = { mode: "now", day: 0, time: "" };
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  function schedSlots(dayOffset) {
+    var out = [];
+    var now = new Date();
+    var minAt = now.getTime() + 45 * 60000;
+    for (var m = 10 * 60; m <= 23 * 60 + 30; m += 30) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, Math.floor(m / 60), m % 60, 0, 0);
+      if (d.getTime() < minAt) continue;
+      out.push({ value: pad2(Math.floor(m / 60)) + ":" + pad2(m % 60), label: schedClock(m) });
+    }
+    return out;
+  }
+
+  function schedClock(m) {
+    var h = Math.floor(m / 60), mi = m % 60;
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ":" + pad2(mi) + " " + (h < 12 ? "ص" : "م");
+  }
+
+  function fillSchedTimes() {
+    var sel = $("#schedTime");
+    if (!sel) return;
+    var slots = schedSlots(sched.day);
+    sel.innerHTML = slots.length
+      ? slots.map(function (s) { return '<option value="' + s.value + '">' + s.label + "</option>"; }).join("")
+      : '<option value="">مفيش مواعيد متاحة</option>';
+    if (sched.time && slots.some(function (s) { return s.value === sched.time; })) sel.value = sched.time;
+    sched.time = sel.value || "";
+    var note = $("#schedNote");
+    if (note) {
+      note.textContent = sched.mode !== "later" ? ""
+        : (slots.length ? "المطعم هيجهز الطلب قبل الميعاد، وممكن يوصلك في حدود الوقت ده."
+                        : "مفيش مواعيد متاحة النهاردة — اختار بكرة.");
+    }
+  }
+
+  function scheduledIso() {
+    if (sched.mode !== "later" || !sched.time) return null;
+    var p = sched.time.split(":");
+    var now = new Date();
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(sched.day || 0), Number(p[0]), Number(p[1]), 0, 0);
+    return d.toISOString();
+  }
+
+  function schedText(iso) {
+    if (!iso) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+    } catch (e) { return iso; }
+  }
+
   function renderCheckout() {
     var lines = cartLines();
     var r = cartResto();
@@ -828,6 +883,7 @@
     if (cust.phone && !$("#fPhone").value) $("#fPhone").value = cust.phone;
     if (cust.address && !$("#fAddress").value) $("#fAddress").value = cust.address;
     if (window.CUSTOMER_UI && window.CUSTOMER_UI.prefillCheckout) window.CUSTOMER_UI.prefillCheckout();
+    fillSchedTimes();
   }
 
   function orderDateLabel(d) {
@@ -861,6 +917,7 @@
     lines.push("التوصيل: " + (order.delivery === 0 ? "مجاني" : money(order.delivery)));
     lines.push("الإجمالي المطلوب: " + money(order.total));
     lines.push("وقت الطلب: " + order.dateLabel);
+    if (order.scheduledFor) lines.push("مجدول للتوصيل: " + order.schedLabel);
     lines.push("رقم الطلب: " + order.number);
     return lines.join("\n");
   }
@@ -886,7 +943,8 @@
       delivery_fee: order.delivery,
       total: order.total,
       customer_id: (window.CUSTOMER_UI && window.CUSTOMER_UI.customerId) ? window.CUSTOMER_UI.customerId() : null,
-      area_id: order.areaId || null
+      area_id: order.areaId || null,
+      scheduled_for: order.scheduledFor || null
     };
     var items = order.items.map(function (l) {
       return {
@@ -978,6 +1036,8 @@
     if (!validateForm()) { toast("كمّل البيانات الناقصة"); return; }
 
     var now = new Date();
+    var schedIso = scheduledIso();
+    if (sched.mode === "later" && !schedIso) { toast("اختار وقت التوصيل أو رجّعها لأقرب وقت"); return; }
     var order = {
       number: String(now.getTime()).slice(-5),
       restaurantId: r.id,
@@ -994,6 +1054,8 @@
       total: t.total,
       dateLabel: orderDateLabel(now),
       iso: now.toISOString(),
+      scheduledFor: schedIso,
+      schedLabel: schedIso ? schedText(schedIso) : "",
       status: "بانتظار التأكيد"
     };
 
@@ -1009,6 +1071,7 @@
 
     state.orders.unshift({
       number: order.number, iso: order.iso, dateLabel: order.dateLabel,
+      schedLabel: order.schedLabel || "",
       restaurantName: order.restaurantName,
       items: order.items.map(function (l) {
         return { name: l.name + (l.optText ? " (" + l.optText + ")" : ""), qty: l.qty, line: l.line };
@@ -1083,7 +1146,7 @@
             '<span class="order-status">' + o.status + "</span>" +
           "</div>" +
           (o.restaurantName ? '<div class="order-resto">' + o.restaurantName + "</div>" : "") +
-          '<div class="order-meta">' + o.dateLabel + "</div>" +
+          '<div class="order-meta">' + o.dateLabel + (o.schedLabel ? ' · <strong>مجدول ' + o.schedLabel + "</strong>" : "") + "</div>" +
           '<div class="order-items">' + o.items.map(function (i) { return i.qty + " × " + i.name; }).join(" · ") + "</div>" +
           '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
         "</li>";
@@ -1457,11 +1520,31 @@
       });
     });
     $("#checkoutForm").addEventListener("submit", submitOrder);
+    if ($("#schedChips")) $("#schedChips").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-sched]");
+      if (!b) return;
+      sched.mode = b.dataset.sched;
+      $$("#schedChips .chip-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
+      $("#schedPick").hidden = sched.mode !== "later";
+      if (sched.mode === "later") fillSchedTimes();
+      else { var n = $("#schedNote"); if (n) n.textContent = ""; }
+    });
+    if ($("#schedDay")) $("#schedDay").addEventListener("change", function () {
+      sched.day = Number(this.value || 0);
+      sched.time = "";
+      fillSchedTimes();
+    });
+    if ($("#schedTime")) $("#schedTime").addEventListener("change", function () {
+      sched.time = this.value;
+    });
     $("#copyOrderBtn").addEventListener("click", copyOrder);
     $("#newOrderBtn").addEventListener("click", function () {
       $("#orderDone").hidden = true;
       $("#checkoutForm").hidden = false;
       $("#checkoutForm").reset();
+      sched = { mode: "now", day: 0, time: "" };
+      if ($("#schedPick")) $("#schedPick").hidden = true;
+      $$("#schedChips .chip-btn").forEach(function (x) { x.classList.toggle("active", x.dataset.sched === "now"); });
       renderCheckout();
       go("home");
     });

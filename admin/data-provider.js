@@ -120,6 +120,7 @@
       deliveryFee: Number(o.delivery_fee || 0),
       total: Number(o.total || 0),
       status: o.status || "new",
+      scheduledFor: o.scheduled_for || null,
       createdAt: o.created_at,
       acceptedAt: o.accepted_at,
       onTheWayAt: o.on_the_way_at,
@@ -266,6 +267,7 @@
       panelActivity: function () { return Promise.resolve([]); },
       panelRestaurantDetail: function () { return Promise.resolve(null); },
       logSession: function () { return Promise.resolve({ ok: true }); },
+      panelScheduledCount: function () { return Promise.resolve({ upcoming: 0, next_at: null }); },
       listOrders: function () {
         var raw = [];
         try { raw = JSON.parse(localStorage.getItem("af_admin_orders_v1") || "[]"); } catch (e) {}
@@ -554,6 +556,9 @@
       },
       panelRestaurantDetail: function (id) {
         return api("/rest/v1/rpc/panel_restaurant_detail", { method: "POST", body: JSON.stringify({ p_id: id }) });
+      },
+      panelScheduledCount: function () {
+        return api("/rest/v1/rpc/panel_scheduled_count", { method: "POST", body: "{}" });
       },
       logSession: function (app) {
         return api("/rest/v1/rpc/panel_log_session", { method: "POST", body: JSON.stringify({ p_app: app || "admin" }) })

@@ -66,10 +66,14 @@ begin
     k := 'order_created';
     role := case when a->>'role' is null then (case when new.customer_id is not null then 'customer' else 'system' end) else a->>'role' end;
     s := 'طلب جديد #' || coalesce(new.code,'') || ' من ' || coalesce(cust, nullif(new.customer_name,''), 'عميل')
-         || ' · ' || coalesce(new.total,0) || ' ج.م';
+         || ' · ' || coalesce(new.total,0) || ' ج.م'
+         || case when new.scheduled_for is not null
+                 then ' · مجدول ' || to_char(new.scheduled_for at time zone 'Africa/Cairo', 'DD/MM HH24:MI')
+                 else '' end;
     perform public.af_log(k, new.restaurant_id, 'order', new.id::text, s,
       jsonb_build_object('code', new.code, 'status', new.status, 'total', new.total,
                          'subtotal', new.subtotal, 'delivery_fee', new.delivery_fee,
+                         'scheduled_for', new.scheduled_for,
                          'customer', coalesce(cust, new.customer_name), 'phone', new.customer_phone),
       role, null);
     return new;

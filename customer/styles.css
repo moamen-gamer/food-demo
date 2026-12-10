@@ -1605,3 +1605,15 @@ body {
   border-color: #fecdd3;
   background: #fff1f2;
 }
+
+/* ===== وقت التوصيل (جدولة الطلب) ===== */
+.sched-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.sched-pick select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #d8e9f5;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  color: #0b3b56;
+}

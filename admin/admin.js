@@ -674,7 +674,8 @@
   function openPrintSheet(o) {
     var resto = state.restos.filter(function (r) { return r.id === o.restaurantId; })[0];
     $("#psTitle").textContent = "طلب #" + (o.code || o.id.slice(0, 6));
-    $("#psMeta").textContent = (resto ? resto.name + " · " : "") + timeLabel(o.createdAt) + " · " + (STATUS_LABEL[o.status] || o.status);
+    $("#psMeta").textContent = (resto ? resto.name + " · " : "") + timeLabel(o.createdAt) + " · " + (STATUS_LABEL[o.status] || o.status) +
+      (o.scheduledFor ? " · مجدول " + schedLabel(o.scheduledFor) : "");
     var rows = o.items.map(function (i) {
       var extra = [];
       if (i.options) extra.push(esc(i.options));
@@ -728,6 +729,19 @@
     $("#printSheet").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function schedLabel(iso) {
+    if (!iso) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(iso));
+    } catch (e) { return String(iso); }
+  }
+
+  /* الطلب المجدول ماينبهش غير قبل معاده بنص ساعة */
+  function schedDue(o) {
+    if (!o.scheduledFor) return true;
+    return (Date.parse(o.scheduledFor) - Date.now()) <= 30 * 60000;
+  }
+
   function orderCard(o) {
     var resto = state.restos.filter(function (r) { return r.id === o.restaurantId; })[0];
     var items = o.items.map(function (i) {
@@ -746,6 +760,7 @@
       actions = '<button class="btn btn-sm btn-primary" data-ostatus="delivered">تم التسليم</button>';
     }
     var trail = [];
+    if (o.scheduledFor) trail.push("مجدول " + schedLabel(o.scheduledFor));
     trail.push("اتعمل " + timeLabel(o.createdAt));
     if (o.acceptedAt) trail.push("اتقبل " + timeLabel(o.acceptedAt));
     if (o.onTheWayAt) trail.push("في الطريق " + timeLabel(o.onTheWayAt));
@@ -756,6 +771,7 @@
         '<div class="oc-head">' +
           '<span class="oc-code">#' + esc(o.code || o.id.slice(0, 6)) + '</span>' +
           '<span class="oc-status">' + esc(STATUS_LABEL[o.status] || o.status) + '</span>' +
+          (o.scheduledFor ? '<span class="oc-sched">مجدول ' + esc(schedLabel(o.scheduledFor)) + '</span>' : '') +
           '<span class="oc-time">' + esc(timeLabel(o.createdAt)) + '</span>' +
         '</div>' +
         (state.role === "admin" && resto ? '<div class="oc-resto">' + esc(resto.name) + '</div>' : '') +
@@ -909,7 +925,10 @@
 
   function orderMatches(o) {
     var f = state.orderFilter;
-    if (f !== "all" && o.status !== f) return false;
+    if (f === "scheduled") {
+      if (!o.scheduledFor) return false;
+      if (["new", "accepted", "on_the_way"].indexOf(o.status) === -1) return false;
+    } else if (f !== "all" && o.status !== f) return false;
     var t = Date.parse(o.createdAt || "") || 0;
     if (t < rangeStart(state.orderRange)) return false;
     var q = (state.orderQuery || "").trim().toLowerCase();
@@ -961,7 +980,10 @@
         before[o.id] = true;
       });
       state.orders = rows || [];
-      if (silent && incoming.length) alertNewOrders(incoming);
+      if (silent && incoming.length) {
+        var due = incoming.filter(schedDue);
+        if (due.length) alertNewOrders(due);
+      }
       renderOrders();
     }).catch(function (e) {
       if (!silent) toast("مشكلة في تحميل الطلبات: " + e.message);
