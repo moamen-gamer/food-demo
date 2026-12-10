@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#DFF3FE">
 <title>Alex Food — اطلب من مطاعم إسكندرية</title>
-<meta name="description" content="Alex Food: اطلب أكل من مطاعم إسكندرية أونلاين — منيو لكل مطعم، سلة، والطلب على واتساب المطعم.">
+<meta name="description" content="Alex Food: اطلب أكل من مطاعم إسكندرية أونلاين — منيو لكل مطعم، سلة، والطلب بيوصل لتطبيق المطعم على طول.">
 
 <!-- ===== تطبيق ويب قابل للتثبيت (PWA) ===== -->
 <link rel="manifest" href="manifest.json">
@@ -284,18 +284,8 @@
 
       <p class="wa-note" id="areaNote" hidden></p>
 
-      <p class="wa-note" id="waNote" hidden>
-        طلبك هيوصل للمطعم على طول من غير واتساب، وتقدر تتابعه من «طلباتي».
-      </p>
-
-      <button type="submit" class="btn btn-whatsapp btn-block" id="sendOrderBtn">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-          <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.6-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.6-.7c.1-.2.1-.3 0-.5l-.7-1.6c-.1-.2-.3-.2-.5-.2h-.5c-.2 0-.5.1-.7.4-.3.3-.9 1-.9 2.1 0 1.2.9 2.4 1 2.6.1.2 1.7 2.7 4.2 3.7 1.5.6 2.1.6 2.8.5.5-.1 1.3-.5 1.5-1.1.2-.5.2-1 .1-1.1 0-.1-.1-.2-.2-.3Z"/>
-        </svg>
-        إرسال الطلب
-      </button>
-      <p class="hint center" id="sendHint">طلبك بيوصل للمطعم على طول.</p>
-      <button type="button" class="btn btn-ghost btn-block" id="copyOrderBtn">نسخ تفاصيل الطلب</button>
+      <button type="submit" class="btn btn-primary btn-block" id="sendOrderBtn">إرسال الطلب</button>
+      <p class="hint center" id="sendHint">طلبك بيوصل لتطبيق المطعم على طول.</p>
     </form>
 
     <div id="orderDone" hidden class="done">
@@ -305,8 +295,6 @@
       <h2 id="orderDoneTitle">تم إرسال طلبك للمطعم</h2>
       <p id="orderSavedNote" class="done-note" hidden></p>
       <p id="orderDoneSub">المطعم استلم الطلب وهيبدأ يجهزه. تقدر تتابع حالته من «طلباتي».</p>
-      <p id="doneWaHint" hidden>ولو حبيت تنبّه المطعم على واتساب كمان، الزرار ده بيفتح رسالة جاهزة.</p>
-      <a class="btn btn-whatsapp btn-block" id="openWaBtn" href="#" target="_blank" rel="noopener" hidden>افتح واتساب كتنبيه إضافي</a>
       <button class="btn btn-outline btn-block" id="newOrderBtn">طلب جديد</button>
     </div>
   </section>
@@ -375,7 +363,7 @@
     <h3 class="sub-head">أسئلة متكررة</h3>
     <details class="faq">
       <summary>الطلب بيروح لمين؟</summary>
-      <p>كل مطعم له رقم واتساب خاص بيه. لما تخلص الطلب، الرسالة بتتفتح على واتساب المطعم اللي طلبت منه، فيها الأصناف والإجمالي.</p>
+      <p>طلبك بيروح على طول لتطبيق المطعم اللي طلبت منه، وهما بيقبلوه ويجهزوه من هناك. تقدر تتابع الحالة من «طلباتي».</p>
     </details>
     <details class="faq">
       <summary>ينفع أطلب من أكتر من مطعم في نفس السلة؟</summary>
@@ -561,7 +549,7 @@
 <script src="customer.js?v=41"></script>
 <script src="splash.js?v=1"></script>
 <script src="update.js?v=2" defer></script>
-<script src="app.js?v=47"></script>
+<script src="app.js?v=48"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
@@ -571,7 +559,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v65";
+    var CACHE = "alexfood-shell-v66";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {

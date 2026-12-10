@@ -962,7 +962,6 @@
       areaNote.hidden = !miss;
       if (miss) areaNote.textContent = r.name + " مش بيوصّل لمنطقة " + areaLabel() + " دلوقتي. غيّر منطقتك من فوق أو اختار مطعم تاني — الطلب هيتسجل زي ما هو.";
     }
-    $("#waNote").hidden = !(r && isPlaceholderNumber(r.whatsappNumber));
 
     var cust = state.customer || {};
     if (cust.name && !$("#fName").value) $("#fName").value = cust.name;
@@ -981,33 +980,6 @@
     } catch (e) {
       return d.toLocaleString();
     }
-  }
-
-  function buildOrderMessage(order) {
-    var lines = [];
-    lines.push("طلب جديد من " + C.brandName + " — " + order.restaurantName);
-    lines.push("-----------------------------");
-    lines.push("المطعم: " + order.restaurantName);
-    lines.push("الاسم: " + order.name);
-    lines.push("الموبايل: " + order.phone);
-    lines.push("العنوان: " + order.address);
-    if (order.notes) lines.push("ملاحظات: " + order.notes);
-    lines.push("-----------------------------");
-    order.items.forEach(function (l) {
-      var extra = "";
-      if (l.optText) extra += " (" + l.optText + ")";
-      if (l.note) extra += " — ملاحظة: " + l.note;
-      lines.push(l.qty + " × " + l.name + extra + " = " + money(l.line));
-    });
-    lines.push("-----------------------------");
-    lines.push("المجموع: " + money(order.subtotal));
-    lines.push("التوصيل: " + (order.delivery === 0 ? "مجاني" : money(order.delivery)));
-    if (order.discount > 0) lines.push("خصم نقاط: -" + money(order.discount));
-    lines.push("الإجمالي المطلوب: " + money(order.total));
-    lines.push("وقت الطلب: " + order.dateLabel);
-    if (order.scheduledFor) lines.push("مجدول للتوصيل: " + order.schedLabel);
-    lines.push("رقم الطلب: " + order.number);
-    return lines.join("\n");
   }
 
   // بيسجل الطلب في قاعدة البيانات الأول (لو الموقع متوصل بـ Supabase)
@@ -1151,11 +1123,6 @@
       status: "بانتظار التأكيد"
     };
 
-    var message = buildOrderMessage(order);
-    // كل مطعم له رقم واتساب خاص بيه — الواتساب تنبيه إضافي بس، الطلب بيوصل من اللوحة
-    var hasWa = !isPlaceholderNumber(r.whatsappNumber);
-    var link = hasWa ? buildWaLink(r.whatsappNumber, message) : "";
-
     state.customer = { name: order.name, phone: order.phone, address: order.address };
     write(STORE.customer, state.customer);
     if (window.CUSTOMER_UI && window.CUSTOMER_UI.onOrderPlaced) {
@@ -1174,12 +1141,6 @@
     state.orders = state.orders.slice(0, 10);
     write(STORE.orders, state.orders);
 
-    var waBtn = $("#openWaBtn");
-    if (waBtn) {
-      if (hasWa) { waBtn.href = link; waBtn.hidden = false; } else { waBtn.hidden = true; waBtn.removeAttribute("href"); }
-    }
-    var waHint = $("#doneWaHint");
-    if (waHint) waHint.hidden = !hasWa;
     var doneTitle = $("#orderDoneTitle");
     if (doneTitle) doneTitle.textContent = "تم إرسال طلبك للمطعم";
     var doneSub = $("#orderDoneSub");
@@ -1190,26 +1151,19 @@
     var savedNote = $("#orderSavedNote");
     if (savedNote) { savedNote.textContent = "بنسجل طلبك..."; savedNote.hidden = false; }
     saveOrderToDb(order).then(function (result) {
-      var title = $("#orderDoneTitle"), sub = $("#orderDoneSub"), btn = $("#openWaBtn"), hint = $("#doneWaHint");
+      var title = $("#orderDoneTitle"), sub = $("#orderDoneSub");
       if (result === "saved") {
         if (savedNote) { savedNote.textContent = "تم تسجيل الطلب رقم #" + order.number + " عند المطعم."; savedNote.hidden = false; }
         if (title) title.textContent = "تم إرسال طلبك للمطعم";
         if (sub) sub.textContent = "المطعم استلم الطلب وهيبدأ يجهزه. تقدر تتابع حالته من «طلباتي».";
-        if (hasWa) {
-          var win = window.open(link, "_blank");
-          if (!win && btn) toast("لو عايز تنبّه المطعم على واتساب، اضغط الزرار اللي تحت");
-        }
       } else if (result === "local") {
-        if (savedNote) savedNote.hidden = true;
-        if (sub) sub.textContent = "الطلب محفوظ على الجهاز ده، ولو حبيت ابعته للمطعم على واتساب من الزرار اللي تحت.";
-        if (btn) btn.hidden = !hasWa;
-        if (hint) hint.hidden = !hasWa;
-      } else {
-        if (savedNote) { savedNote.textContent = "الطلب ماتسجلش في النظام — ابعته للمطعم على واتساب أو جرّب تاني."; savedNote.hidden = false; }
+        if (savedNote) { savedNote.textContent = "الطلب ماتسجلش في النظام — جرّب تاني."; savedNote.hidden = false; }
         if (title) title.textContent = "الطلب محتاج يتأكد";
-        if (sub) sub.textContent = "مقدرناش نسجّل طلبك في النظام دلوقتي.";
-        if (btn) btn.hidden = !hasWa;
-        if (hint) hint.hidden = !hasWa;
+        if (sub) sub.textContent = "مقدرناش نوصّل طلبك للمطعم دلوقتي.";
+      } else {
+        if (savedNote) { savedNote.textContent = "الطلب ماتسجلش في النظام — جرّب تاني."; savedNote.hidden = false; }
+        if (title) title.textContent = "الطلب محتاج يتأكد";
+        if (sub) sub.textContent = "مقدرناش نوصّل طلبك للمطعم دلوقتي. جرّب تاني بعد شوية.";
       }
     });
 
@@ -1221,36 +1175,6 @@
     }
     updateBadges();
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  function copyOrder() {
-    var lines = cartLines();
-    var r = cartResto();
-    if (!lines.length || !r) { toast("السلة فاضية"); return; }
-    var t = totals();
-    var order = {
-      restaurantName: r.name,
-      name: $("#fName").value.trim() || "—",
-      phone: $("#fPhone").value.trim() || "—",
-      address: $("#fAddress").value.trim() || "—",
-      notes: $("#fNotes").value.trim(),
-      items: lines, subtotal: t.subtotal, delivery: t.delivery, total: t.total,
-      dateLabel: orderDateLabel(new Date()),
-      number: String(Date.now()).slice(-5)
-    };
-    var text = buildOrderMessage(order);
-    function done() { toast("تم نسخ تفاصيل الطلب"); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, fallback);
-    } else { fallback(); }
-    function fallback() {
-      var ta = document.createElement("textarea");
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); done(); } catch (err) { toast("مقدرناش ننسخ — انسخ الرسالة يدوي"); }
-      document.body.removeChild(ta);
-    }
   }
 
   /* ---------------- طلباتي ---------------- */
@@ -1662,7 +1586,6 @@
     if ($("#schedTime")) $("#schedTime").addEventListener("change", function () {
       sched.time = this.value;
     });
-    $("#copyOrderBtn").addEventListener("click", copyOrder);
     $("#newOrderBtn").addEventListener("click", function () {
       $("#orderDone").hidden = true;
       $("#checkoutForm").hidden = false;
