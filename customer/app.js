@@ -488,6 +488,7 @@
     burger: "assets/cat/burger.webp",
     pharmacy: "assets/cat/pharmacy.webp",
     cleaning: "assets/cat/cleaning.webp",
+    herbs: "assets/cat/herbs.webp",
     offers: "assets/cat/offers.webp"
   };
 

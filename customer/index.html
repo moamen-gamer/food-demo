@@ -528,13 +528,13 @@
 
 <script src="config.js?v=23"></script>
 <script src="data-config.js?v=23"></script>
-<script src="restaurants.js?v=25"></script>
+<script src="restaurants.js?v=26"></script>
 <script src="data-loader.js?v=27"></script>
 <script src="areas.js?v=27"></script>
 <script src="customer.js?v=40"></script>
 <script src="splash.js?v=1"></script>
 <script src="update.js?v=2" defer></script>
-<script src="app.js?v=44"></script>
+<script src="app.js?v=45"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
@@ -544,7 +544,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v62";
+    var CACHE = "alexfood-shell-v63";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {

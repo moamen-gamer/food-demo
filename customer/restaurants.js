@@ -11,7 +11,7 @@ window.CUISINES = [
   { id: "supermarket", name: "سوبر ماركت" },
   { id: "pharmacy", name: "صيدليات" },
   { id: "cleaning", name: "منظفات" },
-  { id: "pizza", name: "بيتزا" },
+  { id: "herbs", name: "عطارة" },
   { id: "burger", name: "برجر" }
 ];
 
