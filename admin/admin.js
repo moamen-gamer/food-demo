@@ -983,10 +983,19 @@
     $$("#menuSheet [data-menu-tab]").forEach(function (b) {
       b.addEventListener("click", function () {
         closeMenu();
-        var tabBtn = $('#adminTabs .tab-btn[data-tab="' + b.dataset.menuTab + '"]');
+        var t = b.dataset.menuTab;
+        if (t === "home") { goHome(); return; }
+        var tabBtn = $('#adminTabs .tab-btn[data-tab="' + t + '"]');
         if (tabBtn) tabBtn.click();
       });
     });
+    if ($("#homeBtn")) $("#homeBtn").addEventListener("click", goHome);
+  }
+
+  function goHome() {
+    $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.remove("active"); });
+    showSection("home");
+    renderDash();
   }
 
   /* ---- الطلب اللي جاي من الإشعار (?order=CODE): نروح عليه ونضوّيه ---- */

@@ -1025,7 +1025,16 @@ select.order-search { appearance: none; background-image: none; }
 .push-help .ph-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ===== الشاشة الرئيسية (زي بيت التطبيقات) ===== */
-.admin-bar-title { flex: 1 1 auto; text-align: center; }
+.admin-bar-title {
+  flex: 1 1 auto;
+  text-align: center;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
 .topbar-icon {
   flex: none;
   width: 40px;

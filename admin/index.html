@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=52">
+<link rel="stylesheet" href="admin.css?v=53">
 </head>
 <body class="admin-body">
 
@@ -53,7 +53,7 @@
     <button class="topbar-icon" id="menuBtn" type="button" aria-label="القائمة" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <span class="admin-bar-title">Alex Food للمطاعم</span>
+    <button class="admin-bar-title" id="homeBtn" type="button">Alex Food للمطاعم</button>
     <div class="admin-topbar-side">
       <span class="mode-pill" id="modePill">—</span>
       <span class="admin-user" id="adminUser">—</span>
@@ -735,6 +735,7 @@
       <strong>القائمة</strong>
       <button class="ms-close" type="button" id="menuClose" aria-label="إغلاق">✕</button>
     </div>
+    <button class="ms-item" type="button" data-menu-tab="home">الرئيسية</button>
     <button class="ms-item" type="button" data-menu-tab="orders">الطلبات</button>
     <button class="ms-item" type="button" data-menu-tab="menu">المنيو</button>
     <button class="ms-item" type="button" data-menu-tab="stats">الأرقام</button>
@@ -750,7 +751,7 @@
 <script src="admin-config.js?v=18"></script>
 <script>window.AF_APP_ID = "restaurant";</script>
 <script src="data-provider.js?v=43"></script>
-<script src="admin.js?v=57"></script>
+<script src="admin.js?v=58"></script>
     <script src="push.js?v=1" defer></script>
 <script src="update.js?v=1" defer></script>
 </body>
