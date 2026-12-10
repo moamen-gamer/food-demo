@@ -1338,6 +1338,7 @@
   }
 
   function loadSettings() {
+    if (!isAdminRole()) return;
     return provider.panelSettings().then(function (d) {
       var row = Array.isArray(d) ? d[0] : d;
       state.settings = row || null;
@@ -1526,6 +1527,12 @@
     if ($("#myAccountView")) $("#myAccountView").hidden = name !== "myAccount";
     $("#adminTabs").hidden = false;
     if ($("#dashStrip")) $("#dashStrip").hidden = false;
+    var sv = $("#settingsView");
+    if (sv) {
+      Array.prototype.forEach.call(sv.children, function (c) {
+        c.hidden = !isAdminRole() && name === "settings" && c.id !== "ownerShop";
+      });
+    }
     if (!isAdminRole() && name === "settings" && $("#myAccountView")) $("#myAccountView").hidden = false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
@@ -1568,7 +1575,7 @@
       var b = e.target.closest("[data-tab]");
       if (!b) return;
       $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
-
+      var t = b.dataset.tab;
       if (t === "orders") { showSection("orders"); loadOrders(); }
       else if (t === "stats") { showSection("stats"); loadStats(); }
       else if (t === "customers") { showSection("customers"); loadCustomers(); }
