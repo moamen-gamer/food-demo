@@ -12,7 +12,9 @@ window.CUISINES = [
   { id: "sandwich", name: "ساندويتش" },
   { id: "grill", name: "مشويات" },
   { id: "pizza", name: "بيتزا" },
-  { id: "burger", name: "برجر" }
+  { id: "burger", name: "برجر" },
+  { id: "pharmacy", name: "صيدليات" },
+  { id: "cleaning", name: "منظفات" }
 ];
 
 /* الأرقام اللي تحت كلها تجريبية (بتبدأ بـ 2010000000) */

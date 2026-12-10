@@ -9,8 +9,8 @@ window.CUISINES = [
   { id: "all", name: "الكل" },
   { id: "veg", name: "خضروات" },
   { id: "supermarket", name: "سوبر ماركت" },
-  { id: "sandwich", name: "ساندويتش" },
-  { id: "grill", name: "مشويات" },
+  { id: "pharmacy", name: "صيدليات" },
+  { id: "cleaning", name: "منظفات" },
   { id: "pizza", name: "بيتزا" },
   { id: "burger", name: "برجر" }
 ];
