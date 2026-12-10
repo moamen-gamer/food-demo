@@ -237,8 +237,8 @@
       },
       me: function () { return { id: "mock-admin", email: (cfg.mock || {}).email || "" }; },
       listReviews: function () { return Promise.resolve([]); },
-      panelStats: function () {
-        return Promise.resolve({ today: { count: 0, total: 0 }, month: { count: 0, total: 0 }, avg: 0, top: [], hours: [], restaurants: [] });
+      panelStats: function (from, to) {
+        return Promise.resolve({ from: from, to: to, sales: 0, count: 0, avg: 0, top: [], hours: [], restaurants: [] });
       },
       panelCustomers: function () {
         return Promise.resolve({ total: 0, today: 0, month: 0, list: [] });
@@ -473,8 +473,8 @@
       listReviews: function () {
         return api("/rest/v1/rpc/panel_reviews", { method: "POST", body: "{}" });
       },
-      panelStats: function () {
-        return api("/rest/v1/rpc/panel_stats", { method: "POST", body: "{}" });
+      panelStats: function (from, to) {
+        return api("/rest/v1/rpc/panel_stats", { method: "POST", body: JSON.stringify({ p_from: from, p_to: to }) });
       },
       panelCustomers: function () {
         return api("/rest/v1/rpc/panel_customers", { method: "POST", body: "{}" });

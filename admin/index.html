@@ -321,37 +321,48 @@
         <h2>الأرقام</h2>
         <div class="head-actions"><button class="link-btn" id="statsRefresh">تحديث</button></div>
       </div>
-      <p class="muted small">محسوبة من الطلبات اللي دخلت فعلًا (المقبولة واللي اتسلّمت). الطلبات المرفوضة مش محسوبة.</p>
+      <p class="muted small">محسوبة من الطلبات المقبولة واللي في الطريق واللي اتسلّمت. الطلبات المرفوضة مش محسوبة.</p>
+      <div class="comm-periods" id="statsPeriods">
+        <button class="chip-btn active" data-period="month">الشهر الحالي</button>
+        <button class="chip-btn" data-period="last">الشهر اللي فات</button>
+        <button class="chip-btn" data-period="custom">مخصص</button>
+      </div>
+      <div class="comm-range" id="statsRange" hidden>
+        <label>من <input type="date" id="statsFrom"></label>
+        <label>إلى <input type="date" id="statsTo"></label>
+        <button class="btn btn-sm btn-primary" id="statsApply" type="button">اعرض</button>
+      </div>
+      <p class="muted small" id="statsPeriodLabel"></p>
       <div class="stat-grid">
         <div class="stat-card">
-          <span class="stat-label">مبيعات النهاردة</span>
-          <strong class="stat-value" id="statToday">—</strong>
-          <span class="stat-sub" id="statTodayCount"></span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">مبيعات الشهر</span>
-          <strong class="stat-value" id="statMonth">—</strong>
-          <span class="stat-sub" id="statMonthCount"></span>
-        </div>
-        <div class="stat-card">
-          <span class="stat-label">متوسط الطلب</span>
-          <strong class="stat-value" id="statAvg">—</strong>
-          <span class="stat-sub">الشهر ده</span>
+          <span class="stat-label">مبيعات الفترة</span>
+          <strong class="stat-value" id="statSales">—</strong>
+          <span class="stat-sub" id="statSalesSub"></span>
         </div>
         <div class="stat-card">
           <span class="stat-label">عدد الطلبات</span>
           <strong class="stat-value" id="statCount">—</strong>
-          <span class="stat-sub">الشهر ده</span>
+          <span class="stat-sub" id="statCountSub">في الفترة</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">متوسط الطلب</span>
+          <strong class="stat-value" id="statAvg">—</strong>
+          <span class="stat-sub">في الفترة</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">أكتر مطعم مبيعًا</span>
+          <strong class="stat-value" id="statTopResto">—</strong>
+          <span class="stat-sub" id="statTopRestoSub"></span>
         </div>
       </div>
       <h3 class="stat-h">أكتر الأصناف طلبًا</h3>
       <ul class="stat-list" id="statTop"></ul>
-      <p class="empty" id="statTopEmpty" hidden>لسه مفيش طلبات الشهر ده.</p>
+      <p class="empty" id="statTopEmpty" hidden>مفيش طلبات في الفترة دي.</p>
       <h3 class="stat-h">أكتر الساعات</h3>
       <ul class="stat-list" id="statHours"></ul>
       <h3 class="stat-h">كل مطعم</h3>
       <ul class="stat-list" id="statRestos"></ul>
-      <p class="empty" id="statRestosEmpty" hidden>لسه مفيش طلبات الشهر ده.</p>
+      <p class="empty" id="statRestosEmpty" hidden>مفيش طلبات في الفترة دي.</p>
     </section>
 
     <!-- الإعدادات -->
@@ -482,7 +493,7 @@
 <script src="../restaurants.js?v=18"></script>
 <script src="../areas.js?v=19"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=26"></script>
-<script src="admin.js?v=26"></script>
+<script src="data-provider.js?v=27"></script>
+<script src="admin.js?v=27"></script>
 </body>
 </html>

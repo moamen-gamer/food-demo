@@ -11,7 +11,7 @@
 
   var state = { restos: [], dishes: [], restoId: null, dishesCache: {},
                 orders: [], orderFilter: "new", role: "admin", me: null,
-                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null };
+                knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null, statsPeriod: 'month' };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -461,8 +461,24 @@
     return hh + " " + (n < 12 ? "ص" : "م");
   }
 
+  function statsRange(period) {
+    var now = new Date();
+    if (period === "last") {
+      var first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      var last = new Date(now.getFullYear(), now.getMonth(), 0);
+      return { from: ymd(first), to: ymd(last) };
+    }
+    if (period === "custom") {
+      return { from: $("#statsFrom").value || ymd(new Date(now.getFullYear(), now.getMonth(), 1)), to: $("#statsTo").value || ymd(now) };
+    }
+    return { from: ymd(new Date(now.getFullYear(), now.getMonth(), 1)), to: ymd(now) };
+  }
+
   function loadStats() {
-    return provider.panelStats().then(function (s) {
+    var r = statsRange(state.statsPeriod);
+    $("#statsFrom").value = r.from;
+    $("#statsTo").value = r.to;
+    return provider.panelStats(r.from, r.to).then(function (s) {
       state.stats = s || {};
       renderStats();
     }).catch(function (e) { toast("مقدرناش نجيب الأرقام: " + e.message); });
@@ -470,13 +486,16 @@
 
   function renderStats() {
     var s = state.stats || {};
-    var t = s.today || {}, m = s.month || {};
-    $("#statToday").textContent = money(t.total || 0);
-    $("#statTodayCount").textContent = (t.count || 0) + " طلب";
-    $("#statMonth").textContent = money(m.total || 0);
-    $("#statMonthCount").textContent = (m.count || 0) + " طلب";
+    var count = Number(s.count || 0);
+    var rs0 = s.restaurants || [];
+    $("#statSales").textContent = money(s.sales || 0);
+    $("#statSalesSub").textContent = count + " طلب";
+    $("#statCount").textContent = count + " طلب";
+    $("#statCountSub").textContent = count ? "متوسط " + money(s.avg || 0) + " للطلب" : "في الفترة";
     $("#statAvg").textContent = money(s.avg || 0);
-    $("#statCount").textContent = (m.count || 0) + " طلب";
+    $("#statTopResto").textContent = rs0.length ? esc(rs0[0].name || rs0[0].id) : "—";
+    $("#statTopRestoSub").textContent = rs0.length ? (money(rs0[0].total) + " · " + (rs0[0].count || 0) + " طلب") : "";
+    $("#statsPeriodLabel").textContent = s.from && s.to ? ("الفترة من " + s.from + " إلى " + s.to) : "";
 
     var top = s.top || [];
     $("#statTop").innerHTML = top.map(function (x) {
@@ -810,6 +829,15 @@
       loadStats();
     });
     $("#statsRefresh").addEventListener("click", function () { loadStats(); toast("اتحدثت"); });
+    $("#statsPeriods").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-period]");
+      if (!b) return;
+      state.statsPeriod = b.dataset.period;
+      $$("#statsPeriods .chip-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
+      $("#statsRange").hidden = state.statsPeriod !== "custom";
+      loadStats();
+    });
+    $("#statsApply").addEventListener("click", function () { loadStats(); });
     $("#tabCustomers").addEventListener("click", function () {
       $("#tabCustomers").classList.add("active");
       $("#tabSettings").classList.remove("active");
