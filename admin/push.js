@@ -1,0 +1,138 @@
+/* إشعارات الموبايل لصاحب المطعم (Web Push).
+   بيسجّل service worker، بيطلب الإذن مرة واحدة، وبيحفظ الاشتراك على مطعمه. */
+(function () {
+  var VAPID_PUBLIC = "BO6eJtF3FJNR-dLCKUFZaCf-2XRtL3iDkGU1qeUvD0M9WvL-mhSQGyQtL7dPvdd4VGm_8mSc2TIK50V63pRq0wc";
+  var cfg = window.ADMIN_CONFIG || {};
+  var SB = cfg.supabaseUrl || "";
+  var KEY = cfg.supabaseAnonKey || "";
+
+  function $(s) { return document.querySelector(s); }
+  function statusEl() { return $("#pushStatus"); }
+  function say(txt, cls) {
+    var el = statusEl();
+    if (!el) return;
+    el.textContent = txt;
+    el.className = "push-status" + (cls ? " " + cls : "");
+  }
+
+  function session() {
+    try {
+      var raw = localStorage.getItem("af_panel_session_v3_restaurant");
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      return s && (s.access_token || (s.session && s.session.access_token)) ? s : null;
+    } catch (e) { return null; }
+  }
+  function token() {
+    var s = session();
+    if (!s) return "";
+    return s.access_token || (s.session && s.session.access_token) || "";
+  }
+
+  function b64ToU8(b64) {
+    var pad = "=".repeat((4 - (b64.length % 4)) % 4);
+    var s = (b64 + pad).replace(/-/g, "+").replace(/_/g, "/");
+    var raw = atob(s);
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { apikey: KEY, "Content-Type": "application/json" };
+    if (token()) headers.Authorization = "Bearer " + token();
+    return fetch(SB + path, Object.assign({}, opts, { headers: headers })).then(function (r) {
+      return r.text().then(function (t) {
+        var b = null;
+        try { b = t ? JSON.parse(t) : null; } catch (e) { b = t; }
+        if (!r.ok) throw new Error((b && (b.message || b.error || b.hint)) || ("HTTP " + r.status));
+        return b;
+      });
+    });
+  }
+
+  function myRestaurant() {
+    return api("/rest/v1/rpc/owner_scope", { method: "POST", body: "{}" }).catch(function () { return null; });
+  }
+
+  function saveSubscription(sub, restaurantId) {
+    var j = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: sub.keys };
+    var row = {
+      restaurant_id: restaurantId,
+      endpoint: j.endpoint,
+      p256dh: j.keys && j.keys.p256dh,
+      auth: j.keys && j.keys.auth,
+      user_agent: navigator.userAgent.slice(0, 200)
+    };
+    return api("/rest/v1/push_subscriptions?on_conflict=endpoint", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify(row)
+    });
+  }
+
+  function refresh() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      say("المتصفح ده مش بيدعم إشعارات الموبايل. افتح التطبيق من كروم على أندرويد.", "warn");
+      return;
+    }
+    if (Notification.permission === "denied") {
+      say("الإشعارات مرفوضة من إعدادات المتصفح. افتح إعدادات الموقع في كروم واسمح بالإشعارات، وبعدين اضغط الزر تاني.", "warn");
+      return;
+    }
+    if (!token()) { say("سجّل دخول الأول عشان نربط الإشعارات بمطعمك.", "warn"); return; }
+    navigator.serviceWorker.getRegistration("./").then(function (reg) {
+      if (!reg) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); return; }
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub) say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok");
+        else say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", "");
+      });
+    }).catch(function () { say("مش عارفين نقرأ حالة الإشعارات. جرّب الزر تاني.", "warn"); });
+  }
+
+  function enable() {
+    var btn = $("#pushBtn");
+    if (btn) btn.disabled = true;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+      say("المتصفح ده مش بيدعم إشعارات الموبايل. افتح التطبيق من كروم على أندرويد.", "warn");
+      if (btn) btn.disabled = false;
+      return;
+    }
+    navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function (reg) {
+      return Notification.requestPermission().then(function (perm) {
+        if (perm !== "granted") {
+          say("من غير إذن الإشعارات مش هنقدر نوصلك. من إعدادات كروم تقدر تسمح بيها في أي وقت.", "warn");
+          throw new Error("denied");
+        }
+        return reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: b64ToU8(VAPID_PUBLIC)
+        });
+      });
+    }).then(function (sub) {
+      return myRestaurant().then(function (rid) {
+        if (!rid) throw new Error("الحساب ده مش مربوط بمطعم لسه، فمفيش إشعارات.");
+        return saveSubscription(sub, rid);
+      });
+    }).then(function () {
+      say("تم. الإشعارات شغالة على الجهاز ده وهتيجي حتى لو التطبيق مقفول.", "ok");
+    }).catch(function (e) {
+      var m = String((e && e.message) || "");
+      if (m === "denied") return;
+      say("مقدرناش نشغّل الإشعارات: " + (m || "جرب تاني"), "warn");
+    }).then(function () { if (btn) btn.disabled = false; });
+  }
+
+  function boot() {
+    if (!$("#pushBtn")) return;
+    $("#pushBtn").addEventListener("click", enable);
+    refresh();
+    navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function (ev) {
+      if (ev.data && ev.data.type === "af-open-order") location.href = "./";
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

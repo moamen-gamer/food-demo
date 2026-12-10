@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=48">
+<link rel="stylesheet" href="admin.css?v=49">
 </head>
 <body class="admin-body">
 
@@ -514,6 +514,12 @@
             </select>
           </label>
           <button class="btn btn-sm btn-outline" id="onTest" type="button">جرّب الصوت</button>
+          <div class="owner-push" id="ownerPush">
+            <p class="hint">إشعار على الموبايل</p>
+            <p class="muted small">هنبعتلك إشعار على شاشة الموبايل مع كل طلب جديد، حتى لو التطبيق مقفول. لازم تسمح بالإشعارات مرة واحدة بس.</p>
+            <button class="btn btn-sm btn-outline" id="pushBtn" type="button">تشغيل إشعارات الموبايل</button>
+            <p class="push-status" id="pushStatus">بنتحقق من الإشعارات…</p>
+          </div>
         </div>
       </div>
       <div class="admin-head">
@@ -705,6 +711,7 @@
 <script>window.AF_APP_ID = "restaurant";</script>
 <script src="data-provider.js?v=43"></script>
 <script src="admin.js?v=54"></script>
+    <script src="push.js?v=1" defer></script>
 <script src="update.js?v=1" defer></script>
 </body>
 </html>
