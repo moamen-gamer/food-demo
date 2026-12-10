@@ -68,6 +68,7 @@
       phoneNumber: w.phone_number,
       tag: w.tag || "",
       isOpen: w.is_open !== false,
+      hasOwnCourier: !!w.has_own_courier,
       openTime: w.open_time ? String(w.open_time).slice(0,5) : "",
       closeTime: w.close_time ? String(w.close_time).slice(0,5) : "",
       closedDays: Array.isArray(w.closed_days) ? w.closed_days.map(Number) : [],
@@ -129,6 +130,8 @@
       onTheWayAt: o.on_the_way_at,
       rejectedAt: o.rejected_at,
       deliveredAt: o.delivered_at,
+      needsCourier: !!o.needs_courier,
+      courierId: o.courier_id || null,
       items: (o.order_items || []).map(function (i) {
         return {
           name: i.name, price: Number(i.price || 0), qty: Number(i.qty || 1),
@@ -300,6 +303,12 @@
         try { localStorage.setItem("af_admin_orders_v1", JSON.stringify(raw)); } catch (e) {}
         return Promise.resolve(o ? clone(o) : null);
       },
+      courierBoard: function () {
+        return Promise.resolve({ has_own_courier: false, eligible: [], waiting: [], assigned: [] });
+      },
+      requestCourier: function () { return Promise.reject(new Error("طلب المندوب بيشتغل على السيرفر الحقيقي بس.")); },
+      cancelCourierRequest: function () { return Promise.reject(new Error("طلب المندوب بيشتغل على السيرفر الحقيقي بس.")); },
+      setOwnCourier: function () { return Promise.resolve(null); },
       setRestaurantOwner: function (restaurantId, ownerId) {
         var d = load();
         var r = d.restaurants.find(function (x) { return x.id === restaurantId; });
@@ -699,6 +708,23 @@
           headers: { "Prefer": "return=representation" },
           body: JSON.stringify(stamp)
         }).then(function (rows) { return rows && rows[0] ? orderFromRow(rows[0]) : null; });
+      },
+      /* ---- طلب مندوب ---- */
+      courierBoard: function () {
+        return api("/rest/v1/rpc/restaurant_courier_orders", { method: "POST", body: "{}" });
+      },
+      requestCourier: function (orderId) {
+        return api("/rest/v1/rpc/request_courier", { method: "POST", body: JSON.stringify({ p_order: orderId }) });
+      },
+      cancelCourierRequest: function (orderId) {
+        return api("/rest/v1/rpc/cancel_courier_request", { method: "POST", body: JSON.stringify({ p_order: orderId }) });
+      },
+      setOwnCourier: function (restaurantId, flag) {
+        return api("/rest/v1/restaurants?id=eq." + encodeURIComponent(restaurantId), {
+          method: "PATCH",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify({ has_own_courier: !!flag })
+        }).then(function (rows) { return rows && rows[0] ? restoFromRow(rows[0]) : null; });
       },
       setRestaurantOwner: function (restaurantId, ownerId) {
         return api("/rest/v1/restaurants?id=eq." + encodeURIComponent(restaurantId), {

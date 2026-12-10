@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=53">
+<link rel="stylesheet" href="admin.css?v=54">
 </head>
 <body class="admin-body">
 
@@ -70,6 +70,7 @@
 
     <nav class="admin-tabs" id="adminTabs">
       <button class="tab-btn active" id="tabOrders" data-tab="orders">الطلبات <span class="tab-badge" id="ordersBadge" hidden>0</span></button>
+      <button class="tab-btn" id="tabCourier" data-tab="courier">طلب مندوب <span class="tab-badge" id="courierBadge" hidden>0</span></button>
       <button class="tab-btn" id="tabStats" data-tab="stats">الأرقام</button>
       <button class="tab-btn" id="tabCustomers" data-tab="customers">العملاء</button>
       <button class="tab-btn" id="tabMenu" data-tab="menu">المنيو</button>
@@ -96,6 +97,43 @@
       <div class="dash-cell"><span class="dash-l">عمولة الشهر</span><strong class="dash-v" id="dashComm">—</strong></div>
       <div class="dash-cell"><span class="dash-l">مستنية موافقة</span><strong class="dash-v" id="dashPending">—</strong></div>
     </div>
+
+    <!-- طلب مندوب -->
+    <section id="courierView" hidden>
+      <div class="admin-head">
+        <h2>طلب مندوب</h2>
+        <div class="head-actions">
+          <button class="btn btn-sm btn-outline" type="button" id="courierRefresh">تحديث</button>
+        </div>
+      </div>
+      <p class="muted">لو مطعمك مالوش مناديب بتوعه، اطلب مندوب من البول لكل طلب محتاج توصيل.</p>
+
+      <label class="cr-own">
+        <input type="checkbox" id="ownCourierChk">
+        <span>عندي مناديب بتوعي</span>
+      </label>
+      <p class="hint cr-own-hint">لو علّمت هنا، الشاشة دي بتتوقف وبتدير التوصيل بنفسك.</p>
+
+      <div class="cr-sec">
+        <h3>محتاجة مندوب <span class="cr-n" id="crEligibleCount"></span></h3>
+        <ul class="cr-list" id="crEligible"></ul>
+        <p class="muted" id="crEligibleEmpty" hidden>مفيش طلبات محتاجة مندوب دلوقتي.</p>
+      </div>
+
+      <div class="cr-sec waiting">
+        <h3>مستنية قبول مندوب <span class="cr-n" id="crWaitingCount"></span></h3>
+        <ul class="cr-list" id="crWaiting"></ul>
+        <p class="muted" id="crWaitingEmpty" hidden>مفيش طلبات مستنية مندوب.</p>
+      </div>
+
+      <div class="cr-sec assigned">
+        <h3>مندوب في الطريق <span class="cr-n" id="crAssignedCount"></span></h3>
+        <ul class="cr-list" id="crAssigned"></ul>
+        <p class="muted" id="crAssignedEmpty" hidden>مفيش مناديب معينين دلوقتي.</p>
+      </div>
+
+      <p class="err-block" id="crErr" hidden></p>
+    </section>
 
     <!-- الطلبات -->
     <section id="ordersView" hidden>
@@ -737,6 +775,7 @@
     </div>
     <button class="ms-item" type="button" data-menu-tab="home">الرئيسية</button>
     <button class="ms-item" type="button" data-menu-tab="orders">الطلبات</button>
+    <button class="ms-item" type="button" data-menu-tab="courier">طلب مندوب</button>
     <button class="ms-item" type="button" data-menu-tab="menu">المنيو</button>
     <button class="ms-item" type="button" data-menu-tab="stats">الأرقام</button>
     <button class="ms-item" type="button" data-menu-tab="settings">الإعدادات</button>
@@ -750,8 +789,8 @@
 <script src="../areas.js?v=22"></script>
 <script src="admin-config.js?v=18"></script>
 <script>window.AF_APP_ID = "restaurant";</script>
-<script src="data-provider.js?v=43"></script>
-<script src="admin.js?v=58"></script>
+<script src="data-provider.js?v=44"></script>
+<script src="admin.js?v=59"></script>
     <script src="push.js?v=1" defer></script>
 <script src="update.js?v=1" defer></script>
 </body>

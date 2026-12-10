@@ -246,6 +246,7 @@
     });
     showSection(startSec);
     if (startSec === "orders") loadOrders();
+    loadCourierBoard(true);
     updateRoleNote();
     renderOwnerShop();
     renderDash();
@@ -961,6 +962,87 @@
     var fresh = newCount();
     if (hb) { hb.hidden = fresh === 0; hb.textContent = String(fresh); }
     if (hint) hint.textContent = fresh ? "فيه " + fresh + (fresh === 1 ? " طلب مستني موافقتك" : " طلبات مستنية موافقتك") : "كل الطلبات في مكان واحد";
+    renderCourierBadge();
+  }
+
+  /* ---------------- طلب مندوب ---------------- */
+  var courierBoard = { has_own_courier: false, eligible: [], waiting: [], assigned: [] };
+
+  function renderCourierBadge() {
+    var b = $("#courierBadge");
+    if (!b) return;
+    var n = (courierBoard.eligible || []).length + (courierBoard.waiting || []).length;
+    b.hidden = n === 0;
+    b.textContent = String(n);
+  }
+
+  function crOrderLine(o) {
+    var items = (o.items || []).map(function (i) { return esc(i.qty) + "×" + esc(i.name); }).join("، ");
+    return '<span class="cr-items">' + esc(items || "—") + "</span>";
+  }
+
+  function crCard(o, kind) {
+    var acts = "";
+    if (kind === "eligible") {
+      acts = '<button class="btn btn-sm btn-primary" type="button" data-cr="request" data-id="' + esc(o.id) + '">طلب مندوب</button>';
+    } else if (kind === "waiting") {
+      acts = '<button class="btn btn-sm btn-outline danger" type="button" data-cr="cancel" data-id="' + esc(o.id) + '">إلغاء الطلب</button>';
+    }
+    var courier = "";
+    if (kind === "assigned") {
+      var nm = o.courier_name || "مندوب";
+      courier = '<div class="cr-courier">' +
+        '<span class="cr-courier-name">' + esc(nm) + "</span>" +
+        (o.courier_phone ? '<a class="cr-call" href="tel:' + esc(o.courier_phone) + '">' + esc(o.courier_phone) + "</a>" : "") +
+        '<span class="cr-state">' + (o.status === "on_the_way" ? "استلم من المطعم وفي الطريق" : "لسه مجاش يستلم") + "</span>" +
+        "</div>";
+    }
+    var pill = kind === "eligible" ? '<span class="cr-pill need">محتاج مندوب</span>'
+             : kind === "waiting" ? '<span class="cr-pill wait">مستني قبول</span>'
+             : '<span class="cr-pill on">مع مندوب</span>';
+    return '' +
+      '<li class="cr-card ' + kind + '">' +
+        '<div class="cr-head">' +
+          '<span class="cr-code">#' + esc(o.code || String(o.id).slice(0, 6)) + "</span>" +
+          pill +
+          '<span class="cr-total">' + money(o.total) + "</span>" +
+        "</div>" +
+        '<div class="cr-line"><strong>' + esc(o.customer_name) + "</strong> · " + esc(o.address) + "</div>" +
+        '<div class="cr-line muted">' + crOrderLine(o) + "</div>" +
+        courier +
+        (acts ? '<div class="cr-acts">' + acts + "</div>" : "") +
+      "</li>";
+  }
+
+  function renderCourierBoard() {
+    var b = courierBoard || {};
+    var chk = $("#ownCourierChk");
+    if (chk) chk.checked = !!b.has_own_courier;
+    var groups = [["eligible", "#crEligible", "#crEligibleCount", "#crEligibleEmpty"],
+                  ["waiting", "#crWaiting", "#crWaitingCount", "#crWaitingEmpty"],
+                  ["assigned", "#crAssigned", "#crAssignedCount", "#crAssignedEmpty"]];
+    groups.forEach(function (g) {
+      var rows = b[g[0]] || [];
+      var list = $(g[1]);
+      if (!list) return;
+      list.innerHTML = rows.map(function (o) { return crCard(o, g[0]); }).join("");
+      $(g[2]).textContent = rows.length ? String(rows.length) : "";
+      $(g[3]).hidden = rows.length > 0;
+    });
+    renderCourierBadge();
+  }
+
+  function loadCourierBoard(silent) {
+    if (!provider.courierBoard) return Promise.resolve();
+    return provider.courierBoard()
+      .then(function (d) {
+        courierBoard = d || { has_own_courier: false, eligible: [], waiting: [], assigned: [] };
+        renderCourierBoard();
+        var e = $("#crErr"); if (e) e.hidden = true;
+      })
+      .catch(function (err) {
+        if (!silent) { var e = $("#crErr"); if (e) { e.textContent = "مش قادرين نجيب حالة المناديب: " + err.message; e.hidden = false; } }
+      });
   }
 
   /* ---- الشاشة الرئيسية والقائمة الجانبية ---- */
@@ -1170,6 +1252,7 @@
         /* لو فيه طلب لسه ماتوافقش عليه، بنفضل ننبه حسب الإعدادات */
         if (newCount() > 0 && Date.now() - lastBeepAt > (state.repeatMs || 60000)) beep(2);
       });
+      if ($("#courierView") && !$("#courierView").hidden) loadCourierBoard(true);
     }, state.pollMs || 15000);
   }
 
@@ -1611,6 +1694,7 @@
   /* ---------------- الأقسام ---------------- */
   function showSection(name) {
     if ($("#homeView")) $("#homeView").hidden = name !== "home";
+    if ($("#courierView")) $("#courierView").hidden = name !== "courier";
     if ($("#activityView")) $("#activityView").hidden = name !== "activity";
     if ($("#restoDetailView")) $("#restoDetailView").hidden = name !== "restoDetail";
     $("#ordersView").hidden = name !== "orders";
@@ -1672,6 +1756,7 @@
       $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
       var t = b.dataset.tab;
       if (t === "orders") { showSection("orders"); loadOrders(); }
+      else if (t === "courier") { showSection("courier"); loadCourierBoard(); }
       else if (t === "stats") { showSection("stats"); loadStats(); }
       else if (t === "customers") { showSection("customers"); loadCustomers(); }
       else if (t === "menu") {
@@ -2325,6 +2410,43 @@
           .catch(function (err) { $(stateSel).textContent = err.message; });
       });
     }
+    // أزرار شاشة طلب مندوب
+    ["#crEligible", "#crWaiting"].forEach(function (sel) {
+      var box = $(sel);
+      if (!box) return;
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-cr]");
+        if (!b) return;
+        var kind = b.getAttribute("data-cr");
+        var id = b.getAttribute("data-id");
+        b.disabled = true;
+        var p = kind === "request" ? provider.requestCourier(id) : provider.cancelCourierRequest(id);
+        p.then(function () {
+          toast(kind === "request" ? "طلبنا مندوب، مستني حد يقبل" : "ألغينا طلب المندوب");
+          return loadCourierBoard();
+        }).catch(function (err) {
+          b.disabled = false;
+          var e2 = $("#crErr");
+          if (e2) { e2.textContent = err.message === "ALREADY_ASSIGNED" ? "الطلب ده بقى مع مندوب خلاص" : err.message; e2.hidden = false; }
+        });
+      });
+    });
+    if ($("#courierRefresh")) $("#courierRefresh").addEventListener("click", function () { loadCourierBoard(); });
+    if ($("#ownCourierChk")) $("#ownCourierChk").addEventListener("change", function () {
+      var chk = this;
+      var rid = myRestaurantId() || state.restoId;
+      if (!rid) { chk.checked = !chk.checked; return; }
+      var val = chk.checked;
+      provider.setOwnCourier(rid, val).then(function () {
+        courierBoard.has_own_courier = val;
+        toast(val ? "تمام، هتدير التوصيل بمناديبك" : "رجعنا شاشة طلب المندوب");
+        return loadCourierBoard();
+      }).catch(function (err) {
+        chk.checked = !val;
+        toast("مش قادرين نحفظ الاختيار: " + err.message);
+      });
+    });
+
     wireUpload("#rCoverFile", "#rCover", "#rCoverState");
     wireUpload("#dImgFile", "#dImg", "#dImgState");
   }

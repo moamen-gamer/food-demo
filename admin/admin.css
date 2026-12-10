@@ -1145,3 +1145,74 @@ select.order-search { appearance: none; background-image: none; }
   cursor: pointer;
 }
 .ms-item:active { background: #f2fafe; }
+
+/* ===== شاشة طلب مندوب ===== */
+.cr-own {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #d8e9f5;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0b3b56;
+  margin-bottom: 4px;
+}
+.cr-own input { width: 20px; height: 20px; accent-color: var(--brand-deep); }
+.cr-own-hint { margin: 0 0 12px; font-size: 11.5px; color: var(--muted); }
+.cr-sec { margin-bottom: 16px; }
+.cr-sec h3 {
+  font-size: 14px;
+  font-weight: 900;
+  color: #0b3b56;
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cr-n {
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--brand-soft);
+  color: #0369a1;
+  border-radius: 9px;
+  padding: 1px 7px;
+}
+.cr-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cr-card {
+  background: #fff;
+  border: 1px solid #d8e9f5;
+  border-radius: 14px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cr-card.need { border-color: #ffd9a8; box-shadow: 0 0 0 1px #ffe7c7 inset; }
+.cr-card.wait { border-color: #ffc9c4; background: #fff8f7; }
+.cr-card.assigned { border-color: #bfe6cf; background: #f6fdf9; }
+.cr-head { display: flex; align-items: center; gap: 8px; }
+.cr-code { font-weight: 900; font-size: 13px; color: #0b3b56; }
+.cr-total { margin-inline-start: auto; font-weight: 800; font-size: 13px; color: #0b3b56; }
+.cr-pill { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 9px; }
+.cr-pill.need { background: #fff1de; color: #a25700; }
+.cr-pill.wait { background: #ffe9e6; color: #b3261e; }
+.cr-pill.on { background: #e3f7ea; color: #1f7a45; }
+.cr-line { font-size: 12.5px; color: #0b3b56; line-height: 1.6; }
+.cr-line.muted, .cr-items { color: var(--muted); }
+.cr-courier {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: #eafaf0;
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+.cr-courier-name { font-weight: 900; color: #14532d; }
+.cr-call { color: #0369a1; font-weight: 800; text-decoration: none; direction: ltr; }
+.cr-state { color: #2f6b48; font-size: 11.5px; }
+.cr-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }

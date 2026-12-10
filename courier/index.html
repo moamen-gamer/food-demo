@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#DFF3FE">
+<meta name="robots" content="noindex, nofollow">
+<title>Alex Food للمناديب</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
+<link rel="stylesheet" href="../styles.css?v=19">
+<link rel="stylesheet" href="courier.css?v=1">
+</head>
+<body class="courier-body">
+
+<!-- ===== تسجيل الدخول ===== -->
+<section class="c-login" id="loginView">
+  <div class="c-card">
+    <img class="c-logo" src="../logo-lockup-on-light.png" alt="Alex Food" width="216" height="60">
+    <h1>دخول المندوب</h1>
+    <p class="c-muted">سجّل دخول بحساب جوجل، وبعدها هتشوف الطلبات اللي مستنية مندوب في كل المطاعم.</p>
+    <button class="btn btn-primary btn-block" type="button" id="googleBtn">
+      <span class="c-g">G</span> الدخول بحساب جوجل
+    </button>
+    <p class="c-note" id="googleNote" hidden></p>
+    <p class="c-note" id="loginNote" hidden></p>
+  </div>
+</section>
+
+<!-- ===== شاشة المندوب ===== -->
+<div id="appView" hidden>
+  <header class="c-topbar">
+    <img src="../logo-lockup-on-light.png" alt="Alex Food" class="c-bar-logo">
+    <span class="c-bar-title">Alex Food للمناديب</span>
+    <button class="c-logout" type="button" id="logoutBtn">خروج</button>
+  </header>
+
+  <main class="c-main">
+    <!-- بيانات المندوب أول مرة -->
+    <section class="c-card" id="setupView" hidden>
+      <h2>بياناتك</h2>
+      <p class="c-muted" id="setupEmail">—</p>
+      <form id="setupForm" novalidate>
+        <div class="c-field">
+          <label for="cName">اسمك</label>
+          <input id="cName" type="text" autocomplete="name" placeholder="محمد عبد الله">
+        </div>
+        <div class="c-field">
+          <label for="cPhone">رقم الموبايل</label>
+          <input id="cPhone" type="tel" dir="ltr" inputmode="numeric" placeholder="201012345678">
+        </div>
+        <p class="c-err" id="setupErr" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit" id="setupBtn">ابدأ</button>
+      </form>
+    </section>
+
+    <!-- الطلبات -->
+    <section id="feedView" hidden>
+      <div class="c-status">
+        <div class="c-status-txt">
+          <strong id="cName2">—</strong>
+          <span id="cAvailText">متاح للطلبات</span>
+        </div>
+        <button class="c-switch" type="button" id="availBtn" aria-pressed="true">إيقاف</button>
+      </div>
+
+      <div class="c-sec-head">
+        <h2>طلبات مستنية مندوب</h2>
+        <span class="c-count" id="poolCount">—</span>
+      </div>
+      <p class="c-empty" id="poolEmpty" hidden>مفيش طلبات مستنية دلوقتي. سيب الصفحة مفتوحة، هتظهر لوحدها.</p>
+      <ul class="c-list" id="poolList"></ul>
+
+      <div class="c-sec-head">
+        <h2>طلباتي</h2>
+        <span class="c-count" id="mineCount">—</span>
+      </div>
+      <p class="c-empty" id="mineEmpty" hidden>لسه مفيش طلبات معاك.</p>
+      <ul class="c-list" id="mineList"></ul>
+
+      <p class="c-note" id="feedNote" hidden></p>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="courier.js?v=1"></script>
+</body>
+</html>
