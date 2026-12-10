@@ -117,7 +117,9 @@
     var sel = $("#areaSelect");
     if (!sel || !window.ALEX_AREAS) return;
     var cur = state.area ? state.area.id : "";
-    var html = '<option value="">كل المناطق</option>';
+    // لو فيه منطقة متاحة واحدة بس، مش بنعرض «كل المناطق» — بنعرض اسمها على طول
+    var onlyActive = (window.areaActiveCount ? window.areaActiveCount() : 0) === 1;
+    var html = onlyActive ? "" : '<option value="">كل المناطق</option>';
     window.ALEX_AREAS.forEach(function (g) {
       html += '<optgroup label="' + g.name + '">';
       g.areas.forEach(function (a) {
@@ -1119,6 +1121,15 @@
     $("#supportWa").href = buildWaLink(C.whatsappNumber, "مرحبًا " + C.brandName + "، عندي سؤال بخصوص طلب.");
     $("#aboutBrand").textContent = C.brandName;
     $("#areasList").innerHTML = liveAreas.map(function (a) { return "<li>" + a + "</li>"; }).join("");
+
+    // لو فيه منطقة متاحة واحدة بس، العميل يبدأ عليها على طول بدل «كل المناطق»
+    if (!state.area && window.areaActiveCount && window.areaActiveCount() === 1) {
+      var only = (window.ALEX_AREA_FLAT || []).filter(function (a) { return window.isAreaActive(a.id); })[0];
+      if (only) {
+        state.area = { id: only.id, name: only.name };
+        write(STORE.area, state.area);
+      }
+    }
 
     // لو المنطقة اللي محفوظة بقت مقفولة، نفضّيها ونقول للعميل يختار منطقة متاحة
     if (state.area && window.isAreaActive && !window.isAreaActive(state.area.id)) {
