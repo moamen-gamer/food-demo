@@ -66,6 +66,18 @@
     });
   }
 
+  /* رقم الإصدار من version.json نفسه، عشان ما يتعارضش مع نسخة التطبيق */
+  function showVersion() {
+    var el = $("#appVersionLabel");
+    if (!el) return;
+    fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.version) el.textContent = "الإصدار " + d.version;
+      })
+      .catch(function () {});
+  }
+
   function phonePretty(p) { return String(p || "").replace(/^\+20/, "0"); }
   function areaName(id) { return (window.areaName && window.areaName(id)) || ""; }
 
@@ -647,6 +659,8 @@
     isSignedIn: function () { return !!S.customer; }
   };
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
-  else start();
+  function boot() { showVersion(); start(); }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();

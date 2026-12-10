@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=46">
+<link rel="stylesheet" href="admin.css?v=47">
 </head>
 <body class="admin-body">
 
@@ -71,12 +71,14 @@
 
     <nav class="admin-tabs" id="adminTabs">
       <button class="tab-btn active" id="tabOrders" data-tab="orders">الطلبات <span class="tab-badge" id="ordersBadge" hidden>0</span></button>
+      <button class="tab-btn" id="tabMenu" data-tab="menu" hidden>المنيو</button>
       <button class="tab-btn" id="tabStats" data-tab="stats">الأرقام</button>
       <button class="tab-btn" id="tabCustomers" data-tab="customers">العملاء</button>
       <button class="tab-btn" id="tabComm" data-tab="comm">الحساب</button>
       <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف<span class="tab-badge" id="restosBadge" hidden></span></button>
       <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
       <button class="tab-btn" id="tabSettings" data-tab="settings">الإعدادات</button>
+      <button class="tab-btn" id="tabAccount" data-tab="account" hidden>حسابي وكلمة السر</button>
     </nav>
 
     <!-- الطلبات -->
@@ -491,6 +493,32 @@
     </section>
 
     <!-- الإعدادات -->
+    <!-- حسابي وكلمة السر (صاحب المطعم) -->
+    <section id="myAccountView" hidden>
+      <div class="admin-head">
+        <h2>حسابي وكلمة السر</h2>
+      </div>
+      <p class="muted small">الحساب ده بيدخل بيه على تطبيق المطاعم بس. لو نسيت كلمة السر، صاحب المنصة يقدر يعمللك واحدة جديدة.</p>
+      <p class="muted small">الإيميل: <strong id="myAccEmail">—</strong></p>
+
+      <form class="admin-form" id="passForm" autocomplete="off">
+        <h3 class="stat-h">تغيير كلمة السر</h3>
+        <label class="field"><span>كلمة السر الحالية</span>
+          <input id="passOld" type="password" autocomplete="current-password" required>
+        </label>
+        <label class="field"><span>كلمة السر الجديدة</span>
+          <input id="passNew" type="password" autocomplete="new-password" minlength="6" required>
+          <em class="field-hint">6 حروف أو أرقام على الأقل.</em>
+        </label>
+        <label class="field"><span>تأكيد كلمة السر الجديدة</span>
+          <input id="passNew2" type="password" autocomplete="new-password" minlength="6" required>
+        </label>
+        <p class="err" id="passErr"></p>
+        <button class="btn btn-primary" id="passSave" type="submit">حفظ كلمة السر</button>
+        <p class="muted small" id="passOk" hidden>تم تغيير كلمة السر. استخدمها المرة الجاية اللي تدخل بيها.</p>
+      </form>
+    </section>
+
     <section id="settingsView" hidden>
       <div class="admin-head">
         <h2>الإعدادات</h2>
@@ -654,8 +682,8 @@
 <script src="../areas.js?v=22"></script>
 <script src="admin-config.js?v=18"></script>
 <script>window.AF_APP_ID = "restaurant";</script>
-<script src="data-provider.js?v=37"></script>
-<script src="admin.js?v=45"></script>
+<script src="data-provider.js?v=38"></script>
+<script src="admin.js?v=46"></script>
 <script src="update.js?v=1" defer></script>
 </body>
 </html>

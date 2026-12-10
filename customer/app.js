@@ -663,12 +663,7 @@
     }
 
     var note = $("#restoPlaceholder");
-    if (isPlaceholderNumber(r.whatsappNumber)) {
-      note.hidden = false;
-      note.textContent = "لسه مفيش رقم واتساب للمطعم ده، فالطلبات مش هتوصله لحد ما الرقم يتحدد.";
-    } else {
-      note.hidden = true;
-    }
+    if (note) note.hidden = true;   /* الطلبات بتوصل للمطعم من لوحة المطعم، مش محتاجة واتساب */
 
     // تجميع الأصناف تحت أقسامها بترتيب ظهورها في البيانات
     var groups = [];
@@ -842,10 +837,15 @@
 
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
+  /* نفس حدود الداتابيز: 30 دقيقة أقل ميعاد، و8 أيام أقصى */
+  var SCHED_MIN_MINUTES = 30;
+  var SCHED_MAX_DAYS = 8;
+
   function schedSlots(dayOffset) {
     var out = [];
     var now = new Date();
-    var minAt = now.getTime() + 45 * 60000;
+    if (dayOffset >= SCHED_MAX_DAYS) return out;
+    var minAt = now.getTime() + SCHED_MIN_MINUTES * 60000;
     for (var m = 10 * 60; m <= 23 * 60 + 30; m += 30) {
       var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, Math.floor(m / 60), m % 60, 0, 0);
       if (d.getTime() < minAt) continue;
@@ -860,10 +860,38 @@
     return h12 + ":" + pad2(mi) + " " + (h < 12 ? "ص" : "م");
   }
 
+  function schedDayLabel(i, d) {
+    if (i === 0) return "النهاردة";
+    if (i === 1) return "بكرة";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "short" }).format(d);
+    } catch (e) { return i + " يوم"; }
+  }
+
+  function fillSchedDays() {
+    var sel = $("#schedDay");
+    if (!sel) return;
+    var now = new Date();
+    var html = "";
+    for (var i = 0; i < SCHED_MAX_DAYS; i++) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      html += '<option value="' + i + '">' + schedDayLabel(i, d) + "</option>";
+    }
+    sel.innerHTML = html;
+    if (!(sched.day >= 0 && sched.day < SCHED_MAX_DAYS)) sched.day = 0;
+    sel.value = String(sched.day);
+  }
+
   function fillSchedTimes() {
     var sel = $("#schedTime");
     if (!sel) return;
     var slots = schedSlots(sched.day);
+    if (!slots.length && sched.mode === "later" && sched.day < SCHED_MAX_DAYS - 1) {
+      for (var k = sched.day + 1; k < SCHED_MAX_DAYS; k++) {
+        var nx = schedSlots(k);
+        if (nx.length) { sched.day = k; $("#schedDay").value = String(k); slots = nx; break; }
+      }
+    }
     sel.innerHTML = slots.length
       ? slots.map(function (s) { return '<option value="' + s.value + '">' + s.label + "</option>"; }).join("")
       : '<option value="">مفيش مواعيد متاحة</option>';
@@ -924,6 +952,7 @@
     if (cust.phone && !$("#fPhone").value) $("#fPhone").value = cust.phone;
     if (cust.address && !$("#fAddress").value) $("#fAddress").value = cust.address;
     if (window.CUSTOMER_UI && window.CUSTOMER_UI.prefillCheckout) window.CUSTOMER_UI.prefillCheckout();
+    fillSchedDays();
     fillSchedTimes();
   }
 
@@ -1105,8 +1134,9 @@
     };
 
     var message = buildOrderMessage(order);
-    // كل مطعم له رقم واتساب خاص بيه
-    var link = buildWaLink(r.whatsappNumber, message);
+    // كل مطعم له رقم واتساب خاص بيه — الواتساب تنبيه إضافي بس، الطلب بيوصل من اللوحة
+    var hasWa = !isPlaceholderNumber(r.whatsappNumber);
+    var link = hasWa ? buildWaLink(r.whatsappNumber, message) : "";
 
     state.customer = { name: order.name, phone: order.phone, address: order.address };
     write(STORE.customer, state.customer);
@@ -1126,20 +1156,43 @@
     state.orders = state.orders.slice(0, 10);
     write(STORE.orders, state.orders);
 
-    $("#openWaBtn").href = link;
+    var waBtn = $("#openWaBtn");
+    if (waBtn) {
+      if (hasWa) { waBtn.href = link; waBtn.hidden = false; } else { waBtn.hidden = true; waBtn.removeAttribute("href"); }
+    }
+    var waHint = $("#doneWaHint");
+    if (waHint) waHint.hidden = !hasWa;
+    var doneTitle = $("#orderDoneTitle");
+    if (doneTitle) doneTitle.textContent = "تم إرسال طلبك للمطعم";
+    var doneSub = $("#orderDoneSub");
+    if (doneSub) doneSub.textContent = "المطعم استلم الطلب وهيبدأ يجهزه. تقدر تتابع حالته من «طلباتي».";
     $("#orderDone").hidden = false;
     $("#checkoutForm").hidden = true;
     hideToast();
     var savedNote = $("#orderSavedNote");
     if (savedNote) { savedNote.textContent = "بنسجل طلبك..."; savedNote.hidden = false; }
     saveOrderToDb(order).then(function (result) {
-      if (savedNote) {
-        if (result === "saved") { savedNote.textContent = "تم تسجيل الطلب رقم #" + order.number + " عند المطعم."; }
-        else if (result === "local") { savedNote.hidden = true; }
-        else { savedNote.textContent = "مقدرناش نسجل الطلب في النظام، بس تقدر تبعته على واتساب عادي."; }
+      var title = $("#orderDoneTitle"), sub = $("#orderDoneSub"), btn = $("#openWaBtn"), hint = $("#doneWaHint");
+      if (result === "saved") {
+        if (savedNote) { savedNote.textContent = "تم تسجيل الطلب رقم #" + order.number + " عند المطعم."; savedNote.hidden = false; }
+        if (title) title.textContent = "تم إرسال طلبك للمطعم";
+        if (sub) sub.textContent = "المطعم استلم الطلب وهيبدأ يجهزه. تقدر تتابع حالته من «طلباتي».";
+        if (hasWa) {
+          var win = window.open(link, "_blank");
+          if (!win && btn) toast("لو عايز تنبّه المطعم على واتساب، اضغط الزرار اللي تحت");
+        }
+      } else if (result === "local") {
+        if (savedNote) savedNote.hidden = true;
+        if (sub) sub.textContent = "الطلب محفوظ على الجهاز ده، ولو حبيت ابعته للمطعم على واتساب من الزرار اللي تحت.";
+        if (btn) btn.hidden = !hasWa;
+        if (hint) hint.hidden = !hasWa;
+      } else {
+        if (savedNote) { savedNote.textContent = "الطلب ماتسجلش في النظام — ابعته للمطعم على واتساب أو جرّب تاني."; savedNote.hidden = false; }
+        if (title) title.textContent = "الطلب محتاج يتأكد";
+        if (sub) sub.textContent = "مقدرناش نسجّل طلبك في النظام دلوقتي.";
+        if (btn) btn.hidden = !hasWa;
+        if (hint) hint.hidden = !hasWa;
       }
-      var win = window.open(link, "_blank");
-      if (!win) toast("لو واتساب مفتحش، اضغط زرار فتح واتساب");
     });
 
     state.cart = { restaurantId: null, items: {} };

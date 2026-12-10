@@ -243,6 +243,10 @@
     $("#tabCustomers").hidden = !isAdmin;
     $("#tabComm").hidden = !isAdmin;
     $("#rOwnerWrap").hidden = !isAdmin;
+    /* صاحب المطعم: تاب منيو يدخله على أصنافه على طول، وتاب حسابي لكلمة السر */
+    var menuTab = $("#tabMenu"), accTab = $("#tabAccount");
+    if (menuTab) { menuTab.hidden = isAdmin; menuTab.style.display = isAdmin ? "none" : ""; }
+    if (accTab) { accTab.hidden = isAdmin; accTab.style.display = isAdmin ? "none" : ""; }
     $("#tabOrders").classList.toggle("active", true);
     $("#tabRestos").classList.toggle("active", false);
     $("#tabReviews").classList.toggle("active", false);
@@ -1523,6 +1527,7 @@
     $("#customersView").hidden = name !== "customers";
     $("#commView").hidden = name !== "comm";
     $("#settingsView").hidden = name !== "settings";
+    if ($("#myAccountView")) $("#myAccountView").hidden = name !== "myAccount";
     $("#adminTabs").hidden = state.role !== "admin" ? true : false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
@@ -1582,6 +1587,45 @@
       $("#tabStats").classList.remove("active");
       showSection("orders");
       loadOrders(false);
+    });
+    if ($("#tabMenu")) $("#tabMenu").addEventListener("click", function () {
+      var mid = myRestaurantId();
+      if (!mid) { toast("الحساب ده مش مربوط بمطعم لسه — كلم صاحب المنصة يربطه."); return; }
+      $$(".admin-tabs .tab-btn").forEach(function (b) { b.classList.toggle("active", b.id === "tabMenu"); });
+      openDishes(mid);
+    });
+    if ($("#tabAccount")) $("#tabAccount").addEventListener("click", function () {
+      $$(".admin-tabs .tab-btn").forEach(function (b) { b.classList.toggle("active", b.id === "tabAccount"); });
+      var em = $("#myAccEmail");
+      if (em) em.textContent = (state.me && state.me.email) || "—";
+      var err = $("#passErr"); if (err) err.textContent = "";
+      var ok = $("#passOk"); if (ok) ok.hidden = true;
+      showSection("myAccount");
+    });
+    if ($("#passForm")) $("#passForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var errEl = $("#passErr"), okEl = $("#passOk");
+      if (errEl) errEl.textContent = "";
+      if (okEl) okEl.hidden = true;
+      var oldPass = $("#passOld").value, np = $("#passNew").value, np2 = $("#passNew2").value;
+      function fail(msg) { if (errEl) errEl.textContent = msg; }
+      if (!oldPass) return fail("اكتب كلمة السر الحالية");
+      if (np.length < 6) return fail("كلمة السر الجديدة لازم 6 حروف أو أرقام على الأقل");
+      if (np !== np2) return fail("كلمة السر الجديدة مش زي التأكيد");
+      if (np === oldPass) return fail("اختار كلمة سر جديدة مختلفة عن القديمة");
+      if (!provider.changePassword) return fail("تغيير كلمة السر مش متاح في الوضع ده");
+      var btn = $("#passSave");
+      btn.disabled = true;
+      provider.changePassword(oldPass, np).then(function () {
+        $("#passForm").reset();
+        if (okEl) okEl.hidden = false;
+        toast("اتغيرت كلمة السر");
+      }).catch(function (er) {
+        var m = String((er && er.message) || "");
+        if (/invalid|credentials|grant/i.test(m)) fail("كلمة السر الحالية غلط");
+        else if (/weak|least|length|password/i.test(m)) fail("كلمة السر الجديدة ضعيفة — 6 حروف أو أرقام على الأقل");
+        else fail("مقدرناش نغيّر كلمة السر — جرب تاني");
+      }).then(function () { btn.disabled = false; });
     });
     $("#tabRestos").addEventListener("click", function () {
       $("#tabRestos").classList.add("active");

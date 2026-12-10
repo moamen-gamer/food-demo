@@ -15,6 +15,7 @@
 
   var MOCK_KEY = "af_admin_data_v1";
   var SESSION_KEY = "af_admin_session_v1";
+  var MOCK_PASS_KEY = "af_admin_mock_pass_v1";
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -185,6 +186,15 @@
       signOut: function () {
         try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
         return Promise.resolve();
+      },
+      changePassword: function (oldPass, newPass) {
+        var m = (cfg && cfg.mock) || {};
+        var cur = m.password;
+        try { cur = localStorage.getItem(MOCK_PASS_KEY) || m.password; } catch (e) {}
+        if (String(oldPass) !== String(cur)) return Promise.reject(new Error("invalid credentials"));
+        if (String(newPass || "").length < 6) return Promise.reject(new Error("password too short"));
+        try { localStorage.setItem(MOCK_PASS_KEY, String(newPass)); } catch (e) {}
+        return Promise.resolve({ ok: true });
       },
       currentUser: function () {
         var v = null;
@@ -416,6 +426,28 @@
         persist();
         if (!had) return Promise.resolve();
         return api("/auth/v1/logout", { method: "POST" }).catch(function () {});
+      },
+      /* تغيير كلمة السر: بنعيد الدخول بالكلمة الحالية الأول (يتأكد إنها صح)،
+         وبعدين بنغيّرها بالتوكن الجديد — التحقق كله عند Supabase. */
+      changePassword: function (oldPass, newPass) {
+        var email = (session && session.email) || ((provider.me() || {}).email) || "";
+        if (!email) return Promise.reject(new Error("no session"));
+        if (String(newPass || "").length < 6) return Promise.reject(new Error("password too short"));
+        return api("/auth/v1/token?grant_type=password", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + anon },
+          body: JSON.stringify({ email: email, password: oldPass })
+        }).then(function (data) {
+          session = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+            email: (data.user && data.user.email) || email,
+            userId: (data.user && data.user.id) || (session && session.userId) || ""
+          };
+          persist();
+          return api("/auth/v1/user", { method: "PUT", body: JSON.stringify({ password: newPass }) });
+        }).then(function () { return { ok: true }; });
       },
       /* خروج محلي بس: بيمسح جلسة التطبيق ده من غير ما يلغي التوكن على السيرفر */
       dropSession: function () {
