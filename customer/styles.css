@@ -775,6 +775,38 @@ body {
 .sheet-foot { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
 .sheet-foot .btn { flex: 1; }
 .sheet-small { padding-top: 20px; }
+
+/* صفحة الصنف: هيدر بلون التطبيق السماوي بدل الشريط الرمادي */
+#sheetBackdrop { align-items: stretch; }
+#sheet {
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  padding: 0 16px calc(18px + env(safe-area-inset-bottom));
+}
+#sheet .sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 -16px 12px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
+  background: linear-gradient(90deg, #dff3fe 0%, #f7fafd 55%, #f7fafd 100%);
+  border-bottom: 1px solid #d3e9f5;
+}
+#sheet .sheet-head h3 { margin: 0; font-size: 16px; font-weight: 900; color: var(--ink); }
+#sheet .sheet-close {
+  position: static;
+  inset-inline-start: auto;
+  width: 34px;
+  height: 34px;
+  background: #eef7fc;
+  color: #3d6178;
+  flex: 0 0 auto;
+}
 .area-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
 .area-list li {
   padding: 7px 12px;

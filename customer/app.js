@@ -1216,8 +1216,16 @@
     state.sheetGroups = hit.dish.options || [];
     state.sheetSel = {};
     state.sheetGroups.forEach(function (g) {
-      if (g.type === "single") state.sheetSel[g.id] = (g.choices && g.choices[0]) ? g.choices[0].id : null;
-      else state.sheetSel[g.id] = [];
+      if (g.type === "single") {
+        var chs = g.choices || [];
+        // الافتراضي هو الحجم الأساسي اللي في الداتابيز، مش أول سطر في القائمة
+        var pick = chs.filter(function (c) { return c.default; })[0]
+                || chs.filter(function (c) { return Number(c.price) === 0; })[0]
+                || chs[0];
+        state.sheetSel[g.id] = pick ? pick.id : null;
+      } else {
+        state.sheetSel[g.id] = [];
+      }
     });
     $("#sheetImg").src = hit.dish.img;
     $("#sheetImg").alt = hit.dish.name;
@@ -1226,6 +1234,14 @@
     $("#sheetNote").value = "";
     renderSheetOpts();
     $("#sheetBackdrop").hidden = false;
+  }
+
+  // سعر الاختيار: الأساسي بيسيب الخانة فاضية، الأصغر بيخصم، الإضافات بس بتتكتب «مجاناً»
+  function optPrice(price, single) {
+    var n = Number(price || 0);
+    if (n > 0) return "+ " + money(n);
+    if (n < 0) return "− " + money(Math.abs(n));
+    return single ? "" : "مجاناً";
   }
 
   // اختيارات الصنف: حجم (اختيار واحد) وإضافات (اختيار متعدد) بسعر لكل اختيار
@@ -1245,7 +1261,7 @@
             '<input type="' + (single ? "radio" : "checkbox") + '" name="opt-' + g.id + '" value="' + c.id + '"' +
               (on ? " checked" : "") + '>' +
             '<span class="opt-name">' + c.name + "</span>" +
-            '<span class="opt-price">' + (Number(c.price) > 0 ? "+ " + money(c.price) : "مجاناً") + "</span>" +
+            '<span class="opt-price">' + optPrice(c.price, single) + "</span>" +
           "</label>";
       }).join("");
       return '<div class="opt-group" data-group="' + g.id + '">' +
