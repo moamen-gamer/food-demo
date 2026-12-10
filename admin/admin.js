@@ -163,6 +163,7 @@
     if (provider.logSession) { try { provider.logSession(window.AF_ADMIN_APP ? "admin" : "restaurant"); } catch (e) {} }
     $("#loginView").hidden = true;
     $("#appView").hidden = false;
+    focusOrderCode = urlOrderCode();
     if (window.Notification && Notification.permission === "default") $("#notifyBtn").hidden = false;
     if (window.Notification && Notification.permission === "granted") { state.notifyOn = true; $("#notifyBtn").hidden = true; }
     applyRole();
@@ -955,6 +956,56 @@
     $("#dashComm").textContent = state.monthComm ? money(state.monthComm.commission || 0) : "—";
   }
 
+  /* ---- الطلب اللي جاي من الإشعار (?order=CODE): نروح عليه ونضوّيه ---- */
+  var focusOrderCode = "";
+
+  function urlOrderCode() {
+    var m = /[?&]order=([^&]*)/.exec(location.search || "");
+    if (!m) return "";
+    var v = m[1];
+    try { v = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) {}
+    return String(v || "").trim();
+  }
+
+  function setOrderFilterUI(filter, range) {
+    state.orderFilter = filter;
+    state.orderRange = range;
+    state.orderQuery = "";
+    var f = $('#orderFilters [data-filter="' + filter + '"]');
+    if (f) $$("#orderFilters .chip-btn").forEach(function (x) { x.classList.toggle("active", x === f); });
+    var r = $('#orderRange [data-range="' + range + '"]');
+    if (r) $$("#orderRange .chip-btn").forEach(function (x) { x.classList.toggle("active", x === r); });
+    if ($("#orderSearch")) $("#orderSearch").value = "";
+  }
+
+  function focusOrderIfRequested() {
+    if (!focusOrderCode) return;
+    var code = focusOrderCode;
+    var hit = (state.orders || []).filter(function (o) {
+      return String(o.code || "") === code || String(o.id || "") === code;
+    })[0];
+    if (!hit) return;
+    focusOrderCode = "";
+    if (!orderMatches(hit)) {
+      setOrderFilterUI("all", "all");
+      renderOrders();
+    }
+    var card = $('#orderList .order-card[data-order="' + String(hit.id).replace(/"/g, "") + '"]');
+    if (!card) return;
+    if (!card.querySelector(".oc-focus-tag")) {
+      card.insertAdjacentHTML("afterbegin", '<div class="oc-focus-tag">الطلب اللي فتحته من الإشعار</div>');
+    }
+    card.classList.add("oc-focus");
+    try { card.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { card.scrollIntoView(); }
+    setTimeout(function () { card.classList.add("oc-focus-soft"); }, 4000);
+    try {
+      if (window.history && history.replaceState) {
+        var q = String(location.search || "").replace(/([?&])order=[^&]*&?/, "$1").replace(/[?&]$/, "");
+        history.replaceState(null, "", location.pathname + q + (location.hash || ""));
+      }
+    } catch (e) {}
+  }
+
   function renderOrders() {
     var list = state.orders.filter(orderMatches);
     $("#orderList").innerHTML = list.map(orderCard).join("");
@@ -967,6 +1018,7 @@
     badge.textContent = String(fresh);
     updateNewOrderAlert();
     renderDash();
+    focusOrderIfRequested();
   }
 
   function loadOrders(silent) {

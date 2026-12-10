@@ -1,14 +1,12 @@
 // إشعار ويب لصاحب المطعم لما طلب جديد ينزل.
-// بينده من تريجر على orders (شوف admin/push-subscriptions.sql).
+// بينده من تريجر على orders (شوف admin/push-subscriptions.sql)،
+// وفيه وضع تجربة (test) بيتبعت من زر «جرّب الإشعار» في الإعدادات.
 import webpush from "npm:web-push@3.6.7";
 
-const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC") ||
-  "BO6eJtF3FJNR-dLCKUFZaCf-2XRtL3iDkGU1qeUvD0M9WvL-mhSQGyQtL7dPvdd4VGm_8mSc2TIK50V63pRq0wc";
-const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE") ||
-  "mTJMf8nIAikhd9mVXcKUGlKTV8lWnB4oF4ZtU4YPgRY";
-const VAPID_SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:support@alexfood-demo.com";
-
-webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
+// المفاتيح كلها من أسرار المشروع. مفيش أي مفتاح مكتوب في الكود.
+const VAPID_PUBLIC = (Deno.env.get("VAPID_PUBLIC") || "").trim();
+const VAPID_PRIVATE = (Deno.env.get("VAPID_PRIVATE") || "").trim();
+const VAPID_SUBJECT = (Deno.env.get("VAPID_SUBJECT") || "mailto:support@alexfood-demo.com").trim();
 
 const SB_URL = Deno.env.get("SUPABASE_URL") || "https://fpbekhovhyivnwioximc.supabase.co";
 
@@ -46,42 +44,36 @@ async function sb(path: string, init: RequestInit = {}): Promise<Response> {
   return res;
 }
 
-Deno.serve(async (req) => {
-  let body: { order_id?: string } = {};
-  try { body = await req.json(); } catch (_) { /* ignore */ }
-  const orderId = body.order_id;
-  if (!orderId) return json({ error: "order_id required" }, 400);
-  if (!KEY) return json({ error: "service key missing" }, 500);
-
-  const oRes = await sb(`orders?select=id,code,restaurant_id,total&id=eq.${encodeURIComponent(orderId)}`);
-  if (!oRes.ok) return json({ error: "orders read failed", status: oRes.status, body: (await oRes.text()).slice(0, 200) }, 500);
-  const orders = await oRes.json();
-  const order = Array.isArray(orders) ? orders[0] : null;
-  if (!order) return json({ error: "order not found" }, 404);
-
-  const iRes = await sb(`order_items?select=id&order_id=eq.${encodeURIComponent(order.id)}`, {
-    headers: { Prefer: "count=exact", Range: "0-0" }
+// صاحب المطعم بس اللي يقدر يطلب إشعار تجربة لمطعمه.
+async function callerId(req: Request): Promise<string> {
+  const h = req.headers.get("Authorization") || "";
+  const m = /^Bearer\s+(.+)$/i.exec(h.trim());
+  if (!m) return "";
+  const token = m[1].trim();
+  if (!token || token === KEY) return "";
+  const res = await fetch(`${SB_URL}/auth/v1/user`, {
+    headers: { apikey: KEY, Authorization: `Bearer ${token}` }
   });
-  const range = iRes.headers.get("content-range") || "*/0";
-  const items = Number((range.split("/")[1] || "0")) || 0;
+  if (!res.ok) return "";
+  try {
+    const u = await res.json();
+    return String((u && u.id) || "");
+  } catch (_) { return ""; }
+}
 
-  const rRes = await sb(`restaurants?select=name&id=eq.${encodeURIComponent(order.restaurant_id)}`);
-  const rests = rRes.ok ? await rRes.json() : [];
-  const restName = (Array.isArray(rests) && rests[0] && rests[0].name) || "مطعمك";
+async function subsFor(restaurantId: string) {
+  const res = await sb(
+    `push_subscriptions?select=id,endpoint,p256dh,auth,fail_count&restaurant_id=eq.${encodeURIComponent(restaurantId)}`
+  );
+  if (!res.ok) throw new Error("subs read failed: " + res.status);
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows : [];
+}
 
-  const sRes = await sb(`push_subscriptions?select=id,endpoint,p256dh,auth,fail_count&restaurant_id=eq.${encodeURIComponent(order.restaurant_id)}`);
-  if (!sRes.ok) return json({ error: "subs read failed", status: sRes.status, body: (await sRes.text()).slice(0, 200) }, 500);
-  const subs = await sRes.json();
-
-  const payload = JSON.stringify({
-    title: `طلب جديد #${order.code}`,
-    body: `${restName} · ${items} صنف · الإجمالي ${order.total} ج.م`,
-    url: "./?order=" + encodeURIComponent(String(order.code || "")),
-    tag: "af-order-" + order.code
-  });
-
+async function sendAll(restaurantId: string, payload: string) {
+  const subs = await subsFor(restaurantId);
   let sent = 0, gone = 0, failed = 0;
-  for (const s of (Array.isArray(subs) ? subs : [])) {
+  for (const s of subs) {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
@@ -109,6 +101,68 @@ Deno.serve(async (req) => {
       }
     }
   }
+  return { subs: subs.length, sent, gone, failed };
+}
 
-  return json({ ok: true, v: 3, order: order.code, subs: (subs || []).length, sent, gone, failed });
+Deno.serve(async (req) => {
+  if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
+    return json({ error: "vapid secrets missing", vapid: "missing" }, 500);
+  }
+  webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
+
+  let body: { order_id?: string; restaurant_id?: string; test?: boolean } = {};
+  try { body = await req.json(); } catch (_) { /* ignore */ }
+  if (!KEY) return json({ error: "service key missing" }, 500);
+
+  /* ---- وضع التجربة: صاحب المطعم بيبعت إشعار لنفسه ---- */
+  if (body.test) {
+    const rid = String(body.restaurant_id || "").trim();
+    if (!rid) return json({ error: "restaurant_id required" }, 400);
+    const uid = await callerId(req);
+    if (!uid) return json({ error: "sign in required" }, 401);
+    const own = await sb(
+      `restaurants?select=id,name&id=eq.${encodeURIComponent(rid)}&owner_id=eq.${encodeURIComponent(uid)}`
+    );
+    if (!own.ok) return json({ error: "restaurant read failed", status: own.status }, 500);
+    const rows = await own.json();
+    const resto = Array.isArray(rows) ? rows[0] : null;
+    if (!resto) return json({ error: "not your restaurant" }, 403);
+    const payload = JSON.stringify({
+      title: "إشعار تجربة",
+      body: `${resto.name} · لو الإشعار ده وصل، يبقى كل طلب جديد هيوصلك كده`,
+      url: "./",
+      tag: "af-test"
+    });
+    const r = await sendAll(rid, payload);
+    return json({ ok: true, v: 4, test: true, vapid: "env", ...r });
+  }
+
+  const orderId = body.order_id;
+  if (!orderId) return json({ error: "order_id required" }, 400);
+
+  const oRes = await sb(`orders?select=id,code,restaurant_id,total&id=eq.${encodeURIComponent(orderId)}`);
+  if (!oRes.ok) return json({ error: "orders read failed", status: oRes.status, body: (await oRes.text()).slice(0, 200) }, 500);
+  const orders = await oRes.json();
+  const order = Array.isArray(orders) ? orders[0] : null;
+  if (!order) return json({ error: "order not found" }, 404);
+
+  const iRes = await sb(`order_items?select=id&order_id=eq.${encodeURIComponent(order.id)}`, {
+    headers: { Prefer: "count=exact", Range: "0-0" }
+  });
+  const range = iRes.headers.get("content-range") || "*/0";
+  const items = Number((range.split("/")[1] || "0")) || 0;
+
+  const rRes = await sb(`restaurants?select=name&id=eq.${encodeURIComponent(order.restaurant_id)}`);
+  const rests = rRes.ok ? await rRes.json() : [];
+  const restName = (Array.isArray(rests) && rests[0] && rests[0].name) || "مطعمك";
+
+  const payload = JSON.stringify({
+    title: `طلب جديد #${order.code}`,
+    body: `${restName} · ${items} صنف · الإجمالي ${order.total} ج.م`,
+    url: "./?order=" + encodeURIComponent(String(order.code || "")),
+    tag: "af-order-" + order.code
+  });
+
+  const r = await sendAll(order.restaurant_id, payload);
+  return json({ ok: true, v: 4, order: order.code, vapid: "env", ...r });
 });

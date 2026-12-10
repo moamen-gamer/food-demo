@@ -72,6 +72,41 @@
     });
   }
 
+  function showTest(on) {
+    var b = $("#pushTest");
+    if (b) b.hidden = !on;
+  }
+
+  /* إشعار تجربة: بيتبعت من السيرفر للجهاز ده بالظبط، عشان نتأكد إنه واصل */
+  function testNow() {
+    var btn = $("#pushTest");
+    if (btn) btn.disabled = true;
+    say("بنبعت إشعار تجربة…", "");
+    myRestaurant().then(function (rid) {
+      if (!rid) throw new Error("الحساب ده مش مربوط بمطعم لسه.");
+      return fetch(SB + "/functions/v1/push-order", {
+        method: "POST",
+        headers: { apikey: KEY, Authorization: "Bearer " + (token() || KEY), "Content-Type": "application/json" },
+        body: JSON.stringify({ test: true, restaurant_id: rid })
+      }).then(function (r) {
+        return r.text().then(function (t) {
+          var b = null;
+          try { b = t ? JSON.parse(t) : null; } catch (e) { b = null; }
+          if (!r.ok || !b || !b.ok) throw new Error((b && (b.error || b.body)) || ("HTTP " + r.status));
+          return b;
+        });
+      });
+    }).then(function (res) {
+      var sent = Number(res.sent || 0);
+      var subs = Number(res.subs || 0);
+      if (sent > 0) say("اتبعت الإشعار لـ " + sent + " جهاز. لو مش ظاهر على الشاشة، بص على إعدادات الإشعارات في الموبايل.", "ok");
+      else if (subs === 0) say("مفيش جهاز مسجل للمطعم ده. اضغط «تشغيل إشعارات الموبايل» من الموبايل الأول.", "warn");
+      else say("الإرسال راح لـ " + subs + " جهاز بس جوجل رفضه. شيل الإشعارات وشغّلها تاني من الموبايل.", "warn");
+    }).catch(function (e) {
+      say("الإرسال فشل: " + (String((e && e.message) || "") || "جرب تاني"), "warn");
+    }).then(function () { if (btn) btn.disabled = false; });
+  }
+
   function refresh() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
       say("المتصفح ده مش بيدعم إشعارات الموبايل. افتح التطبيق من كروم على أندرويد.", "warn");
@@ -85,8 +120,8 @@
     navigator.serviceWorker.getRegistration("./").then(function (reg) {
       if (!reg) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); return; }
       return reg.pushManager.getSubscription().then(function (sub) {
-        if (sub) say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok");
-        else say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", "");
+        if (sub) { say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok"); showTest(true); }
+        else { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); showTest(false); }
       });
     }).catch(function () { say("مش عارفين نقرأ حالة الإشعارات. جرّب الزر تاني.", "warn"); });
   }
@@ -117,6 +152,7 @@
       });
     }).then(function () {
       say("تم. الإشعارات شغالة على الجهاز ده وهتيجي حتى لو التطبيق مقفول.", "ok");
+      showTest(true);
     }).catch(function (e) {
       var m = String((e && e.message) || "");
       if (m === "denied") return;
@@ -127,6 +163,7 @@
   function boot() {
     if (!$("#pushBtn")) return;
     $("#pushBtn").addEventListener("click", enable);
+    if ($("#pushTest")) $("#pushTest").addEventListener("click", testNow);
     refresh();
     navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function (ev) {
       if (ev.data && ev.data.type === "af-open-order") location.href = "./";
