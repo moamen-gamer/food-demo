@@ -478,18 +478,31 @@
     if (phoneEl) phoneEl.textContent = c.phone ? c.phone : "سجّل رقمك وعنوانك";
   }
 
+  var CAT_ART = {
+    all: "assets/cat/all.webp",
+    veg: "assets/cat/veg.webp",
+    supermarket: "assets/cat/supermarket.webp",
+    sandwich: "assets/cat/sandwich.webp",
+    grill: "assets/cat/grill.webp",
+    pizza: "assets/cat/pizza.webp",
+    burger: "assets/cat/burger.webp",
+    offers: "assets/cat/offers.webp"
+  };
+
+  function catCardHtml(attr, art, label, on) {
+    return '<button class="cat-tile-card' + (on ? " on" : "") + '" role="tab" aria-selected="' + (on ? "true" : "false") + '" ' + attr + '>' +
+      '<span class="cat-art"><img src="' + art + '" alt="" width="256" height="256" loading="lazy" decoding="async"></span>' +
+      '<span class="cat-label">' + label + '</span></button>';
+  }
+
   function renderCatGrid() {
     var grid = $("#catGrid");
     if (!grid) return;
     var html = CUISINES.map(function (c) {
       var on = c.id === state.cuisine;
-      return '<button class="cat-tile' + (on ? " on" : "") + '" role="tab" aria-selected="' + on + '" data-cuisine="' + c.id + '">' +
-        '<span class="cat-ico">' + (CAT_ICONS[c.id] || CAT_ICONS.all) + "</span>" +
-        '<span class="cat-label">' + (c.id === "all" ? "مطاعم" : c.name) + "</span></button>";
+      return catCardHtml('data-cuisine="' + c.id + '"', CAT_ART[c.id] || CAT_ART.all, c.id === "all" ? "مطاعم" : c.name, on);
     });
-    var offersOn = state.cuisine === "offers";
-    html.push('<button class="cat-tile' + (offersOn ? " on" : "") + '" role="tab" aria-selected="' + offersOn + '" data-offers="1">' +
-      '<span class="cat-ico">' + CAT_ICONS.offers + '</span><span class="cat-label">عروض</span></button>');
+    html.push(catCardHtml('data-offers="1"', CAT_ART.offers, "عروض", state.cuisine === "offers"));
     grid.innerHTML = html.join("");
   }
 

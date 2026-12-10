@@ -1653,3 +1653,44 @@ body {
   margin: 8px 0 0; text-align: center; font-size: 22px; font-weight: 800;
   letter-spacing: .18em; color: var(--brand-deep);
 }
+
+/* ---------- شبكة الأقسام بالصور 3D ---------- */
+.cat-grid.cat-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.cat-tile-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  border: 1px solid #d5ecf8;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #f6fcff 0%, #e7f5fd 100%);
+  box-shadow: 0 6px 16px rgba(20, 110, 160, .07);
+  font: inherit;
+  color: #0e3c53;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.cat-tile-card:active { transform: scale(.98); }
+.cat-tile-card.on {
+  border-color: #3aa8e0;
+  background: linear-gradient(180deg, #eaf7ff 0%, #d6eefb 100%);
+  box-shadow: 0 8px 20px rgba(58, 168, 224, .26);
+}
+.cat-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #f2fafe;
+}
+.cat-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cat-label { font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; }
+@media (min-width: 520px) {
+  .cat-grid.cat-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

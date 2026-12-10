@@ -60,9 +60,9 @@
 
   function assetUrl(u) {
     var v = String(u == null ? "" : u).trim();
-    if (!v) return "../assets/img/koshari.svg";
+    if (!v) return "../customer/assets/img3d/koshari-tahrir-koshari-med.webp";
     if (/^(https?:|data:|blob:|\/\/|\.\.?\/|\/)/i.test(v)) return v;
-    return "../" + v;
+    return "../customer/" + v;
   }
   var toastTimer = null;
   function toast(msg) {

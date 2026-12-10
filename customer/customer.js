@@ -620,7 +620,7 @@
     bind();
     if (loadToken()) {
       render();
-      refresh().then(function () { if (!S.token) return deviceLogin(); });
+      refresh().then(function () { if (!S.token || !S.deviceCode) return deviceLogin(); });
     } else {
       deviceLogin();
     }

@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Alex Food">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=35">
+<link rel="stylesheet" href="styles.css?v=36">
 </head>
 <body>
 
@@ -108,7 +108,7 @@
         <h2 id="catTitle">اطلب إيه النهارده؟</h2>
         <button class="text-btn" id="catAll" type="button">شوف كل المطاعم</button>
       </div>
-      <div class="cat-grid" id="catGrid" role="tablist" aria-label="أقسام المطاعم"></div>
+      <div class="cat-grid cat-cards" id="catGrid" role="tablist" aria-label="أقسام المطاعم"></div>
     </section>
 
     <!-- شرائط المطاعم -->
@@ -531,10 +531,10 @@
 <script src="restaurants.js?v=24"></script>
 <script src="data-loader.js?v=27"></script>
 <script src="areas.js?v=27"></script>
-<script src="customer.js?v=39"></script>
+<script src="customer.js?v=40"></script>
 <script src="splash.js?v=1"></script>
 <script src="update.js?v=2" defer></script>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=43"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
@@ -544,7 +544,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v59";
+    var CACHE = "alexfood-shell-v61";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {
