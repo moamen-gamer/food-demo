@@ -338,8 +338,8 @@
           '<p class="resto-cuisine">' + r.cuisineLabel + " · " + r.area + "</p>" +
           '<div class="resto-meta">' +
             "<span>" + r.deliveryTime + "</span>" +
-            "<span>توصيل " + money(fee) + "</span>" +
-            "<span>أقل طلب " + money(r.minOrder) + "</span>" +
+            "<span>توصيل " + (fee === 0 ? "مجاني" : money(fee)) + "</span>" +
+            (Number(r.minOrder || 0) > 0 ? "<span>أقل طلب " + money(r.minOrder) + "</span>" : "") +
           "</div>" +
           (isOpenNow(r) ? "" : '<p class="closed-miss">' + closedNote(r) + "</p>") +
           (ok ? "" : '<p class="area-miss">مش بيوصّل لمنطقة ' + areaLabel() + "</p>") +
@@ -474,8 +474,8 @@
       "</span>" +
       '<span class="rail-body">' +
         '<span class="rail-name">' + r.name + "</span>" +
-        '<span class="rail-meta">' + r.deliveryTime + " · " + money(railFee) + "</span>" +
-        '<span class="rail-min">أقل طلب ' + money(r.minOrder) + "</span>" +
+        '<span class="rail-meta">' + r.deliveryTime + " · " + (railFee === 0 ? "مجاني" : money(railFee)) + "</span>" +
+        (Number(r.minOrder || 0) > 0 ? '<span class="rail-min">أقل طلب ' + money(r.minOrder) + "</span>" : "") +
       "</span></button>";
   }
 
@@ -531,11 +531,22 @@
     $("#restoCover").alt = r.name;
     $("#restoName").textContent = r.name;
     $("#restoCuisine").textContent = r.cuisineLabel + " · " + r.area;
+    var feeNow = areaFeeFor(r);
+    var minNow = Number(r.minOrder || 0);
     $("#restoStats").innerHTML =
       '<span class="stat"><strong>' + Number(r.rating).toFixed(1) + " ★</strong><small>" + (r.reviewCount ? "التقييم · " + r.reviewCount + " مراجعة" : "التقييم") + "</small></span>" +
       '<span class="stat"><strong>' + r.deliveryTime + "</strong><small>وقت التوصيل</small></span>" +
-      '<span class="stat"><strong>' + money(r.deliveryFee) + "</strong><small>التوصيل</small></span>" +
-      '<span class="stat"><strong>' + money(r.minOrder) + "</strong><small>أقل طلب</small></span>";
+      '<span class="stat"><strong>' + (feeNow === 0 ? "مجاني" : money(feeNow)) + "</strong><small>التوصيل</small></span>" +
+      (minNow > 0 ? '<span class="stat"><strong>' + money(minNow) + "</strong><small>أقل طلب</small></span>" : "");
+
+    var freeNote = $("#restoFreeNote");
+    if (freeNote) {
+      var freeOver = Number(r.freeDeliveryOver || 0);
+      freeNote.hidden = !freeOver;
+      freeNote.textContent = freeOver
+        ? "توصيل مجاني للطلبات فوق " + money(freeOver) + (state.area ? " لمنطقة " + areaLabel() : "") + "."
+        : "";
+    }
 
     var note = $("#restoPlaceholder");
     if (isPlaceholderNumber(r.whatsappNumber)) {
