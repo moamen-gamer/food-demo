@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=49">
+<link rel="stylesheet" href="admin.css?v=50">
 </head>
 <body class="admin-body">
 
@@ -663,6 +663,7 @@
     <h3 id="dishFormTitle">صنف جديد</h3>
     <form id="dishForm" class="admin-form" novalidate>
       <input type="hidden" id="dId">
+      <p class="err-block" id="dishErr" hidden></p>
       <div class="field">
         <label for="dName">اسم الصنف</label>
         <input id="dName" type="text" required placeholder="مثال: كشري وسط">
@@ -711,7 +712,6 @@
         <button class="btn btn-sm btn-outline" type="button" id="dOptAddGroup">+ مجموعة خيارات</button>
         <em class="field-hint">مثال: مجموعة "الحجم" فيها صغير ووسط وكبير بسعر زيادة لكل واحد. لو سبتها فاضية، الصنف بيتحفظ من غير خيارات.</em>
       </div>
-      <p class="err-block" id="dishErr" hidden></p>
       <div class="form-actions">
         <button class="btn btn-primary" type="submit" id="dishSaveBtn">حفظ الصنف</button>
         <button class="btn btn-outline" type="button" id="dishCancelBtn">إلغاء</button>
@@ -727,7 +727,7 @@
 <script src="admin-config.js?v=18"></script>
 <script>window.AF_APP_ID = "restaurant";</script>
 <script src="data-provider.js?v=43"></script>
-<script src="admin.js?v=54"></script>
+<script src="admin.js?v=55"></script>
     <script src="push.js?v=1" defer></script>
 <script src="update.js?v=1" defer></script>
 </body>

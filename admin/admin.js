@@ -65,12 +65,12 @@
     return "../customer/" + v;
   }
   var toastTimer = null;
-  function toast(msg) {
+  function toast(msg, ms) {
     var el = $("#toast");
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, ms || 2200);
   }
   function showError(el, msg) {
     el.textContent = msg;
@@ -2197,7 +2197,16 @@
         var f2 = $("#dPrice").closest(".field"); f2.classList.add("invalid");
         $('[data-err="dPrice"]', f2).textContent = "السعر لازم يكون أكبر من صفر"; ok = false;
       }
-      if (!ok) return;
+      if (!ok) {
+        var firstBad = $("#dishForm .field.invalid");
+        if (firstBad && firstBad.scrollIntoView) firstBad.scrollIntoView({ block: "center" });
+        showError($("#dishErr"), "مش هينفع نحفظ قبل ما تصلّح الحقول اللي فوق.");
+        return;
+      }
+      if (!state.restoId) {
+        showError($("#dishErr"), "الحفظ فشل: مش عارفين المطعم بتاعك. اقفل الصفحة وافتحها تاني وسجّل دخول.");
+        return;
+      }
 
       var dish = {
         id: $("#dId").value || "",
@@ -2222,15 +2231,45 @@
       };
       var btn = $("#dishSaveBtn");
       btn.disabled = true;
+      btn.textContent = "بيتحفظ...";
+      showError($("#dishErr"), "");
+      var savedId = dish.id;
       provider.saveDish(dish)
-        .then(function () {
+        .then(function (saved) {
           btn.disabled = false;
+          btn.textContent = "حفظ الصنف";
+          savedId = (saved && saved.id) || savedId;
+          state.flashDish = savedId || "";
           $("#dishBackdrop").hidden = true;
-          toast("اتحفظ الصنف");
-          return loadAll();
+          toast("تم حفظ الصنف بنجاح", 3000);
+          if (typeof showSection === "function") {
+            try {
+              $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x.dataset.tab === "menu"); });
+              showSection("dishes");
+            } catch (e) {}
+          }
+          return loadAll().then(function () { focusSavedDish(savedId); });
         })
-        .catch(function (err) { btn.disabled = false; showError($("#dishErr"), "الحفظ فشل: " + err.message); });
+        .catch(function (err) {
+          btn.disabled = false;
+          btn.textContent = "حفظ الصنف";
+          var m = String((err && err.message) || "").trim();
+          showError($("#dishErr"), "الحفظ فشل: " + (m || "حاول تاني، ولو كرر معاك اقفل الصفحة وافتحها."));
+          var sheet = document.querySelector("#dishBackdrop .sheet");
+          if (sheet) sheet.scrollTop = 0;
+          if ($("#dishErr").scrollIntoView) $("#dishErr").scrollIntoView({ block: "center" });
+        });
     });
+
+    // بعد الحفظ: نروح للمنيو ونورّي الصنف اللي اتحفظ
+    function focusSavedDish(id) {
+      var card = id ? document.querySelector('#dishList [data-dish="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]') : null;
+      if (!card) return;
+      card.classList.add("dish-saved");
+      try { card.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      catch (e) { card.scrollIntoView(); }
+      setTimeout(function () { card.classList.remove("dish-saved"); }, 4000);
+    }
 
     // رفع الصور (لو المزوّد بيدعمها)
     function wireUpload(inputSel, targetSel, stateSel) {
