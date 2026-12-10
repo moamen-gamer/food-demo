@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="../admin/admin.css?v=39">
+<link rel="stylesheet" href="../admin/admin.css?v=40">
 </head>
 <body class="admin-body">
 
@@ -67,7 +67,7 @@
       <button class="tab-btn" id="tabStats" data-tab="stats">الأرقام</button>
       <button class="tab-btn" id="tabCustomers" data-tab="customers">العملاء</button>
       <button class="tab-btn" id="tabComm" data-tab="comm">الحساب</button>
-      <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف</button>
+      <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف<span class="tab-badge" id="restosBadge" hidden></span></button>
       <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
       <button class="tab-btn" id="tabSettings" data-tab="settings">الإعدادات</button>
     </nav>
@@ -90,6 +90,16 @@
           <small>مستني موافقتك</small>
         </span>
         <button class="btn btn-sm btn-primary" type="button" id="noaShow">اعرض</button>
+      </div>
+      <div class="new-order-alert owner-linked-alert" id="ownerLinkedAlert" hidden>
+        <span class="noa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M17 11l2 2 4-4"/></svg>
+        </span>
+        <span class="noa-txt">
+          <strong id="olaTitle">مطعم جديد سجل</strong>
+          <small id="olaSub">اتربط صاحبه بالإيميل</small>
+        </span>
+        <button class="btn btn-sm btn-primary" type="button" id="olaShow">اعرض</button>
       </div>
       <div class="order-tools">
         <div class="chip-row" id="orderRange">
@@ -610,6 +620,6 @@
 <script src="../admin/admin-config.js?v=18"></script>
 <script src="../admin/data-provider.js?v=34"></script>
 <script>window.AF_ADMIN_APP = true; window.AF_APP_ID = "admin";</script>
-<script src="../admin/admin.js?v=38"></script>
+<script src="../admin/admin.js?v=39"></script>
 </body>
 </html>

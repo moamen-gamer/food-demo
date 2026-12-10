@@ -273,6 +273,34 @@
     return state.dishes.filter(function (d) { return d.restaurantId === restoId; });
   }
 
+  /* ---- تنبيه صاحب المنصة لما مطعم يتربط بحساب ---- */
+  var LINKED_SEEN_KEY = "af_owner_linked_seen_v1";
+  function seenLinked() {
+    try { return JSON.parse(localStorage.getItem(LINKED_SEEN_KEY) || "[]") || []; } catch (e) { return []; }
+  }
+  function markLinkedSeen(ids) {
+    var seen = seenLinked();
+    (ids || []).forEach(function (id) { if (seen.indexOf(id) === -1) seen.push(id); });
+    try { localStorage.setItem(LINKED_SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
+  }
+  function freshLinked() {
+    var seen = seenLinked();
+    return (state.restos || []).filter(function (r) { return r.ownerId && seen.indexOf(r.id) === -1; });
+  }
+  function renderOwnerLinkedAlert() {
+    var badge = $("#restosBadge");
+    var box = $("#ownerLinkedAlert");
+    var fresh = isAdminRole() ? freshLinked() : [];
+    if (badge) { badge.hidden = fresh.length === 0; badge.textContent = String(fresh.length); }
+    if (!box) return;
+    box.hidden = fresh.length === 0;
+    if (!fresh.length) return;
+    $("#olaTitle").textContent = fresh.length === 1
+      ? "مطعم جديد سجل: " + fresh[0].name
+      : fresh.length + " مطاعم سجلوا حساب";
+    $("#olaSub").textContent = fresh.map(function (r) { return r.ownerEmail || r.name; }).slice(0, 2).join(" · ");
+  }
+
   function renderRestos() {
     var list = state.restos.slice().sort(function (a, b) {
       return (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.name).localeCompare(String(b.name), "ar");
@@ -295,7 +323,11 @@
             '<span class="ai-sub">' + esc(r.area || "—") + " · " + esc(r.cuisineLabel || r.cuisine || "") + " · " + count + " صنف</span>" +
             '<span class="ai-sub">توصيل ' + money(r.deliveryFee) + " · أقل طلب " + money(r.minOrder) + "</span>" +
             '<span class="ai-sub">مواعيد: ' + esc(hoursLabel(r)) + ((r.closedDays || []).length ? " · إجازة " + r.closedDays.length + " يوم" : "") + "</span>" +
+            '<span class="ai-sub owner-line' + (r.ownerId ? " is-linked" : "") + '">' +
+              (r.ownerId ? "الحساب مربوط" + (r.ownerEmail ? " · " + esc(r.ownerEmail) : "") : "مفيش حساب مربوط") +
+            "</span>" +
           "</div>" +
+          '<span class="pill owner-pill' + (r.ownerId ? " on" : " off") + '">' + (r.ownerId ? "مربوط" : "مش مربوط") + "</span>" +
           '<span class="pill' + (isOpenNow(r) ? "" : " off") + '">' + (isOpenNow(r) ? "مفتوح" : "مقفول") + "</span>" +
           '<div class="ai-actions">' +
             '<button class="link-btn" data-act="dishes">الأصناف</button>' +
@@ -304,6 +336,7 @@
           "</div>" +
         "</li>";
     }).join("");
+    renderOwnerLinkedAlert();
   }
 
   /* ---------------- محرر المطعم ---------------- */
@@ -1485,6 +1518,16 @@
         toast("مقدرناش: " + err.message);
       });
     });
+    if ($("#olaShow")) $("#olaShow").addEventListener("click", function () {
+      markLinkedSeen(freshLinked().map(function (r) { return r.id; }));
+      renderOwnerLinkedAlert();
+      $("#tabRestos").click();
+    });
+    if ($("#tabRestos")) $("#tabRestos").addEventListener("click", function () {
+      markLinkedSeen(freshLinked().map(function (r) { return r.id; }));
+      renderOwnerLinkedAlert();
+    });
+
     $("#noaShow").addEventListener("click", function () {
       var chip = $('#orderFilters [data-filter="new"]');
       if (chip) chip.click();

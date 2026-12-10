@@ -777,3 +777,11 @@ select.order-search { appearance: none; background-image: none; }
 .owner-create { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .owner-create .field { margin: 8px 0; }
 .link-btn.center { display: block; margin: 12px auto 0; text-align: center; }
+
+/* تنبيه ربط حساب مطعم جديد */
+.owner-linked-alert { border-color: #b7e4c7; background: #f2fbf5; }
+.owner-linked-alert .noa-ico { background: #e6f7ee; color: #127a4a; }
+.ai-sub.owner-line { color: #64748b; }
+.ai-sub.owner-line.is-linked { color: #127a4a; font-weight: 800; }
+.pill.owner-pill.on { background: #e6f7ee; color: #127a4a; }
+.pill.owner-pill.off { background: #f1f5f9; color: #64748b; }
