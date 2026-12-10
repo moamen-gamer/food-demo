@@ -486,6 +486,21 @@
           return (rows || []).map(dishFromRow);
         });
       },
+      saveRestaurantState: function (st) {
+        var body = {
+          is_open: st.isOpen !== false,
+          open_time: st.openTime ? st.openTime : null,
+          close_time: st.closeTime ? st.closeTime : null,
+          closed_days: Array.isArray(st.closedDays) ? st.closedDays : []
+        };
+        return api("/rest/v1/restaurants?id=eq." + encodeURIComponent(st.id), {
+          method: "PATCH",
+          headers: { "Prefer": "return=representation" },
+          body: JSON.stringify(body)
+        }).then(function (rows) {
+          return rows && rows[0] ? restoFromRow(rows[0]) : null;
+        });
+      },
       saveRestaurant: function (r) {
         var row = restoToRow(r);
         if (!row.id) row.id = uid("resto");

@@ -202,6 +202,7 @@
     var from = $("#osFrom").value || "";
     var to = $("#osTo").value || "";
     if (from && to && from >= to) { toast("وقت القفل لازم يكون بعد وقت الفتح"); return; }
+    var isAdmin = state.role === "admin";
     var patch = {
       id: mine.id, name: mine.name, cuisine: mine.cuisine, cuisineLabel: mine.cuisineLabel,
       area: mine.area, cover: mine.cover, rating: mine.rating, deliveryTime: mine.deliveryTime,
@@ -210,9 +211,12 @@
       sortOrder: mine.sortOrder, areas: mine.areas, areaFees: mine.areaFees,
       isOpen: $("#osOpen").checked, openTime: from, closeTime: to, closedDays: mine.closedDays || []
     };
+    var shopState = {
+      id: mine.id, isOpen: $("#osOpen").checked, openTime: from, closeTime: to, closedDays: mine.closedDays || []
+    };
     var btn = $("#osSave");
     btn.disabled = true;
-    provider.saveRestaurant(patch).then(function (saved) {
+    (isAdmin ? provider.saveRestaurant(patch) : provider.saveRestaurantState(shopState)).then(function (saved) {
       var i = state.restos.findIndex(function (r) { return r.id === mine.id; });
       if (i > -1) state.restos[i] = saved;
       renderOwnerShop();
