@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Alex Food">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=32">
+<link rel="stylesheet" href="styles.css?v=33">
 </head>
 <body>
 
@@ -392,6 +392,20 @@
       <button class="btn btn-primary" id="custLoginBtn" type="submit">دخول / إنشاء حساب</button>
     </form>
 
+    <div class="card-box" id="custCodeForm" hidden>
+      <h3 class="box-title">كود التحقق</h3>
+      <p class="box-sub">بعتنالك كود من ٦ أرقام على <strong id="custCodePhone"></strong> عشان نتأكد إن الرقم بتاعك.</p>
+      <label class="field"><span>الكود</span>
+        <input id="custCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+      </label>
+      <p class="err" id="custCodeErr"></p>
+      <button class="btn btn-primary" id="custCodeBtn" type="button">تأكيد ودخول</button>
+      <div class="code-actions">
+        <button type="button" class="link-btn" id="custCodeResend">مبعتش؟ ابعت تاني</button>
+        <button type="button" class="link-btn" id="custCodeBack">تغيير الرقم</button>
+      </div>
+    </div>
+
     <div id="custSignedIn" hidden>
       <div class="card-box points-box" id="pointsCard">
         <div class="points-head">
@@ -412,6 +426,12 @@
         <label class="field"><span>رقم الموبايل</span>
           <input id="custPPhone" type="tel" inputmode="tel" autocomplete="tel">
         </label>
+        <div id="custPPhoneVerify" hidden>
+          <p class="muted small" id="custPPhoneHint">بعتنالك كود على الرقم الجديد. اكتبه عشان نحفظه.</p>
+          <label class="field"><span>كود التحقق</span>
+            <input id="custPCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+          </label>
+        </div>
         <p class="err" id="custPErr"></p>
         <button class="btn btn-primary btn-sm" id="custPSave" type="button">حفظ البيانات</button>
       </div>
@@ -540,7 +560,7 @@
 <script src="restaurants.js?v=24"></script>
 <script src="data-loader.js?v=27"></script>
 <script src="areas.js?v=27"></script>
-<script src="customer.js?v=33"></script>
+<script src="customer.js?v=34"></script>
 <script src="splash.js?v=1"></script>
 <script src="update.js?v=2" defer></script>
 <script src="app.js?v=40"></script>
@@ -553,7 +573,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v53";
+    var CACHE = "alexfood-shell-v54";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {

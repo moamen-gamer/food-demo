@@ -25,6 +25,12 @@
     ratingText: "",
     err: "",
     perr: "",
+    pending: null,
+    code: "",
+    codeErr: "",
+    codeBusy: false,
+    pendPhone: null,
+    tick: null,
     points: { balance: 0, history: [], rules: {} }
   };
 
@@ -154,17 +160,82 @@
     if (empty) empty.hidden = hist.length > 0;
   }
 
-  function login(phone, name) {
-    S.busy = true; S.err = ""; render();
-    return rpc("customer_start", { p_phone: phone, p_name: name }).then(function (data) {
-      saveToken(data.token);
-      return refresh();
+  /* ---------------- الدخول بكود تحقق ---------------- */
+  function maskPhone(p) {
+    var s = String(p || "");
+    return s.length > 6 ? s.slice(0, 4) + "•••" + s.slice(-3) : s;
+  }
+
+  function requestErrMsg(m) {
+    if (m.indexOf("TOO_MANY_REQUESTS") > -1) return "طلبت أكواد كتير على الرقم ده، استنى شوية وجرب تاني";
+    if (m.indexOf("PHONE_INVALID") > -1) return "الرقم مش صح — اكتب 11 رقم يبدأ بـ 01";
+    return "مقدرناش نبعت الكود دلوقتي، جرب تاني";
+  }
+
+  function startTick() {
+    if (S.tick) clearInterval(S.tick);
+    S.tick = setInterval(function () {
+      if (!S.pending && !S.pendPhone) { clearInterval(S.tick); S.tick = null; return; }
+      renderCodeBits();
+    }, 1000);
+  }
+
+  function renderCodeBits() {
+    var el = $("#custCodeResend");
+    if (el && S.pending) {
+      var left = Math.ceil((S.pending.resendAt - Date.now()) / 1000);
+      el.disabled = left > 0;
+      el.textContent = left > 0 ? "ابعت تاني بعد " + left + " ث" : "مبعتش؟ ابعت تاني";
+    }
+    var msg = $("#custCodeErr");
+    if (msg && S.pending && !S.codeErr && Date.now() > S.pending.expiresAt) {
+      msg.textContent = "الكود انتهى، اطلب كود جديد";
+    }
+  }
+
+  function requestCode(phone, name) {
+    S.busy = true; S.err = ""; S.codeErr = ""; render();
+    return rpc("customer_request_code", { p_phone: phone }).then(function (d) {
+      S.pending = {
+        challenge: d.challenge,
+        phone: d.phone,
+        name: name,
+        expiresAt: Date.now() + (Number(d.expires_in) || 300) * 1000,
+        resendAt: Date.now() + 60000
+      };
+      S.code = "";
+      startTick();
+      render();
+      var inp = $("#custCode");
+      if (inp) { inp.value = ""; try { inp.focus(); } catch (e) {} }
     }).catch(function (e) {
-      S.err = String(e.message || "").indexOf("PHONE_INVALID") >= 0
-        ? "الرقم مش صح — اكتب 11 رقم يبدأ بـ 01"
-        : "مقدرناش ندخل الحساب دلوقتي، جرب تاني";
+      S.err = requestErrMsg(String((e && e.message) || ""));
       throw e;
     }).finally(function () { S.busy = false; render(); });
+  }
+
+  function verifyCode() {
+    if (!S.pending || S.codeBusy) return Promise.resolve();
+    var code = String(S.code || "").replace(/\D/g, "");
+    if (code.length !== 6) { S.codeErr = "الكود 6 أرقام"; render(); return Promise.resolve(); }
+    S.codeBusy = true; S.codeErr = ""; render();
+    return rpc("customer_verify_code", {
+      p_challenge: S.pending.challenge, p_code: code, p_name: S.pending.name
+    }).then(function (d) {
+      saveToken(d.token);
+      S.pending = null; S.code = ""; S.codeBusy = false;
+      if (S.tick) { clearInterval(S.tick); S.tick = null; }
+      render();
+      return refresh();
+    }).catch(function (e) {
+      var m = String((e && e.message) || "");
+      S.codeErr = m.indexOf("CODE_WRONG") > -1 ? "الكود مش صح، جرب تاني"
+        : m.indexOf("CODE_EXPIRED") > -1 ? "الكود انتهى، اطلب كود جديد"
+        : m.indexOf("CODE_LOCKED") > -1 ? "جربت كتير، اطلب كود جديد"
+        : m.indexOf("CODE_INVALID") > -1 ? "اطلب كود جديد واكتبه هنا"
+        : "مقدرناش نتأكد من الكود دلوقتي";
+      render();
+    }).finally(function () { S.codeBusy = false; render(); });
   }
 
   function logout() {
@@ -402,20 +473,58 @@
   function saveProfile() {
     var name = ($("#custPName").value || "").trim();
     var phone = ($("#custPPhone").value || "").replace(/[\s-]/g, "");
+    var code = (($("#custPCode") && $("#custPCode").value) || "").replace(/\D/g, "");
     S.perr = "";
     if (name.length < 2) { S.perr = "اكتب اسمك (حرفين على الأقل)"; render(); return; }
     if (!/^01[0125][0-9]{8}$/.test(phone)) { S.perr = "اكتب رقم موبايل صحيح من 11 رقم يبدأ بـ 01"; render(); return; }
+
+    var curLocal = String((S.customer && S.customer.phone) || "").replace(/^\+20/, "0");
+    var phoneChanged = !!curLocal && phone !== curLocal;
+
+    if (phoneChanged && !S.pendPhone) {
+      rpc("customer_request_code", { p_phone: phone }).then(function (d) {
+        S.pendPhone = { challenge: d.challenge, phone: d.phone };
+        S.perr = "";
+        render();
+        window.AF && window.AF.toast("بعتنالك كود على الرقم الجديد");
+      }).catch(function (e) {
+        var m = String((e && e.message) || "");
+        S.perr = m.indexOf("TOO_MANY_REQUESTS") > -1
+          ? "طلبت أكواد كتير على الرقم ده، استنى شوية"
+          : m.indexOf("PHONE_INVALID") > -1 ? "الرقم مش صح"
+          : "مقدرناش نبعت الكود على الرقم ده";
+        render();
+      });
+      return;
+    }
+    if (phoneChanged && code.length !== 6) {
+      S.perr = "اكتب كود التحقق اللي وصلك على الرقم الجديد";
+      render();
+      return;
+    }
+
+    var body = { p_token: S.token, p_name: name, p_phone: phone };
+    if (phoneChanged) { body.p_challenge = S.pendPhone.challenge; body.p_code = code; }
+
     var btn = $("#custPSave");
     if (btn) { btn.disabled = true; btn.textContent = "بنحفظ..."; }
-    rpc("customer_update_profile", { p_token: S.token, p_name: name, p_phone: phone }).then(function () {
+    rpc("customer_update_profile", body).then(function () {
+      S.pendPhone = null;
+      var pc = $("#custPCode");
+      if (pc) pc.value = "";
       return refresh();
     }).then(function () {
       window.AF && window.AF.toast("بياناتك اتحدثت");
     }).catch(function (e) {
       var m = String((e && e.message) || "");
-      S.perr = m.indexOf("PHONE_TAKEN") > -1 ? "الرقم ده مستخدم بحساب تاني"
-        : m.indexOf("PHONE_INVALID") > -1 ? "الرقم مش صح"
-        : "مقدرناش نحفظ البيانات دلوقتي";
+      if (m.indexOf("PHONE_VERIFY_REQUIRED") > -1) {
+        S.pendPhone = null;
+        S.perr = "الكود مش صح أو انتهى — دوس حفظ تاني وهنبعت كود جديد";
+      } else {
+        S.perr = m.indexOf("PHONE_TAKEN") > -1 ? "الرقم ده مستخدم بحساب تاني"
+          : m.indexOf("PHONE_INVALID") > -1 ? "الرقم مش صح"
+          : "مقدرناش نحفظ البيانات دلوقتي";
+      }
       render();
     }).then(function () {
       var b = $("#custPSave");
@@ -428,7 +537,20 @@
     var card = $("#accName");
     if (!card) return;
     var signedIn = !!S.customer;
-    $("#custLoginForm").hidden = signedIn;
+    $("#custLoginForm").hidden = signedIn || !!S.pending;
+    var cf = $("#custCodeForm");
+    if (cf) {
+      cf.hidden = signedIn || !S.pending;
+      if (S.pending) {
+        var cp = $("#custCodePhone");
+        if (cp) cp.textContent = maskPhone(S.pending.phone);
+        var ce = $("#custCodeErr");
+        if (ce) ce.textContent = S.codeErr || "";
+        var cb = $("#custCodeBtn");
+        if (cb) { cb.disabled = !!S.codeBusy; cb.textContent = S.codeBusy ? "بنتأكد..." : "تأكيد ودخول"; }
+        renderCodeBits();
+      }
+    }
     $("#custSignedIn").hidden = !signedIn;
     $("#custAddrForm").hidden = signedIn ? $("#custAddrForm").hidden : true;
     $("#accName").textContent = signedIn ? (S.customer.name || "عميل") : "زائر";
@@ -437,7 +559,9 @@
     $("#accAddress").textContent = signedIn && def ? (def.area_name + " · " + def.details) : "";
     $("#custLoginErr").textContent = S.err || "";
     var pn = $("#custPName"), pp = $("#custPPhone");
-    if (pn && pp && signedIn && document.activeElement !== pn && document.activeElement !== pp) {
+    var pv = $("#custPPhoneVerify");
+    if (pv) pv.hidden = !S.pendPhone;
+    if (pn && pp && signedIn && !S.pendPhone && document.activeElement !== pn && document.activeElement !== pp) {
       pn.value = S.customer.name || "";
       pp.value = phonePretty(S.customer.phone);
     }
@@ -546,7 +670,33 @@
       var phone = $("#custPhone").value.replace(/[\s-]/g, "");
       if (!/^01[0125][0-9]{8}$/.test(phone)) { S.err = "اكتب رقم موبايل صحيح من 11 رقم يبدأ بـ 01"; render(); return; }
       if (name.length < 2) { S.err = "اكتب اسمك (حرفين على الأقل)"; render(); return; }
-      login(phone, name).catch(function () {});
+      requestCode(phone, name).catch(function () {});
+    });
+    var codeBtn = $("#custCodeBtn");
+    if (codeBtn) codeBtn.addEventListener("click", function () { verifyCode().catch(function () {}); });
+    var codeInp = $("#custCode");
+    if (codeInp) {
+      codeInp.addEventListener("input", function () {
+        var v = codeInp.value.replace(/\D/g, "").slice(0, 6);
+        if (codeInp.value !== v) codeInp.value = v;
+        S.code = v;
+        if (v.length === 6) verifyCode().catch(function () {});
+      });
+      codeInp.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); verifyCode().catch(function () {}); }
+      });
+    }
+    var resendBtn = $("#custCodeResend");
+    if (resendBtn) resendBtn.addEventListener("click", function () {
+      if (!S.pending) return;
+      if (Date.now() < S.pending.resendAt) return;
+      requestCode(S.pending.phone, S.pending.name).catch(function () {});
+    });
+    var backBtn = $("#custCodeBack");
+    if (backBtn) backBtn.addEventListener("click", function () {
+      S.pending = null; S.code = ""; S.codeErr = "";
+      if (S.tick) { clearInterval(S.tick); S.tick = null; }
+      render();
     });
     var addBtn = $("#custAddAddr");
     if (addBtn) addBtn.addEventListener("click", function () { openAddrForm(null); });
