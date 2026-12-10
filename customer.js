@@ -69,15 +69,18 @@
 
   function fillAreas() {
     var sel = $("#custAddrArea");
-    if (!sel || !window.ALEX_AREAS || sel.dataset.ready === "1") return;
+    if (!sel || !window.ALEX_AREAS) return;
     var html = '<option value="">اختار المنطقة</option>';
     window.ALEX_AREAS.forEach(function (g) {
       html += '<optgroup label="' + esc(g.name) + '">';
-      g.areas.forEach(function (a) { html += '<option value="' + a.id + '">' + esc(a.name) + "</option>"; });
+      g.areas.forEach(function (a) {
+        var on = window.isAreaActive ? window.isAreaActive(a.id) : true;
+        html += '<option value="' + a.id + '"' + (on ? "" : " disabled") + ">" +
+          esc(a.name) + (on ? "" : " — قريبًا") + "</option>";
+      });
       html += "</optgroup>";
     });
     sel.innerHTML = html;
-    sel.dataset.ready = "1";
   }
 
   /* ---------------- الجلسة ---------------- */
@@ -134,6 +137,10 @@
     var areaId = $("#custAddrArea").value;
     var details = $("#custAddrDetails").value.trim();
     if (!areaId) { window.AF && window.AF.toast("اختار المنطقة"); return; }
+    if (window.isAreaActive && !window.isAreaActive(areaId)) {
+      window.AF && window.AF.toast("المنطقة دي لسه مش متاحة للتوصيل — اختار منطقة متاحة");
+      return;
+    }
     if (details.length < 4) { window.AF && window.AF.toast("اكتب الشارع ورقم العمارة"); return; }
     S.busy = true; render();
     rpc("customer_save_address", {

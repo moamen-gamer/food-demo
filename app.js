@@ -105,7 +105,9 @@
     window.ALEX_AREAS.forEach(function (g) {
       html += '<optgroup label="' + g.name + '">';
       g.areas.forEach(function (a) {
-        html += '<option value="' + a.id + '"' + (a.id === cur ? " selected" : "") + '>' + a.name + "</option>";
+        var on = window.isAreaActive ? window.isAreaActive(a.id) : true;
+        html += '<option value="' + a.id + '"' + (a.id === cur ? " selected" : "") +
+          (on ? "" : " disabled") + ">" + a.name + (on ? "" : " — قريبًا") + "</option>";
       });
       html += "</optgroup>";
     });
@@ -782,7 +784,8 @@
       subtotal: order.subtotal,
       delivery_fee: order.delivery,
       total: order.total,
-      customer_id: (window.CUSTOMER_UI && window.CUSTOMER_UI.customerId) ? window.CUSTOMER_UI.customerId() : null
+      customer_id: (window.CUSTOMER_UI && window.CUSTOMER_UI.customerId) ? window.CUSTOMER_UI.customerId() : null,
+      area_id: order.areaId || null
     };
     var items = order.items.map(function (l) {
       return {
@@ -848,6 +851,15 @@
     var r = cartResto();
     if (!lines.length || !r) { toast("السلة فاضية — اختار مطعم وأكلك الأول"); go("cart"); return; }
     if (!isOpenNow(r)) { toast(r.name + " مقفول دلوقتي — " + closedNote(r) + ". جرّب تطلب لما يفتح."); return; }
+    if (!state.area) {
+      toast("اختار منطقة التوصيل الأول عشان نعرف نوصّلك");
+      if ($("#areasBackdrop")) $("#areasBackdrop").hidden = false;
+      return;
+    }
+    if (window.isAreaActive && !window.isAreaActive(state.area.id)) {
+      toast("منطقة " + areaLabel() + " لسه مش متاحة للتوصيل — اختار منطقة متاحة من فوق");
+      return;
+    }
 
     var t = totals();
     if (t.subtotal < t.minOrder) {
@@ -862,6 +874,8 @@
       number: String(now.getTime()).slice(-5),
       restaurantId: r.id,
       restaurantName: r.name,
+      areaId: state.area ? state.area.id : null,
+      areaName: areaLabel(),
       name: $("#fName").value.trim(),
       phone: $("#fPhone").value.trim(),
       address: $("#fAddress").value.trim(),
@@ -1072,6 +1086,14 @@
     $("#supportWa").href = buildWaLink(C.whatsappNumber, "مرحبًا " + C.brandName + "، عندي سؤال بخصوص طلب.");
     $("#aboutBrand").textContent = C.brandName;
     $("#areasList").innerHTML = C.deliveryAreas.map(function (a) { return "<li>" + a + "</li>"; }).join("");
+
+    // لو المنطقة اللي محفوظة بقت مقفولة، نفضّيها ونقول للعميل يختار منطقة متاحة
+    if (state.area && window.isAreaActive && !window.isAreaActive(state.area.id)) {
+      var goneName = state.area.name;
+      state.area = null;
+      try { localStorage.removeItem(STORE.area); } catch (e) {}
+      toast("منطقة " + goneName + " لسه مش متاحة للتوصيل — اختار منطقة متاحة من فوق");
+    }
 
     renderChips();
     renderAreaSelect();

@@ -79,6 +79,18 @@
         .catch(function () {});
     })
     .then(function () {
+      // المناطق المتاحة للتوصيل (بتتظبط من اللوحة) — اللي مش متاح بيظهر «قريبًا»
+      return fetch(url + "/rest/v1/area_status?select=area_id,active", { headers: headers })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rows) {
+          if (!Array.isArray(rows)) return;
+          var map = {};
+          rows.forEach(function (x) { if (x && x.area_id) map[x.area_id] = !!x.active; });
+          window.AREA_ACTIVE = map;
+        })
+        .catch(function () {});
+    })
+    .then(function () {
       // تقييمات حقيقية: لو فيه مراجعات، المتوسط بيحل محل الرقم التجريبي
       return fetch(url + "/rest/v1/rpc/restaurant_ratings", {
         method: "POST",

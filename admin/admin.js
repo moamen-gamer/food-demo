@@ -9,7 +9,7 @@
   var providerError = null;
   try { provider = window.AdminData.create(cfg); } catch (e) { providerError = e.message; }
 
-  var state = { restos: [], dishes: [], restoId: null, dishesCache: {},
+  var state = { restos: [], dishes: [], restoId: null, dishesCache: {}, areaActive: {},
                 orders: [], orderFilter: "new", role: "admin", me: null,
                 knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null, statsPeriod: 'month', dishOptions: [] };
 
@@ -792,6 +792,57 @@
     $("#settingsUpdated").textContent = s.updated_at ? ("آخر تحديث: " + dateShort(s.updated_at)) : "";
   }
 
+  /* ---------------- مناطق التوصيل المتاحة ---------------- */
+  function loadAreaStatus() {
+    if (!provider || !provider.panelAreaStatus) return Promise.resolve();
+    return provider.panelAreaStatus().then(function (rows) {
+      var map = {};
+      (rows || []).forEach(function (r) { if (r && r.area_id) map[r.area_id] = !!r.active; });
+      state.areaActive = map;
+      renderAreaStatus();
+    }).catch(function (e) { toast("مقدرناش نجيب حالة المناطق: " + e.message); });
+  }
+
+  function renderAreaStatus() {
+    var box = $("#areasAvailList");
+    if (!box) return;
+    var map = state.areaActive || {};
+    var active = 0;
+    var html = "";
+    (window.ALEX_AREAS || []).forEach(function (g) {
+      html += '<p class="area-group-title">' + esc(g.name) + "</p>";
+      html += '<div class="area-toggle-row">';
+      g.areas.forEach(function (a) {
+        var on = map[a.id] === true;
+        if (on) active += 1;
+        html += '<button type="button" class="area-toggle' + (on ? " on" : "") + '" data-area="' + esc(a.id) + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+          esc(a.name) + (on ? "" : '<span class="soon">قريبًا</span>') + "</button>";
+      });
+      html += "</div>";
+    });
+    box.innerHTML = html;
+    var sum = $("#areasAvailSummary");
+    if (sum) {
+      sum.textContent = active
+        ? "متاح للعملاء دلوقتي: " + active + " منطقة."
+        : "مفيش ولا منطقة متاحة — العميل مش هيقدر يختار منطقة ولا يطلب.";
+    }
+  }
+
+  function toggleArea(id, btn) {
+    var next = (state.areaActive || {})[id] !== true;
+    if (btn) btn.disabled = true;
+    provider.setAreaActive(id, next).then(function () {
+      state.areaActive = state.areaActive || {};
+      state.areaActive[id] = next;
+      renderAreaStatus();
+      toast(next ? "المنطقة بقت متاحة للعملاء" : "المنطقة اتقفلت");
+    }).catch(function (e) {
+      if (btn) btn.disabled = false;
+      toast("مقدرناش نحفظ: " + e.message);
+    });
+  }
+
   function saveSettings() {
     var brand = $("#setBrand").value.trim();
     if (!brand) { toast("اسم المنصة مطلوب"); $("#setBrand").focus(); return; }
@@ -950,8 +1001,14 @@
       $("#tabComm").classList.remove("active");
       showSection("settings");
       loadSettings();
+      loadAreaStatus();
     });
-    $("#settingsRefresh").addEventListener("click", function () { loadSettings(); toast("اتحدثت"); });
+    $("#settingsRefresh").addEventListener("click", function () { loadSettings(); loadAreaStatus(); toast("اتحدثت"); });
+    $("#areasAvailList").addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest(".area-toggle") : null;
+      if (!btn) return;
+      toggleArea(btn.getAttribute("data-area"), btn);
+    });
     $("#settingsForm").addEventListener("submit", function (e) {
       e.preventDefault();
       saveSettings();

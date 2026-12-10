@@ -8,7 +8,7 @@
 <title>لوحة تحكم Alex Food</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=31">
+<link rel="stylesheet" href="admin.css?v=32">
 </head>
 <body class="admin-body">
 
@@ -447,6 +447,13 @@
         <button class="btn btn-primary btn-block" id="settingsSave" type="submit">حفظ الإعدادات</button>
         <p class="muted small" id="settingsUpdated"></p>
       </form>
+
+      <section class="admin-card" id="areasAvailCard">
+        <h3 class="stat-h">مناطق التوصيل المتاحة</h3>
+        <p class="muted small">المنطقة المقفولة بتظهر للعميل في القائمة وعليها «قريبًا» ومش بيقدر يختارها ولا يطلب عليها. دوس على أي منطقة عشان تفتحها أو تقفلها — بيتحفظ على طول.</p>
+        <p class="muted small" id="areasAvailSummary"></p>
+        <div id="areasAvailList"></div>
+      </section>
     </section>
 
   </main>
@@ -520,9 +527,9 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../restaurants.js?v=18"></script>
-<script src="../areas.js?v=21"></script>
+<script src="../areas.js?v=22"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=29"></script>
-<script src="admin.js?v=29"></script>
+<script src="data-provider.js?v=30"></script>
+<script src="admin.js?v=30"></script>
 </body>
 </html>

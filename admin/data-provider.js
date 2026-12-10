@@ -259,6 +259,8 @@
         return Promise.resolve({ brand_name: "Alex Food", brand_tagline: "اطلب من مطاعم إسكندرية", support_phone: "01000000000", whatsapp_number: "201000000000", support_email: "", working_hours: "", address: "", default_delivery_fee: 15, default_min_order: 50, default_commission_rate: 10, updated_at: "" });
       },
       saveSettings: function (patch) { return Promise.resolve(patch); },
+      panelAreaStatus: function () { return Promise.resolve([]); },
+      setAreaActive: function (id, active) { return Promise.resolve({ area_id: id, active: !!active }); },
       setReviewStatus: function () { return Promise.resolve(null); },
       listOrders: function () {
         var raw = [];
@@ -498,6 +500,15 @@
       },
       saveSettings: function (patch) {
         return api("/rest/v1/rpc/panel_save_settings", { method: "POST", body: JSON.stringify({ p_patch: patch }) });
+      },
+      panelAreaStatus: function () {
+        return api("/rest/v1/area_status?select=area_id,active,updated_at&order=area_id.asc");
+      },
+      setAreaActive: function (id, active) {
+        return api("/rest/v1/rpc/panel_set_area_active", {
+          method: "POST",
+          body: JSON.stringify({ p_area: id, p_active: !!active })
+        });
       },
       setReviewStatus: function (id, status) {
         return api("/rest/v1/rpc/panel_review_status", { method: "POST", body: JSON.stringify({ p_id: id, p_status: status }) });

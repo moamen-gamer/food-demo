@@ -144,6 +144,23 @@
   window.areaName = function (id) { return (index[id] || {}).name || ""; };
   window.areaGroupName = function (id) { return (index[id] || {}).groupName || ""; };
 
+  // المنطقة متاحة للطلب؟ الحالة بتيجي من قاعدة البيانات (جدول area_status)
+  // وبتتظبط من اللوحة. لو الحالة مش محمّلة (النت قطع) بنعتبر كل المناطق متاحة
+  // عشان الموقع يفضل شغال — والسيرفر نفسه بيرفض الطلب لو المنطقة مش متاحة.
+  window.isAreaActive = function (id) {
+    var m = window.AREA_ACTIVE;
+    if (!m) return true;
+    return m[id] === true;
+  };
+
+  window.areaActiveCount = function () {
+    var m = window.AREA_ACTIVE;
+    if (!m) return 0;
+    var n = 0;
+    window.ALEX_AREA_FLAT.forEach(function (a) { if (m[a.id] === true) n += 1; });
+    return n;
+  };
+
   // كل المناطق مسطّحة، للبحث
   window.ALEX_AREA_FLAT = Object.keys(index).map(function (k) { return index[k]; });
 })();
