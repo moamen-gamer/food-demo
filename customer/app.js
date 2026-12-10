@@ -489,6 +489,7 @@
     pharmacy: "assets/cat/pharmacy.webp",
     cleaning: "assets/cat/cleaning.webp",
     herbs: "assets/cat/herbs.webp",
+    butcher: "assets/cat/butcher.webp",
     offers: "assets/cat/offers.webp"
   };
 
