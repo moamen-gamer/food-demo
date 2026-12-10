@@ -97,6 +97,22 @@
     return state.area ? state.area.name : "";
   }
 
+  // سطر صغير تحت اختيار المنطقة: بيقول للعميل إيه المتاح دلوقتي
+  function renderAreaNotice() {
+    var el = $("#areaNotice");
+    if (!el) return;
+    var active = (window.areaActiveCount ? window.areaActiveCount() : 0);
+    var total = (window.ALEX_AREA_FLAT || []).length;
+    if (!active || active >= total) { el.hidden = true; return; }
+    var names = (window.ALEX_AREA_FLAT || []).filter(function (a) {
+      return window.isAreaActive && window.isAreaActive(a.id);
+    }).map(function (a) { return a.name; });
+    el.textContent = names.length === 1
+      ? "بنوصّل دلوقتي في " + names[0] + " بس — باقي المناطق قريبًا."
+      : "بنوصّل دلوقتي في: " + names.join("، ") + " — باقي المناطق قريبًا.";
+    el.hidden = false;
+  }
+
   function renderAreaSelect() {
     var sel = $("#areaSelect");
     if (!sel || !window.ALEX_AREAS) return;
@@ -1097,6 +1113,7 @@
 
     renderChips();
     renderAreaSelect();
+    renderAreaNotice();
     renderGreeting();
     updateBadges();
     render();
