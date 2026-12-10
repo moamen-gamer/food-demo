@@ -960,7 +960,7 @@
     var hint = $("#homeOrdersHint");
     var fresh = newCount();
     if (hb) { hb.hidden = fresh === 0; hb.textContent = String(fresh); }
-    if (hint) hint.textContent = fresh ? "فيه " + fresh + (fresh === 1 ? " طلب مستني موافقتك" : " طلبات مستنية موافقتك") : "افتح طلبات النهاردة";
+    if (hint) hint.textContent = fresh ? "فيه " + fresh + (fresh === 1 ? " طلب مستني موافقتك" : " طلبات مستنية موافقتك") : "كل الطلبات في مكان واحد";
   }
 
   /* ---- الشاشة الرئيسية والقائمة الجانبية ---- */
