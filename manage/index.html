@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B4A6F">
+<meta name="robots" content="noindex, nofollow">
+<title>Alex Food الإدارة</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="../styles.css?v=19">
+<link rel="stylesheet" href="../admin/admin.css?v=34">
+</head>
+<body class="admin-body">
+
+<!-- ===================== تسجيل الدخول ===================== -->
+<section class="admin-login" id="loginView">
+  <div class="login-card">
+    <img class="login-logo" src="../logo-lockup-on-light.png" alt="Alex Food" width="216" height="60">
+    <h1>لوحة التحكم</h1>
+    <p class="muted">ادخل بحساب مطعمك، أو اعمل حساب بالكود اللي وصلك من الإدارة.</p>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="loginEmail">الإيميل</label>
+        <input id="loginEmail" type="email" autocomplete="username" dir="ltr" placeholder="admin@alexfood.local" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">الباسورد</label>
+        <input id="loginPass" type="password" autocomplete="current-password" dir="ltr" required>
+      </div>
+      <div class="field" id="loginCodeWrap">
+        <label for="loginCode">كود المطعم <span class="opt">(أول مرة بس)</span></label>
+        <input id="loginCode" type="text" dir="ltr" maxlength="12" autocomplete="off" placeholder="7K2M9Q">
+        <span class="hint">صاحب مطعم ومعاك كود من الإدارة؟ اكتبه واعمل حسابك من هنا مرة واحدة.</span>
+      </div>
+      <p class="err-block" id="loginErr" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit" id="loginBtn">دخول</button>
+    </form>
+
+    <p class="mode-note" id="loginMode"></p>
+    <p class="hint center"><a href="../">رجوع للموقع</a></p>
+  </div>
+</section>
+
+<!-- ===================== اللوحة ===================== -->
+<div id="appView" hidden>
+  <header class="admin-topbar">
+    <a class="admin-back" href="../" aria-label="رجوع للمتجر">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+    <img src="../logo-lockup-on-light.png" alt="Alex Food" class="admin-logo" width="120" height="33">
+    <span class="admin-bar-title">لوحة التحكم</span>
+    <div class="admin-topbar-side">
+      <span class="mode-pill" id="modePill">—</span>
+      <span class="admin-user" id="adminUser">—</span>
+      <button class="link-btn admin-logout" id="logoutBtn">خروج</button>
+    </div>
+  </header>
+
+  <p class="mock-banner" id="mockBanner" hidden>
+    وضع تجريبي: التعديلات بتتحفظ على المتصفح ده بس ومش بتظهر على الموقع. عشان تبقى حقيقية، اربط Supabase من ملف
+    <code>admin/admin-config.js</code>.
+  </p>
+
+  <main class="admin-main">
+
+    <nav class="admin-tabs" id="adminTabs">
+      <button class="tab-btn active" id="tabOrders" data-tab="orders">الطلبات <span class="tab-badge" id="ordersBadge" hidden>0</span></button>
+      <button class="tab-btn" id="tabStats" data-tab="stats">الأرقام</button>
+      <button class="tab-btn" id="tabCustomers" data-tab="customers">العملاء</button>
+      <button class="tab-btn" id="tabComm" data-tab="comm">الحساب</button>
+      <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف</button>
+      <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
+      <button class="tab-btn" id="tabSettings" data-tab="settings">الإعدادات</button>
+    </nav>
+
+    <!-- الطلبات -->
+    <section id="ordersView" hidden>
+      <div class="admin-head">
+        <h2>الطلبات</h2>
+        <div class="head-actions">
+          <button class="btn btn-outline" id="notifyBtn" hidden>تشغيل التنبيهات</button>
+          <button class="link-btn" id="ordersRefresh">تحديث</button>
+        </div>
+      </div>
+      <div class="new-order-alert" id="newOrderAlert" hidden>
+        <span class="noa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+        </span>
+        <span class="noa-txt">
+          <strong id="noaTitle">فيه طلب جديد</strong>
+          <small>مستني موافقتك</small>
+        </span>
+        <button class="btn btn-sm btn-primary" type="button" id="noaShow">اعرض</button>
+      </div>
+      <div class="order-filters" id="orderFilters">
+        <button class="chip-btn active" data-filter="new">جديد</button>
+        <button class="chip-btn" data-filter="accepted">مقبول</button>
+        <button class="chip-btn" data-filter="on_the_way">في الطريق</button>
+        <button class="chip-btn" data-filter="delivered">تم التسليم</button>
+        <button class="chip-btn" data-filter="rejected">مرفوض</button>
+        <button class="chip-btn" data-filter="canceled">ملغي</button>
+        <button class="chip-btn" data-filter="all">الكل</button>
+      </div>
+      <p class="muted" id="ordersNote">اللوحة بتشوف الطلبات الجديدة كل ١٥ ثانية وهي مفتوحة.</p>
+      <p class="muted" id="ordersCount"></p>
+      <ul class="admin-list order-list" id="orderList"></ul>
+      <p class="empty" id="orderListEmpty" hidden>مفيش طلبات هنا لسه.</p>
+    </section>
+
+    <!-- قائمة المطاعم -->
+    <section id="restoListView">
+      <div class="admin-head">
+        <h2>المطاعم</h2>
+        <button class="btn btn-primary" id="newRestoBtn">+ مطعم جديد</button>
+      </div>
+      <p class="muted" id="restoCount"></p>
+      <ul class="admin-list" id="restoList"></ul>
+      <p class="empty" id="restoListEmpty" hidden>مفيش مطاعم لسه. اضغط "مطعم جديد".</p>
+    </section>
+
+    <!-- محرر المطعم -->
+    <section id="restoFormView" hidden>
+      <div class="admin-head">
+        <h2 id="restoFormTitle">مطعم جديد</h2>
+        <button class="link-btn" id="restoFormBack">رجوع للقائمة</button>
+      </div>
+
+      <form class="admin-form" id="restoForm" novalidate>
+        <input type="hidden" id="rId">
+        <div class="field">
+          <label for="rName">اسم المطعم</label>
+          <input id="rName" type="text" required placeholder="مثال: كشري التحرير">
+          <span class="err" data-err="rName"></span>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rCuisine">نوع الأكل (المفتاح)</label>
+            <select id="rCuisine">
+              <option value="veg">خضروات</option>
+              <option value="supermarket">سوبر ماركت</option>
+              <option value="egyptian">مصري</option>
+              <option value="sandwich">ساندويتش</option>
+              <option value="grill">مشويات</option>
+              <option value="pizza">بيتزا</option>
+              <option value="burger">برجر</option>
+              <option value="breakfast">فطار</option>
+              <option value="seafood">بحري</option>
+              <option value="dessert">حلويات</option>
+              <option value="drinks">مشروبات</option>
+              <option value="other">تاني</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rCuisineLabel">الوصف الظاهر</label>
+            <input id="rCuisineLabel" type="text" placeholder="مثال: مصري · كشري">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rArea">المنطقة</label>
+            <input id="rArea" type="text" placeholder="مثال: محطة الرمل">
+          </div>
+          <div class="field">
+            <label for="rRating">التقييم (0 إلى 5)</label>
+            <input id="rRating" type="number" step="0.1" min="0" max="5" placeholder="4.5">
+          </div>
+        </div>
+        <div class="field">
+          <label for="rCover">صورة الغلاف (رابط)</label>
+          <input id="rCover" type="url" dir="ltr" placeholder="assets/img/cover-koshari.svg أو رابط صورة">
+          <div class="upload-row">
+            <input type="file" id="rCoverFile" accept="image/*">
+            <span class="hint" id="rCoverState"></span>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <label for="rFee">رسوم التوصيل</label>
+            <input id="rFee" type="number" min="0" step="1" placeholder="15">
+          </div>
+          <div class="field">
+            <label for="rMin">أقل قيمة للطلب</label>
+            <input id="rMin" type="number" min="0" step="1" placeholder="50">
+          </div>
+          <div class="field">
+            <label for="rFree">توصيل مجاني فوق</label>
+            <input id="rFree" type="number" min="0" step="1" placeholder="200">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rTime">وقت التوصيل</label>
+            <input id="rTime" type="text" placeholder="٢٥–٣٥ دقيقة">
+          </div>
+          <div class="field">
+            <label for="rTag">لافتة صغيرة (اختياري)</label>
+            <input id="rTag" type="text" placeholder="الأكثر طلبًا">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rWa">رقم واتساب (بالصيغة الدولية)</label>
+            <input id="rWa" type="text" dir="ltr" inputmode="numeric" placeholder="201012345678">
+            <span class="err" data-err="rWa"></span>
+          </div>
+          <div class="field">
+            <label for="rPhone">رقم تليفون (اختياري)</label>
+            <input id="rPhone" type="text" dir="ltr" placeholder="01012345678">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rSort">ترتيب الظهور</label>
+            <input id="rSort" type="number" step="1" min="0" placeholder="0">
+          </div>
+          <div class="field">
+            <label for="rOpen">حالة المطعم</label>
+            <select id="rOpen">
+              <option value="open">مفتوح</option>
+              <option value="closed">مقفول مؤقتًا</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="rOpenTime">يفتح الساعة</label>
+            <input id="rOpenTime" type="time" dir="ltr">
+          </div>
+          <div class="field">
+            <label for="rCloseTime">يقفل الساعة</label>
+            <input id="rCloseTime" type="time" dir="ltr">
+          </div>
+        </div>
+        <div class="field">
+          <label>أيام الإجازة</label>
+          <div class="days-row" id="rDays">
+            <label class="day-chip"><input type="checkbox" value="6"><span>السبت</span></label>
+            <label class="day-chip"><input type="checkbox" value="0"><span>الأحد</span></label>
+            <label class="day-chip"><input type="checkbox" value="1"><span>الاثنين</span></label>
+            <label class="day-chip"><input type="checkbox" value="2"><span>الثلاثاء</span></label>
+            <label class="day-chip"><input type="checkbox" value="3"><span>الأربعاء</span></label>
+            <label class="day-chip"><input type="checkbox" value="4"><span>الخميس</span></label>
+            <label class="day-chip"><input type="checkbox" value="5"><span>الجمعة</span></label>
+          </div>
+          <em class="field-hint">لو سيبت المواعيد فاضية، المطعم بيتحسب مفتوح طول اليوم. لو وقت القفل قبل الفتح (مثلًا ٦ م لـ٢ ص) بيتحسب إنه شغال بعد نص الليل.</em>
+        </div>
+        <div class="field" id="rAreasField">
+          <label>مناطق التوصيل</label>
+          <div class="area-tools">
+            <input id="areaSearch" type="search" placeholder="دوّر على منطقة...">
+            <button type="button" class="chip-btn" id="areaAll">تحديد الكل</button>
+            <button type="button" class="chip-btn" id="areaNone">مسح</button>
+          </div>
+          <p class="hint" id="areaCount">مفيش مناطق محددة — المطعم بيوصّل لكل المناطق.</p>
+          <div class="area-list" id="areaList"></div>
+        </div>
+
+        <div class="field" id="rOwnerWrap" hidden>
+          <label>حساب صاحب المطعم</label>
+          <input id="rOwner" type="hidden" value="">
+          <div class="owner-box">
+            <p class="owner-state" id="ownerState">مفيش حساب مربوط بالمطعم لسه.</p>
+            <div class="owner-actions">
+              <button class="btn btn-sm btn-primary" type="button" id="ownerCodeBtn">طلّع كود دخول</button>
+              <button class="btn btn-sm btn-outline" type="button" id="ownerUnlinkBtn" hidden>فك الربط</button>
+            </div>
+            <div class="owner-code" id="ownerCodeBox" hidden>
+              <span class="owner-code-label">الكود</span>
+              <strong id="ownerCodeVal">—</strong>
+              <button class="link-btn" type="button" id="ownerCodeCopy">نسخ</button>
+            </div>
+            <p class="hint" id="ownerHint">الكود بيتطلع مرة واحدة للمطعم. ابعته لصاحب المطعم، يعمل حساب بالكود ويشوف طلبات مطعمه بس.</p>
+          </div>
+        </div>
+
+        <p class="err-block" id="restoErr" hidden></p>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" id="restoSaveBtn">حفظ المطعم</button>
+          <button class="btn btn-outline" type="button" id="restoCancelBtn">إلغاء</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- أصناف المطعم -->
+    <section id="dishesView" hidden>
+      <div class="admin-head">
+        <h2 id="dishesTitle">الأصناف</h2>
+        <div class="head-actions">
+          <button class="btn btn-primary" id="newDishBtn">+ صنف جديد</button>
+          <button class="link-btn" id="dishesBack">رجوع للمطاعم</button>
+        </div>
+      </div>
+      <p class="muted" id="dishesCount"></p>
+      <ul class="admin-list" id="dishList"></ul>
+      <p class="empty" id="dishListEmpty" hidden>مفيش أصناف لسه.</p>
+    </section>
+
+    <!-- التقييمات -->
+    <section id="reviewsView" hidden>
+      <div class="admin-head">
+        <h2>تقييمات العملاء</h2>
+        <div class="head-actions"><button class="link-btn" id="reviewsRefresh">تحديث</button></div>
+      </div>
+      <p class="muted small">كل تقييم جاي من طلب اتسلّم. "إخفاء" بيشيله من متوسط تقييم المطعم على الموقع.</p>
+      <p class="empty" id="reviewsEmpty" hidden>مفيش تقييمات لسه.</p>
+      <ul class="orders-list" id="reviewList"></ul>
+    </section>
+
+
+
+    <!-- الحساب والعمولة -->
+    <section id="commView" hidden>
+      <div class="admin-head">
+        <h2>حساب المطاعم</h2>
+        <div class="head-actions"><button class="link-btn" id="commRefresh">تحديث</button></div>
+      </div>
+      <p class="muted small">العمولة بتتحسب على قيمة الطلب من غير رسوم التوصيل. الطلبات المرفوضة مش محسوبة.</p>
+      <div class="comm-periods" id="commPeriods">
+        <button class="chip-btn active" data-period="month">الشهر الحالي</button>
+        <button class="chip-btn" data-period="last">الشهر اللي فات</button>
+        <button class="chip-btn" data-period="custom">مخصص</button>
+      </div>
+      <div class="comm-range" id="commRange" hidden>
+        <label>من <input type="date" id="commFrom"></label>
+        <label>إلى <input type="date" id="commTo"></label>
+        <button class="btn btn-sm btn-primary" id="commApply" type="button">اعرض</button>
+      </div>
+      <p class="muted small" id="commPeriodLabel"></p>
+      <div class="stat-grid">
+        <div class="stat-card stat-card-wide">
+          <span class="stat-label">إجمالي العمولة</span>
+          <strong class="stat-value" id="commTotal">—</strong>
+          <span class="stat-sub" id="commTotalSub"></span>
+        </div>
+      </div>
+      <h3 class="stat-h">كل مطعم</h3>
+      <ul class="comm-list" id="commList"></ul>
+      <p class="empty" id="commEmpty" hidden>مفيش طلبات في الفترة دي.</p>
+    </section>
+
+    <!-- العملاء -->
+    <section id="customersView" hidden>
+      <div class="admin-head">
+        <h2>العملاء</h2>
+        <div class="head-actions"><button class="link-btn" id="customersRefresh">تحديث</button></div>
+      </div>
+      <p class="muted small">كل عميل عمل حساب برقم موبايله. الطلبات والمبالغ محسوبة من الطلبات المقبولة واللي اتسلّمت واللي في الطريق.</p>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-label">إجمالي العملاء</span>
+          <strong class="stat-value" id="custTotal">—</strong>
+          <span class="stat-sub">من أول يوم</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">عملاء جدد النهاردة</span>
+          <strong class="stat-value" id="custToday">—</strong>
+          <span class="stat-sub">من نص الليل</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">عملاء جدد الشهر ده</span>
+          <strong class="stat-value" id="custMonth">—</strong>
+          <span class="stat-sub">الشهر الحالي</span>
+        </div>
+      </div>
+      <h3 class="stat-h">قائمة العملاء</h3>
+      <ul class="stat-list" id="custList"></ul>
+      <p class="empty" id="custEmpty" hidden>لسه مفيش عملاء سجلوا.</p>
+    </section>
+
+    <!-- الأرقام -->
+    <section id="statsView" hidden>
+      <div class="admin-head">
+        <h2>الأرقام</h2>
+        <div class="head-actions"><button class="link-btn" id="statsRefresh">تحديث</button></div>
+      </div>
+      <p class="muted small">محسوبة من الطلبات المقبولة واللي في الطريق واللي اتسلّمت. الطلبات المرفوضة مش محسوبة.</p>
+      <div class="comm-periods" id="statsPeriods">
+        <button class="chip-btn active" data-period="month">الشهر الحالي</button>
+        <button class="chip-btn" data-period="last">الشهر اللي فات</button>
+        <button class="chip-btn" data-period="custom">مخصص</button>
+      </div>
+      <div class="comm-range" id="statsRange" hidden>
+        <label>من <input type="date" id="statsFrom"></label>
+        <label>إلى <input type="date" id="statsTo"></label>
+        <button class="btn btn-sm btn-primary" id="statsApply" type="button">اعرض</button>
+      </div>
+      <p class="muted small" id="statsPeriodLabel"></p>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-label">مبيعات الفترة</span>
+          <strong class="stat-value" id="statSales">—</strong>
+          <span class="stat-sub" id="statSalesSub"></span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">عدد الطلبات</span>
+          <strong class="stat-value" id="statCount">—</strong>
+          <span class="stat-sub" id="statCountSub">في الفترة</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">متوسط الطلب</span>
+          <strong class="stat-value" id="statAvg">—</strong>
+          <span class="stat-sub">في الفترة</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">أكتر مطعم مبيعًا</span>
+          <strong class="stat-value" id="statTopResto">—</strong>
+          <span class="stat-sub" id="statTopRestoSub"></span>
+        </div>
+      </div>
+      <h3 class="stat-h">أكتر الأصناف طلبًا</h3>
+      <ul class="stat-list" id="statTop"></ul>
+      <p class="empty" id="statTopEmpty" hidden>مفيش طلبات في الفترة دي.</p>
+      <h3 class="stat-h">أكتر الساعات</h3>
+      <ul class="stat-list" id="statHours"></ul>
+      <h3 class="stat-h">كل مطعم</h3>
+      <ul class="stat-list" id="statRestos"></ul>
+      <p class="empty" id="statRestosEmpty" hidden>مفيش طلبات في الفترة دي.</p>
+    </section>
+
+    <!-- الإعدادات -->
+    <section id="settingsView" hidden>
+      <div class="admin-head">
+        <h2>الإعدادات</h2>
+        <div class="head-actions"><button class="link-btn" id="settingsRefresh" type="button">تحديث</button></div>
+      </div>
+      <p class="muted small">اللي بتغيّره هنا بيظهر على الموقع على طول من غير ما نرفع نسخة جديدة.</p>
+
+      <form class="admin-form settings-form" id="settingsForm" autocomplete="off">
+        <h3 class="stat-h">بيانات المنصة</h3>
+
+        <label class="field"><span>اسم المنصة</span>
+          <input id="setBrand" type="text" maxlength="40" required>
+        </label>
+
+        <label class="field"><span>الوصف المختصر</span>
+          <input id="setTagline" type="text" maxlength="60">
+        </label>
+
+        <label class="field"><span>رقم التليفون</span>
+          <input id="setPhone" type="tel" inputmode="tel" maxlength="20" placeholder="01012345678">
+        </label>
+
+        <label class="field"><span>رقم الواتساب</span>
+          <input id="setWa" type="tel" inputmode="tel" maxlength="20" placeholder="01012345678">
+          <em class="field-hint">اكتبه عادي زي 01012345678 وإحنا نظبطه لوحده.</em>
+        </label>
+
+        <label class="field"><span>إيميل الدعم</span>
+          <input id="setEmail" type="email" maxlength="80" placeholder="support@example.com">
+          <em class="field-hint">لو سيبته فاضي، مش هيظهر على الموقع.</em>
+        </label>
+
+        <label class="field"><span>مواعيد العمل</span>
+          <input id="setHours" type="text" maxlength="80">
+        </label>
+
+        <label class="field"><span>العنوان</span>
+          <input id="setAddress" type="text" maxlength="80">
+        </label>
+
+        <h3 class="stat-h">القيم الافتراضية للمطاعم الجديدة</h3>
+        <p class="muted small">المطاعم اللي موجودة مش بتتغيّر — كل مطعم ليه قيمه ونسبته زي ما هي.</p>
+
+        <label class="field"><span>رسوم التوصيل (ج.م)</span>
+          <input id="setFee" type="number" min="0" step="1" inputmode="decimal">
+        </label>
+
+        <label class="field"><span>أقل قيمة طلب (ج.م)</span>
+          <input id="setMin" type="number" min="0" step="1" inputmode="decimal">
+        </label>
+
+        <label class="field"><span>نسبة العمولة (%)</span>
+          <input id="setRate" type="number" min="0" max="100" step="0.5" inputmode="decimal">
+        </label>
+
+        <button class="btn btn-primary btn-block" id="settingsSave" type="submit">حفظ الإعدادات</button>
+        <p class="muted small" id="settingsUpdated"></p>
+      </form>
+
+      <section class="admin-card" id="areasAvailCard">
+        <h3 class="stat-h">مناطق التوصيل المتاحة</h3>
+        <p class="muted small">المنطقة المقفولة بتظهر للعميل في القائمة وعليها «قريبًا» ومش بيقدر يختارها ولا يطلب عليها. دوس على أي منطقة عشان تفتحها أو تقفلها — بيتحفظ على طول.</p>
+        <p class="muted small" id="areasAvailSummary"></p>
+        <div id="areasAvailList"></div>
+      </section>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===== نافذة الصنف ===== -->
+<div class="sheet-backdrop" id="dishBackdrop" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dishFormTitle">
+    <button class="sheet-close" id="dishClose" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <h3 id="dishFormTitle">صنف جديد</h3>
+    <form id="dishForm" class="admin-form" novalidate>
+      <input type="hidden" id="dId">
+      <div class="field">
+        <label for="dName">اسم الصنف</label>
+        <input id="dName" type="text" required placeholder="مثال: كشري وسط">
+        <span class="err" data-err="dName"></span>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="dCat">القسم</label>
+          <input id="dCat" type="text" placeholder="مثال: كشري">
+        </div>
+        <div class="field">
+          <label for="dPrice">السعر</label>
+          <input id="dPrice" type="number" min="0" step="1" required placeholder="45">
+          <span class="err" data-err="dPrice"></span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="dDesc">الوصف</label>
+        <textarea id="dDesc" rows="2" placeholder="أرز ومكرونة وعدس بصلصة حارة"></textarea>
+      </div>
+      <div class="field">
+        <label for="dImg">صورة الصنف (رابط)</label>
+        <input id="dImg" type="url" dir="ltr" placeholder="assets/img/koshari.svg">
+        <div class="upload-row">
+          <input type="file" id="dImgFile" accept="image/*">
+          <span class="hint" id="dImgState"></span>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="dSort">ترتيب الظهور</label>
+          <input id="dSort" type="number" step="1" min="0" placeholder="0">
+        </div>
+        <div class="field">
+          <label for="dAvail">الحالة</label>
+          <select id="dAvail">
+            <option value="1">متاح</option>
+            <option value="0">مش متاح</option>
+          </select>
+        </div>
+      </div>
+      <div class="field opt-edit">
+        <label>الخيارات (حجم، إضافات، إلخ)</label>
+        <div class="opt-groups" id="dOptGroups"></div>
+        <button class="btn btn-sm btn-outline" type="button" id="dOptAddGroup">+ مجموعة خيارات</button>
+        <em class="field-hint">مثال: مجموعة "الحجم" فيها صغير ووسط وكبير بسعر زيادة لكل واحد. لو سبتها فاضية، الصنف بيتحفظ من غير خيارات.</em>
+      </div>
+      <p class="err-block" id="dishErr" hidden></p>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" id="dishSaveBtn">حفظ الصنف</button>
+        <button class="btn btn-outline" type="button" id="dishCancelBtn">إلغاء</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../restaurants.js?v=19"></script>
+<script src="../areas.js?v=22"></script>
+<script src="../admin/admin-config.js?v=18"></script>
+<script src="../admin/data-provider.js?v=31"></script>
+<script>window.AF_ADMIN_APP = true;</script>
+<script src="../admin/admin.js?v=32"></script>
+</body>
+</html>

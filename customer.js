@@ -218,6 +218,10 @@
 
   // تتبع الطلب: نفس حالات اللوحة (جديد ← مقبول ← اتسلّم)
   function trackBlock(o) {
+    if (o.status === "canceled") {
+      return '<div class="track is-rejected"><span class="tk-x">✕</span> الطلب اتلغى' +
+        (o.canceled_at ? " · " + timeShort(o.canceled_at) : "") + "</div>";
+    }
     if (o.status === "rejected") {
       return '<div class="track is-rejected"><span class="tk-x">✕</span> المطعم رفض الطلب' +
         (o.rejected_at ? " · " + timeShort(o.rejected_at) : "") + "</div>";

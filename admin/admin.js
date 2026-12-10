@@ -114,6 +114,15 @@
     state.me = (provider.me && provider.me()) || null;
     state.role = (state.me && state.me.id && state.me.id === (cfg.adminUserId || "")) ? "admin" : "restaurant";
     if (provider.mode === "mock") state.role = "admin";
+    /* تطبيق الإدارة: مايدخلهاش غير صاحب المنصة */
+    if (window.AF_ADMIN_APP && state.role !== "admin") {
+      provider.signOut().catch(function () {});
+      $("#appView").hidden = true;
+      $("#loginView").hidden = false;
+      $("#loginPass").value = "";
+      showError($("#loginErr"), "التطبيق ده لصاحب المنصة بس. حساب المطعم يدخل من تطبيق «Alex Food للمطاعم».");
+      return;
+    }
     if (window.Notification && Notification.permission === "default") $("#notifyBtn").hidden = false;
     if (window.Notification && Notification.permission === "granted") { state.notifyOn = true; $("#notifyBtn").hidden = true; }
     applyRole();
