@@ -771,3 +771,9 @@ select.order-search { appearance: none; background-image: none; }
   .print-sheet[hidden] { display: block !important; }
   .print-sheet .ps-head h2 { font-size: 20px; }
 }
+
+/* حساب صاحب المطعم بالإيميل */
+.owner-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.owner-create { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.owner-create .field { margin: 8px 0; }
+.link-btn.center { display: block; margin: 12px auto 0; text-align: center; }

@@ -400,18 +400,20 @@
   /* ---------------- حساب صاحب المطعم ---------------- */
   function renderOwnerCard(resto) {
     var ownerId = (resto && resto.ownerId) || "";
+    var email = (resto && resto.ownerEmail) || "";
     var hasResto = !!(resto && resto.id);
+    var box = $("#ownerCreateBox");
+    $("#ownerEmail").value = email;
     $("#ownerState").textContent = ownerId
-      ? "الحساب مربوط ✅ صاحبه بيشوف طلبات المطعم ده بس."
-      : "مفيش حساب مربوط بالمطعم لسه.";
-    $("#ownerUnlinkBtn").hidden = !ownerId || !hasResto;
-    $("#ownerCodeBtn").hidden = !!ownerId || !hasResto;
-    $("#ownerCodeBtn").disabled = false;
-    $("#ownerCodeBtn").textContent = "طلّع كود دخول";
-    $("#ownerCodeBox").hidden = true;
+      ? "الحساب مربوط ✅ " + (email || "من غير إيميل") + " — صاحبه بيشوف طلبات المطعم ده بس."
+      : email
+        ? "الإيميل محفوظ (" + email + ") ومستني أول حساب يتعمل بيه، أو اعمل الحساب بنفسك تحت."
+        : "مفيش حساب مربوط بالمطعم لسه.";
+    $("#ownerUnlinkBtn").hidden = !hasResto || (!ownerId && !email);
+    if (box) box.hidden = !hasResto || !!ownerId;
     $("#ownerHint").textContent = hasResto
-      ? "الكود بيتطلع مرة واحدة للمطعم. ابعته لصاحب المطعم، يعمل حساب بالكود ويشوف طلبات مطعمه بس."
-      : "احفظ المطعم الأول، وبعدين تقدر تطلّع كود دخول لصاحبه.";
+      ? "أول حساب يتعمل بالإيميل ده بيتربط بالمطعم لوحده، ولو الحساب موجود بيتنقل عليه فورًا."
+      : "احفظ المطعم الأول، وبعدين اكتب إيميل صاحبه.";
   }
 
   function collectResto() {
@@ -1188,33 +1190,33 @@
 
   /* ---------------- الأحداث ---------------- */
   function wire() {
+    if ($("#loginSwitch")) $("#loginSwitch").addEventListener("click", function () {
+      state.signupMode = !state.signupMode;
+      $("#loginBtn").textContent = state.signupMode ? "اعمل الحساب" : "دخول";
+      $("#loginSwitch").textContent = state.signupMode ? "عندي حساب بالفعل" : "أول مرة؟ اعمل حساب جديد";
+      $("#loginPass").setAttribute("autocomplete", state.signupMode ? "new-password" : "current-password");
+      showError($("#loginErr"), "");
+    });
+
     $("#loginForm").addEventListener("submit", function (e) {
       e.preventDefault();
       var btn = $("#loginBtn");
       var email = $("#loginEmail").value.trim();
       var pass = $("#loginPass").value;
-      var code = ($("#loginCode") ? $("#loginCode").value : "").trim().toUpperCase();
       btn.disabled = true;
       showError($("#loginErr"), "");
-      /* مع كود: بنعمل حساب جديد (لو مش موجود) وبنربطه بالمطعم. من غير كود: دخول عادي. */
-      var flow = code
-        ? provider.signUp(email, pass).then(function () {
-            return provider.claimOwner(code);
-          })
-        : provider.signIn(email, pass);
+      /* وضع «حساب جديد»: الربط بالمطعم بيحصل بالسيرفر على الإيميل */
+      var flow = state.signupMode ? provider.signUp(email, pass) : provider.signIn(email, pass);
       flow
         .then(function () {
           btn.disabled = false;
-          if ($("#loginCode")) $("#loginCode").value = "";
           openApp();
         })
         .catch(function (err) {
           btn.disabled = false;
           var msg = String((err && err.message) || "الدخول فشل");
-          if (/CODE_INVALID/i.test(msg)) msg = "الكود غلط أو اتستخدم قبل كده. اطلب كود جديد من الإدارة.";
-          else if (/ALREADY_LINKED/i.test(msg)) msg = "المطعم ده مربوط بحساب تاني خلاص. كلم الإدارة.";
-          else if (/CODE_REQUIRED/i.test(msg)) msg = "اكتب كود المطعم.";
-          else if (/Invalid login|invalid_grant|credentials/i.test(msg)) msg = "الإيميل أو الباسورد غلط.";
+          if (/Invalid login|invalid_grant|credentials|Invalid email or password/i.test(msg)) msg = "الإيميل أو الباسورد غلط.";
+          else if (/already|registered/i.test(msg)) msg = "الإيميل ده معمول بيه حساب قبل كده. سجّل دخول عادي.";
           showError($("#loginErr"), msg);
         });
     });
@@ -1410,35 +1412,61 @@
       });
     });
 
-    /* ---- حساب صاحب المطعم ---- */
-    $("#ownerCodeBtn").addEventListener("click", function () {
+    /* ---- حساب صاحب المطعم بالإيميل ---- */
+    function refreshOwnerCard(id) {
+      var r = state.restos.filter(function (x) { return x.id === id; })[0];
+      if (r) renderOwnerCard(r);
+      if (provider.listRestaurants) {
+        provider.listRestaurants().then(function (rows) {
+          var fresh = (rows || []).filter(function (x) { return x.id === id; })[0];
+          if (fresh && r) {
+            r.ownerId = fresh.ownerId;
+            r.ownerEmail = fresh.ownerEmail;
+            renderOwnerCard(r);
+          }
+        }).catch(function () {});
+      }
+    }
+
+    $("#ownerEmailSave").addEventListener("click", function () {
       var id = $("#rId").value;
-      if (!id) { toast("احفظ المطعم الأول بعدين طلّع الكود"); return; }
+      if (!id) { toast("احفظ المطعم الأول"); return; }
+      var email = ($("#ownerEmail").value || "").trim();
+      if (!email) { toast("اكتب إيميل صاحب المطعم"); return; }
       var b = this;
       b.disabled = true;
-      provider.ownerCode(id).then(function (code) {
+      provider.setOwnerEmail(id, email).then(function (res) {
         b.disabled = false;
-        $("#ownerCodeVal").textContent = code;
-        $("#ownerCodeBox").hidden = false;
-        toast("الكود جاهز — ابعته لصاحب المطعم");
+        toast(res && res.linked ? "الإيميل اتحفظ والحساب اتربط" : "الإيميل اتحفظ — هيتربط أول ما الحساب يتعمل");
+        refreshOwnerCard(id);
       }).catch(function (err) {
         b.disabled = false;
-        toast("مقدرناش نطلّع الكود: " + err.message);
+        var m = String((err && err.message) || "");
+        toast(m.indexOf("EMAIL_USED") > -1 ? "الإيميل ده مستخدم في مطعم تاني" : m.indexOf("EMAIL_INVALID") > -1 ? "الإيميل مش صح" : "مقدرناش نحفظ: " + m);
       });
     });
-    $("#ownerCodeCopy").addEventListener("click", function () {
-      var code = $("#ownerCodeVal").textContent || "";
-      if (!code || code === "—") return;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code);
-        else {
-          var ta = document.createElement("textarea");
-          ta.value = code; document.body.appendChild(ta); ta.select();
-          document.execCommand("copy"); document.body.removeChild(ta);
-        }
-        toast("اتنسخ");
-      } catch (e) { toast("انسخه بايدك: " + code); }
+
+    $("#ownerCreateBtn").addEventListener("click", function () {
+      var id = $("#rId").value;
+      if (!id) { toast("احفظ المطعم الأول"); return; }
+      var email = ($("#ownerEmail").value || "").trim();
+      var pass = ($("#ownerPass").value || "").trim();
+      if (!email) { toast("اكتب إيميل صاحب المطعم الأول"); return; }
+      if (pass.length < 6) { toast("الباسورد ٦ حروف على الأقل"); return; }
+      var b = this;
+      b.disabled = true;
+      provider.createOwner(id, email, pass).then(function (res) {
+        b.disabled = false;
+        $("#ownerPass").value = "";
+        toast(res && res.existing ? "الحساب كان موجود واتربط بالمطعم" : "الحساب اتعمل واتربط — سلّمه الإيميل والباسورد");
+        refreshOwnerCard(id);
+      }).catch(function (err) {
+        b.disabled = false;
+        var m = String((err && err.message) || "");
+        toast(m.indexOf("EMAIL_USED") > -1 ? "الإيميل ده مستخدم في مطعم تاني" : m.indexOf("PASSWORD_SHORT") > -1 ? "الباسورد ٦ حروف على الأقل" : "مقدرناش نعمل الحساب: " + m);
+      });
     });
+
     $("#ownerUnlinkBtn").addEventListener("click", function () {
       var id = $("#rId").value;
       if (!id) return;
@@ -1447,9 +1475,9 @@
       b.disabled = true;
       provider.ownerUnlink(id).then(function () {
         b.disabled = false;
-        $("#rOwner").value = "";
+        $("#ownerEmail").value = "";
         var r = state.restos.filter(function (x) { return x.id === id; })[0];
-        if (r) r.ownerId = "";
+        if (r) { r.ownerId = ""; r.ownerEmail = ""; }
         renderOwnerCard(r);
         toast("اتفك الربط");
       }).catch(function (err) {

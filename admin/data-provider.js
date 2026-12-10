@@ -72,6 +72,7 @@
       closedDays: Array.isArray(w.closed_days) ? w.closed_days.map(Number) : [],
       sortOrder: w.sort_order || 0,
       ownerId: w.owner_id || "",
+      ownerEmail: w.owner_email || "",
       areas: Array.isArray(w.delivery_areas) ? w.delivery_areas : [],
       areaFees: (w.area_fees && typeof w.area_fees === "object") ? w.area_fees : {}
     };
@@ -284,7 +285,8 @@
       /* حسابات المطاعم: مش متاحة في الوضع التجريبي */
       signUp: function () { return Promise.reject(new Error("تعمل حساب صاحب مطعم في الوضع الحقيقي بس (مش التجريبي).")); },
       claimOwner: function () { return Promise.reject(new Error("الكودات مش متاحة في الوضع التجريبي.")); },
-      ownerCode: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
+      setOwnerEmail: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
+      createOwner: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       ownerUnlink: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       myRestaurant: function () { return Promise.resolve(null); },
       resetMock: function () {
@@ -588,11 +590,17 @@
           body: JSON.stringify({ p_code: code })
         });
       },
-      ownerCode: function (restaurantId) {
-        return api("/rest/v1/rpc/panel_owner_code", {
+      setOwnerEmail: function (restaurantId, email) {
+        return api("/rest/v1/rpc/panel_set_owner_email", {
           method: "POST",
-          body: JSON.stringify({ p_restaurant: restaurantId })
-        }).then(function (res) { return (res && res.code) || ""; });
+          body: JSON.stringify({ p_restaurant: restaurantId, p_email: email || "" })
+        });
+      },
+      createOwner: function (restaurantId, email, password) {
+        return api("/rest/v1/rpc/panel_create_owner", {
+          method: "POST",
+          body: JSON.stringify({ p_restaurant: restaurantId, p_email: email || "", p_password: password || "" })
+        });
       },
       ownerUnlink: function (restaurantId) {
         return api("/rest/v1/rpc/panel_owner_unlink", {

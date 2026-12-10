@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=38">
+<link rel="stylesheet" href="admin.css?v=39">
 </head>
 <body class="admin-body">
 
@@ -19,7 +19,7 @@
   <div class="login-card">
     <img class="login-logo" src="../logo-lockup-on-light.png" alt="Alex Food" width="216" height="60">
     <h1>دخول صاحب المطعم</h1>
-    <p class="muted">سجّل دخول بحساب مطعمك. أول مرة؟ اكتب كود المطعم اللي وصلك من الإدارة واعمل حسابك.</p>
+    <p class="muted">سجّل دخول بحساب مطعمك. أول مرة؟ اعمل حساب جديد بنفس الإيميل اللي الإدارة سجلته لك، وهيتربط بمطعمك لوحده.</p>
 
     <form id="loginForm" novalidate>
       <div class="field">
@@ -30,13 +30,9 @@
         <label for="loginPass">الباسورد</label>
         <input id="loginPass" type="password" autocomplete="current-password" dir="ltr" required>
       </div>
-      <div class="field" id="loginCodeWrap">
-        <label for="loginCode">كود المطعم <span class="opt">(أول مرة بس)</span></label>
-        <input id="loginCode" type="text" dir="ltr" maxlength="12" autocomplete="off" placeholder="7K2M9Q">
-        <span class="hint">صاحب مطعم ومعاك كود من الإدارة؟ اكتبه واعمل حسابك من هنا مرة واحدة.</span>
-      </div>
       <p class="err-block" id="loginErr" hidden></p>
       <button class="btn btn-primary btn-block" type="submit" id="loginBtn">دخول</button>
+      <button class="link-btn center" type="button" id="loginSwitch">أول مرة؟ اعمل حساب جديد</button>
     </form>
 
     <p class="mode-note" id="loginMode"></p>
@@ -297,19 +293,22 @@
         <div class="field" id="rOwnerWrap" hidden>
           <label>حساب صاحب المطعم</label>
           <input id="rOwner" type="hidden" value="">
-          <div class="owner-box">
-            <p class="owner-state" id="ownerState">مفيش حساب مربوط بالمطعم لسه.</p>
-            <div class="owner-actions">
-              <button class="btn btn-sm btn-primary" type="button" id="ownerCodeBtn">طلّع كود دخول</button>
-              <button class="btn btn-sm btn-outline" type="button" id="ownerUnlinkBtn" hidden>فك الربط</button>
-            </div>
-            <div class="owner-code" id="ownerCodeBox" hidden>
-              <span class="owner-code-label">الكود</span>
-              <strong id="ownerCodeVal">—</strong>
-              <button class="link-btn" type="button" id="ownerCodeCopy">نسخ</button>
-            </div>
-            <p class="hint" id="ownerHint">الكود بيتطلع مرة واحدة للمطعم. ابعته لصاحب المطعم، يعمل حساب بالكود ويشوف طلبات مطعمه بس.</p>
+          <p class="owner-state" id="ownerState">مفيش حساب مربوط بالمطعم لسه.</p>
+          <label class="field"><span>إيميل صاحب المطعم</span>
+            <input id="ownerEmail" type="email" dir="ltr" placeholder="owner@example.com" autocomplete="off">
+          </label>
+          <div class="owner-actions">
+            <button class="btn btn-sm btn-primary" type="button" id="ownerEmailSave">حفظ الإيميل وربط</button>
+            <button class="btn btn-sm btn-outline" type="button" id="ownerUnlinkBtn" hidden>فك الربط</button>
           </div>
+          <div class="owner-create" id="ownerCreateBox" hidden>
+            <p class="hint">أو اعمل الحساب بنفسك وسلّمه لصاحبه جاهز.</p>
+            <label class="field"><span>باسورد مبدئي (٦ حروف على الأقل)</span>
+              <input id="ownerPass" type="text" dir="ltr" placeholder="123456" autocomplete="off">
+            </label>
+            <button class="btn btn-sm btn-primary" type="button" id="ownerCreateBtn">اعمل الحساب واربطه</button>
+          </div>
+          <p class="hint" id="ownerHint">اكتب إيميل صاحب المطعم. أول حساب يتعمل بالإيميل ده بيتربط بالمطعم لوحده، ولو الحساب موجود بيتنقل عليه فورًا.</p>
         </div>
 
         <p class="err-block" id="restoErr" hidden></p>
@@ -623,7 +622,7 @@
 <script src="../areas.js?v=22"></script>
 <script src="admin-config.js?v=18"></script>
 <script>window.AF_APP_ID = "restaurant";</script>
-<script src="data-provider.js?v=33"></script>
-<script src="admin.js?v=37"></script>
+<script src="data-provider.js?v=34"></script>
+<script src="admin.js?v=38"></script>
 </body>
 </html>
