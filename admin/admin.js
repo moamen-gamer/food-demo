@@ -1130,6 +1130,8 @@
     return d;
   }
   function applyOwnerNotifyPrefs() {
+    /* تطبيق الإدارة بياخد إعدادات المنصة من السيرفر، مش إعدادات الجهاز دي */
+    if (window.AF_ADMIN_APP) return;
     var p = ownerNotifyPrefs();
     state.notifySound = p.sound;
     state.repeatMs = p.repeat * 1000;
