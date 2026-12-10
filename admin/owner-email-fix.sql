@@ -33,6 +33,11 @@ begin
     update auth.users
        set encrypted_password = extensions.crypt(v_pass, extensions.gen_salt('bf')),
            email_confirmed_at = coalesce(email_confirmed_at, now()),
+           confirmation_token = coalesce(confirmation_token, ''),
+           recovery_token = coalesce(recovery_token, ''),
+           email_change = coalesce(email_change, ''),
+           email_change_token_new = coalesce(email_change_token_new, ''),
+           email_change_token_current = coalesce(email_change_token_current, ''),
            updated_at = now()
      where id = v_old;
     update public.restaurants set owner_email = v_email, owner_id = v_old where id = p_restaurant;
@@ -55,11 +60,11 @@ begin
   );
 
   insert into auth.identities (
-    id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at, email
+    id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at
   ) values (
     gen_random_uuid(), v_id, v_id::text,
     jsonb_build_object('sub', v_id::text, 'email', v_email, 'email_verified', true),
-    'email', now(), now(), now(), v_email
+    'email', now(), now(), now()
   );
 
   update public.restaurants set owner_email = v_email, owner_id = v_id where id = p_restaurant;
@@ -70,3 +75,18 @@ $$;
 
 grant execute on function public.panel_create_owner(text, text, text) to authenticated;
 revoke execute on function public.panel_create_owner(text, text, text) from anon;
+
+-- إصلاح حساب الاختبار اللي اتعمل قبل كده
+update auth.users
+   set confirmation_token = coalesce(confirmation_token, ''),
+       recovery_token = coalesce(recovery_token, ''),
+       email_change = coalesce(email_change, ''),
+       email_change_token_new = coalesce(email_change_token_new, ''),
+       email_change_token_current = coalesce(email_change_token_current, ''),
+       email_confirmed_at = coalesce(email_confirmed_at, now()),
+       updated_at = now()
+ where email in ('grill.owner@alexfood-demo.com');
+
+select u.email, u.confirmation_token is null as tok_null, u.email_confirmed_at is not null as confirmed,
+       (select count(*) from auth.identities i where i.user_id = u.id) as ids
+  from auth.users u where u.email = 'grill.owner@alexfood-demo.com';
