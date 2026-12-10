@@ -702,3 +702,10 @@
 @media (prefers-reduced-motion: reduce) {
   .new-order-alert { animation: none; }
 }
+
+/* إعدادات المنصة: التنبيهات واللون */
+.settings-sub { margin: 14px 0 4px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.settings-sub h3 { margin: 0 0 10px; font-size: 13.5px; font-weight: 900; }
+.chk-line { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+.chk-line input { width: 18px; height: 18px; accent-color: var(--brand); }
+#setColor { height: 42px; padding: 4px; }

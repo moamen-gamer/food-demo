@@ -711,7 +711,7 @@
     var resto = state.restos.filter(function (r) { return r.id === first.restaurantId; })[0];
     var label = "طلب جديد #" + (first.code || "") + (resto ? " من " + resto.name : "");
     toast(label);
-    beep(3);
+    if (state.notifySound !== false) beep(3);
     try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
     if (state.notifyOn && window.Notification && Notification.permission === "granted") {
       try {
@@ -735,10 +735,10 @@
     state.pollTimer = setInterval(function () {
       if (document.hidden && !state.notifyOn) return;
       loadOrders(true).then(function () {
-        /* لو فيه طلب لسه ماتوافقش عليه، بنفضل ننبه كل دقيقة */
-        if (newCount() > 0 && Date.now() - lastBeepAt > 60000) beep(2);
+        /* لو فيه طلب لسه ماتوافقش عليه، بنفضل ننبه حسب الإعدادات */
+        if (newCount() > 0 && Date.now() - lastBeepAt > (state.repeatMs || 60000)) beep(2);
       });
-    }, 15000);
+    }, state.pollMs || 15000);
   }
 
   document.addEventListener("visibilitychange", function () {
@@ -867,7 +867,33 @@
     $("#setFee").value = s.default_delivery_fee != null ? s.default_delivery_fee : "";
     $("#setMin").value = s.default_min_order != null ? s.default_min_order : "";
     $("#setRate").value = s.default_commission_rate != null ? s.default_commission_rate : "";
+    if ($("#setLogo")) $("#setLogo").value = s.brand_logo_url || "";
+    if ($("#setColor")) $("#setColor").value = s.brand_color || "#0EA5E9";
+    if ($("#setSound")) $("#setSound").checked = s.notify_sound !== false;
+    if ($("#setRepeat")) $("#setRepeat").value = s.notify_repeat_seconds != null ? s.notify_repeat_seconds : 60;
+    if ($("#setPoll")) $("#setPoll").value = s.poll_seconds != null ? s.poll_seconds : 15;
+    applyBrand(s);
     $("#settingsUpdated").textContent = s.updated_at ? ("آخر تحديث: " + dateShort(s.updated_at)) : "";
+  }
+
+  /* ألوان ولوجو المنصة من الإعدادات */
+  function applyBrand(s) {
+    s = s || {};
+    var color = s.brand_color || "";
+    if (color && /^#[0-9a-fA-F]{6}$/.test(color)) {
+      document.documentElement.style.setProperty("--brand", color);
+      document.documentElement.style.setProperty("--brand-deep", color);
+    }
+    var logo = s.brand_logo_url || "";
+    if (logo) {
+      $$("img.admin-logo, img.login-logo").forEach(function (img) {
+        img.src = logo;
+        img.removeAttribute("srcset");
+      });
+    }
+    if (s.notify_sound === false) state.notifySound = false;
+    if (s.notify_repeat_seconds != null) state.repeatMs = Math.max(0, Number(s.notify_repeat_seconds)) * 1000;
+    if (s.poll_seconds != null) state.pollMs = Math.max(5, Number(s.poll_seconds)) * 1000;
   }
 
   /* ---------------- مناطق التوصيل المتاحة ---------------- */
@@ -942,7 +968,12 @@
       address: $("#setAddress").value.trim(),
       default_delivery_fee: fee,
       default_min_order: min,
-      default_commission_rate: rate
+      default_commission_rate: rate,
+      brand_logo_url: $("#setLogo") ? $("#setLogo").value.trim() : "",
+      brand_color: $("#setColor") ? $("#setColor").value : "#0EA5E9",
+      notify_sound: $("#setSound") ? $("#setSound").checked : true,
+      notify_repeat_seconds: $("#setRepeat") ? Number($("#setRepeat").value || 0) : 60,
+      poll_seconds: $("#setPoll") ? Number($("#setPoll").value || 15) : 15
     };
     var btn = $("#settingsSave");
     btn.disabled = true;
