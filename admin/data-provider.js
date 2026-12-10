@@ -262,6 +262,11 @@
       panelStats: function (from, to) {
         return Promise.resolve({ from: from, to: to, sales: 0, count: 0, avg: 0, top: [], hours: [], restaurants: [] });
       },
+      ownerStats: function (from, to) { return Promise.resolve({ from: from, to: to, sales: 0, count: 0, avg: 0, top: [], hours: [], restaurants: [] }); },
+      ownerCustomers: function () { return Promise.resolve({ total: 0, today: 0, month: 0, list: [] }); },
+      ownerReviews: function () { return Promise.resolve([]); },
+      ownerActivity: function () { return Promise.resolve([]); },
+      ownerCommissions: function (from, to) { return Promise.resolve({ from: from, to: to, totals: { orders: 0, sales: 0, commission: 0 }, restaurants: [] }); },
       panelCustomers: function () {
         return Promise.resolve({ total: 0, today: 0, month: 0, list: [] });
       },
@@ -610,6 +615,21 @@
       },
       panelStats: function (from, to) {
         return api("/rest/v1/rpc/panel_stats", { method: "POST", body: JSON.stringify({ p_from: from, p_to: to }) });
+      },
+      ownerStats: function (from, to) {
+        return api("/rest/v1/rpc/owner_stats", { method: "POST", body: JSON.stringify({ p_from: from || null, p_to: to || null }) });
+      },
+      ownerCustomers: function () {
+        return api("/rest/v1/rpc/owner_customers", { method: "POST", body: "{}" });
+      },
+      ownerReviews: function () {
+        return api("/rest/v1/rpc/owner_reviews", { method: "POST", body: "{}" });
+      },
+      ownerActivity: function (kind, limit) {
+        return api("/rest/v1/rpc/owner_activity", { method: "POST", body: JSON.stringify({ p_kind: kind || null, p_limit: limit || 200 }) });
+      },
+      ownerCommissions: function (from, to) {
+        return api("/rest/v1/rpc/owner_commissions", { method: "POST", body: JSON.stringify({ p_from: from, p_to: to }) });
       },
       panelCustomers: function () {
         return api("/rest/v1/rpc/panel_customers", { method: "POST", body: "{}" });

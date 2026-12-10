@@ -237,29 +237,16 @@
 
   function applyRole() {
     var isAdmin = state.role === "admin";
-    $("#tabRestos").hidden = false;
-    var setTab = $("#tabSettings");
-    if (setTab) setTab.hidden = !isAdmin;
-    var setTab2 = document.querySelector('[data-tab="settings"]');
-    if (setTab2 && setTab2 !== setTab) setTab2.hidden = !isAdmin;
-    $("#tabReviews").hidden = !isAdmin;
-    $("#tabStats").hidden = !isAdmin;
-    $("#tabCustomers").hidden = !isAdmin;
-    $("#tabComm").hidden = !isAdmin;
-    $("#rOwnerWrap").hidden = !isAdmin;
-    /* صاحب المطعم: تاب منيو يدخله على أصنافه على طول، وتاب حسابي لكلمة السر */
-    var menuTab = $("#tabMenu"), accTab = $("#tabAccount");
-    if (menuTab) { menuTab.hidden = isAdmin; menuTab.style.display = isAdmin ? "none" : ""; }
-    if (accTab) { accTab.hidden = isAdmin; accTab.style.display = isAdmin ? "none" : ""; }
-    $("#tabOrders").classList.toggle("active", true);
-    $("#tabRestos").classList.toggle("active", false);
-    $("#tabReviews").classList.toggle("active", false);
-    $("#tabStats").classList.toggle("active", false);
-    $("#tabCustomers").classList.toggle("active", false);
-    $("#tabComm").classList.toggle("active", false);
+    if ($("#rOwnerWrap")) $("#rOwnerWrap").hidden = !isAdmin;
+    $$("#adminTabs .tab-btn").forEach(function (b) {
+      b.hidden = false; b.style.display = "";
+      b.classList.toggle("active", b.dataset.tab === "orders");
+    });
     showSection("orders");
     updateRoleNote();
     renderOwnerShop();
+    renderDash();
+    if (!isAdminRole()) loadOwnerDash();
   }
 
   /* ---------------- تحميل ---------------- */
@@ -283,7 +270,7 @@
         renderOwnerShop();
         if (state.restoId) renderDishes();
         if (isAdminRole()) loadRestoStats();
-        return loadOrders();
+        return loadOrders().then(function () { renderDash(); if (!isAdminRole()) loadOwnerDash(); });
       })
       .catch(function (e) {
         if (provider.mode === "supabase" && !provider.currentUser()) { backToLogin(); return; }
@@ -854,7 +841,8 @@
   }
 
   function loadReviews() {
-    return provider.listReviews().then(function (rows) {
+    var pRev = isAdminRole() ? provider.listReviews() : provider.ownerReviews();
+    return pRev.then(function (rows) {
       state.reviews = rows || [];
       renderReviews();
     }).catch(function (e) { toast("مقدرناش نجيب التقييمات: " + e.message); });
@@ -887,7 +875,8 @@
     var r = statsRange(state.statsPeriod);
     $("#statsFrom").value = r.from;
     $("#statsTo").value = r.to;
-    return provider.panelStats(r.from, r.to).then(function (s) {
+    var pStats = isAdminRole() ? provider.panelStats(r.from, r.to) : provider.ownerStats(r.from, r.to);
+    return pStats.then(function (s) {
       state.stats = s || {};
       renderStats();
     }).catch(function (e) { toast("مقدرناش نجيب الأرقام: " + e.message); });
@@ -953,7 +942,6 @@
   function renderDash() {
     var box = $("#dashStrip");
     if (!box) return;
-    if (!isAdminRole()) { box.hidden = true; return; }
     box.hidden = false;
     var today = cairoDay(new Date().toISOString());
     var todays = (state.orders || []).filter(function (o) { return cairoDay(o.createdAt) === today; });
@@ -1110,7 +1098,8 @@
   }
 
   function loadCustomers() {
-    return provider.panelCustomers().then(function (d) {
+    var pCust = isAdminRole() ? provider.panelCustomers() : provider.ownerCustomers();
+    return pCust.then(function (d) {
       state.customers = d || {};
       renderCustomers();
     }).catch(function (e) { toast("مقدرناش نجيب العملاء: " + e.message); });
@@ -1172,7 +1161,8 @@
     var r = commRange(state.commPeriod);
     $("#commFrom").value = r.from;
     $("#commTo").value = r.to;
-    return provider.panelCommissions(r.from, r.to).then(function (d) {
+    var pComm = isAdminRole() ? provider.panelCommissions(r.from, r.to) : provider.ownerCommissions(r.from, r.to);
+    return pComm.then(function (d) {
       state.comm = d || {};
       renderComm();
     }).catch(function (e) { toast("مقدرناش نجيب الحساب: " + e.message); });  }
@@ -1534,11 +1524,39 @@
     $("#commView").hidden = name !== "comm";
     $("#settingsView").hidden = name !== "settings";
     if ($("#myAccountView")) $("#myAccountView").hidden = name !== "myAccount";
-    $("#adminTabs").hidden = state.role !== "admin" ? true : false;
+    $("#adminTabs").hidden = false;
+    if ($("#dashStrip")) $("#dashStrip").hidden = false;
+    if (!isAdminRole() && name === "settings" && $("#myAccountView")) $("#myAccountView").hidden = false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
     $("#dishesView").hidden = name !== "dishes";
     window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  function loadOwnerDash() {
+    if (isAdminRole() || !provider.ownerCommissions) return;
+    var now = new Date();
+    var from = ymd(new Date(now.getFullYear(), now.getMonth(), 1));
+    var to = ymd(now);
+    provider.ownerCommissions(from, to).then(function (d) {
+      var t = (d && d.totals) || {};
+      state.monthComm = { commission: t.commission || 0 };
+      renderDash();
+    }).catch(function () {});
+  }
+
+  function loadOwnerActivity() {
+    var box = $("#ownerActList");
+    if (!box || !provider.ownerActivity) return;
+    provider.ownerActivity("", 200).then(function (rows) {
+      rows = rows || [];
+      box.innerHTML = rows.map(function (a) {
+        return '<li class="admin-row"><div><strong>' + esc(a.summary || KIND_LABEL[a.kind] || a.kind || "") +
+          '</strong><br><small class="muted">' + esc(dateShort(a.created_at)) + " · " +
+          esc(KIND_LABEL[a.kind] || a.kind || "") + "</small></div></li>";
+      }).join("");
+      if ($("#ownerActEmpty")) $("#ownerActEmpty").hidden = rows.length > 0;
+    }).catch(function (e) { toast("مقدرناش نجيب السجل: " + e.message); });
   }
 
   /* ---------------- الأحداث ---------------- */
@@ -1770,8 +1788,20 @@
       var b = e.target.closest("[data-tab]");
       if (!b) return;
       $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
-      if (b.dataset.tab === "activity") { showSection("activity"); loadActivity(); }
+      var t = b.dataset.tab;
+      if (t === "orders") { showSection("orders"); loadOrders(); }
+      else if (t === "stats") { showSection("stats"); loadStats(); }
+      else if (t === "customers") { showSection("customers"); loadCustomers(); }
+      else if (t === "menu") {
+        var mid = myRestaurantId() || (state.restos[0] && state.restos[0].id) || "";
+        if (mid) openDishes(mid); else toast("الحساب ده مش مربوط بمطعم لسه");
+      }
+      else if (t === "reviews") { showSection("reviews"); loadReviews(); }
+      else if (t === "activity") { showSection("activity"); if (isAdminRole()) loadActivity(); else loadOwnerActivity(); }
+      else if (t === "comm") { showSection("comm"); loadComm(); }
+      else if (t === "settings") { showSection("settings"); renderOwnerShop(); }
     });
+    if ($("#ownerActRefresh")) $("#ownerActRefresh").addEventListener("click", function () { loadOwnerActivity(); toast("اتحدث"); });
     if ($("#actRefresh")) $("#actRefresh").addEventListener("click", function () { loadActivity(); toast("اتحدث"); });
     if ($("#actApply")) $("#actApply").addEventListener("click", function () { loadActivity(); });
     if ($("#actResto")) $("#actResto").addEventListener("change", function () { loadActivity(); });
