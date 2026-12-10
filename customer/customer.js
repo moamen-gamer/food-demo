@@ -535,7 +535,9 @@
       var typed = fAddr ? fAddr.value : "";
       var match = typed ? S.addresses.filter(function (a) { return addrText(a) === typed; })[0] : null;
       if (match) S.pickedAddrId = match.id;
-      else if (!typed && def) S.pickedAddrId = def.id;
+      // النص اللي في الخانة هنا جاي من آخر طلب محفوظ على الجهاز، مش كتابة جديدة،
+      // فلو مطابقش عنوان محفوظ بنرجّع الافتراضي بدل ما نسيبه عنوان حر
+      else if (def) S.pickedAddrId = def.id;
       picked = S.pickedAddrId
         ? S.addresses.filter(function (a) { return a.id === S.pickedAddrId; })[0]
         : null;
