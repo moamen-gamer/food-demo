@@ -1560,7 +1560,29 @@
   }
 
   /* ---------------- الأحداث ---------------- */
-  function wire() {
+  function bindTabs() {
+    var nav = $("#adminTabs");
+    if (!nav || nav.dataset.bound) return;
+    nav.dataset.bound = "1";
+    nav.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tab]");
+      if (!b) return;
+      $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
+
+      if (t === "orders") { showSection("orders"); loadOrders(); }
+      else if (t === "stats") { showSection("stats"); loadStats(); }
+      else if (t === "customers") { showSection("customers"); loadCustomers(); }
+      else if (t === "menu") {
+        var mid = myRestaurantId() || (state.restos[0] && state.restos[0].id) || "";
+        if (mid) openDishes(mid); else toast("الحساب ده مش مربوط بمطعم لسه");
+      }
+      else if (t === "reviews") { showSection("reviews"); loadReviews(); }
+      else if (t === "activity") { showSection("activity"); if (isAdminRole()) loadActivity(); else loadOwnerActivity(); }
+      else if (t === "comm") { showSection("comm"); loadComm(); }
+      else if (t === "settings") { showSection("settings"); renderOwnerShop(); }    });
+  }
+
+  function wireRest() {
     if ($("#loginSwitch")) $("#loginSwitch").addEventListener("click", function () {
       state.signupMode = !state.signupMode;
       $("#loginBtn").textContent = state.signupMode ? "اعمل الحساب" : "دخول";
@@ -1784,23 +1806,6 @@
       loadComm();
     });
     $("#commApply").addEventListener("click", function () { loadComm(); });
-    if ($("#adminTabs")) $("#adminTabs").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-tab]");
-      if (!b) return;
-      $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
-      var t = b.dataset.tab;
-      if (t === "orders") { showSection("orders"); loadOrders(); }
-      else if (t === "stats") { showSection("stats"); loadStats(); }
-      else if (t === "customers") { showSection("customers"); loadCustomers(); }
-      else if (t === "menu") {
-        var mid = myRestaurantId() || (state.restos[0] && state.restos[0].id) || "";
-        if (mid) openDishes(mid); else toast("الحساب ده مش مربوط بمطعم لسه");
-      }
-      else if (t === "reviews") { showSection("reviews"); loadReviews(); }
-      else if (t === "activity") { showSection("activity"); if (isAdminRole()) loadActivity(); else loadOwnerActivity(); }
-      else if (t === "comm") { showSection("comm"); loadComm(); }
-      else if (t === "settings") { showSection("settings"); renderOwnerShop(); }
-    });
     if ($("#ownerActRefresh")) $("#ownerActRefresh").addEventListener("click", function () { loadOwnerActivity(); toast("اتحدث"); });
     if ($("#actRefresh")) $("#actRefresh").addEventListener("click", function () { loadActivity(); toast("اتحدث"); });
     if ($("#actApply")) $("#actApply").addEventListener("click", function () { loadActivity(); });
@@ -2181,6 +2186,11 @@
     }
     wireUpload("#rCoverFile", "#rCover", "#rCoverState");
     wireUpload("#dImgFile", "#dImg", "#dImgState");
+  }
+
+  function wire() {
+    bindTabs();
+    try { wireRest(); } catch (e) { if (window.console) console.warn("wire partial:", e && e.message); }
   }
 
   /* ---------------- تشغيل ---------------- */
