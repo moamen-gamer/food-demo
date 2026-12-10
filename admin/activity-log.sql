@@ -83,8 +83,15 @@ begin
            when 'on_the_way' then 'order_on_the_way'
            when 'delivered'  then 'order_delivered'
            else 'order_status' end;
-    s := 'الطلب #' || coalesce(new.code,'') || ' بقى ' || new.status
-         || ' (كان ' || coalesce(old.status,'') || ')';
+    s := 'الطلب #' || coalesce(new.code,'') || ' بقى ' ||
+         case new.status
+           when 'new' then 'جديد' when 'accepted' then 'مقبول' when 'rejected' then 'مرفوض'
+           when 'on_the_way' then 'في الطريق' when 'delivered' then 'تم التسليم'
+           when 'canceled' then 'ملغي' else new.status end ||
+         ' (كان ' || case old.status
+           when 'new' then 'جديد' when 'accepted' then 'مقبول' when 'rejected' then 'مرفوض'
+           when 'on_the_way' then 'في الطريق' when 'delivered' then 'تم التسليم'
+           when 'canceled' then 'ملغي' else coalesce(old.status,'') end || ')';
     perform public.af_log(k, new.restaurant_id, 'order', new.id::text, s,
       jsonb_build_object('code', new.code, 'status', new.status, 'old_status', old.status, 'total', new.total));
   end if;
