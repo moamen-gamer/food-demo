@@ -1564,3 +1564,44 @@ body {
   font-weight: 700;
 }
 .resto-card.closed { opacity: .92; }
+
+/* ---------------- المفضلة ---------------- */
+.fav-btn {
+  position: absolute;
+  inset-inline-end: 10px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0c4a6e;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+}
+.fav-btn.on { color: #e11d48; }
+.fav-btn:active { transform: scale(0.94); }
+
+.resto-fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.resto-fav.on {
+  color: #e11d48;
+  border-color: #fecdd3;
+  background: #fff1f2;
+}

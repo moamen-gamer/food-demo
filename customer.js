@@ -91,6 +91,7 @@
       S.addresses = data.addresses || [];
       S.orders = data.orders || [];
       render();
+      if (window.AF && window.AF.syncFavs) window.AF.syncFavs();
     }).catch(function (e) {
       if (String(e.message || "").indexOf("SESSION_INVALID") >= 0) saveToken("");
       S.customer = null; S.addresses = []; S.orders = [];
@@ -539,6 +540,20 @@
       refresh();
     }, 30000);
   }
+
+  window.AFCustomer = {
+    token: function () { return S.token; },
+    rpc: rpc,
+    // أي تغيير في المفضلة وهو داخل بحساب بيتحفظ في قاعدة البيانات
+    favChanged: function (id, on) {
+      if (!S.token) return;
+      rpc("customer_favorite_set", { p_token: S.token, p_restaurant_id: id, p_on: !!on })
+        .then(function (d) {
+          if (d && d.favorites && window.AF && window.AF.setFavs) window.AF.setFavs(d.favorites);
+        })
+        .catch(function () {});
+    }
+  };
 
   window.CUSTOMER_UI = {
     renderAccount: render,

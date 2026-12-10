@@ -11,7 +11,7 @@
   var CUISINES = window.CUISINES || [{ id: "all", name: "الكل" }];
 
   var VIEWS = ["home", "restaurant", "cart", "checkout", "orders", "support", "account"];
-  var STORE = { cart: "af_cart_v2", customer: "af_customer_v1", orders: "af_orders_v2", area: "af_area_v1" };
+  var STORE = { cart: "af_cart_v2", customer: "af_customer_v1", orders: "af_orders_v2", area: "af_area_v1", favs: "af_favs_v1" };
 
   /* ---------------- أدوات مساعدة ---------------- */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -183,6 +183,7 @@
     customer: read(STORE.customer, {}),
     area: read(STORE.area, null),          // { id, name } المنطقة اللي بيوصّل لها
     orders: read(STORE.orders, []),
+    favs: (function () { var f = read(STORE.favs, []); return Array.isArray(f) ? f : []; })(),
     cuisine: "all",
     query: "",
     sheet: null,          // { resto, dish }
@@ -308,11 +309,58 @@
     return hits;
   }
 
+  /* ---------------- المفضلة ---------------- */
+  function favSvg(on) {
+    return '<svg viewBox="0 0 24 24" width="17" height="17" fill="' + (on ? "currentColor" : "none") +
+      '" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M12 20s-7-4.35-7-9.2A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.8C19 15.65 12 20 12 20Z"/></svg>';
+  }
+  function isFav(id) { return (state.favs || []).indexOf(id) > -1; }
+  function saveFavs() { write(STORE.favs, state.favs || []); }
+  function setFavs(list) {
+    var clean = [];
+    (list || []).forEach(function (id) { if (id && clean.indexOf(id) < 0) clean.push(id); });
+    state.favs = clean;
+    saveFavs();
+    renderHome();
+    renderRestoFav();
+  }
+  function toggleFav(id) {
+    if (!restaurantById(id)) return;
+    var on = !isFav(id);
+    state.favs = (state.favs || []).filter(function (x) { return x !== id; });
+    if (on) state.favs.push(id);
+    saveFavs();
+    renderHome();
+    renderRestoFav();
+    toast(on ? "اتضاف للمفضلة" : "اتشال من المفضلة");
+    if (window.AFCustomer && window.AFCustomer.favChanged) window.AFCustomer.favChanged(id, on, state.favs.slice());
+  }
+  // مزامنة المفضلة مع حساب العميل لو داخل بحساب (بتضيف المحفوظ على الجهاز للحساب)
+  var favsSyncedFor = "";
+  function syncFavs() {
+    var tok = (window.AFCustomer && window.AFCustomer.token) ? window.AFCustomer.token() : "";
+    if (!tok || tok === favsSyncedFor) return;
+    window.AFCustomer.rpc("customer_favorites_merge", { p_token: tok, p_ids: state.favs || [] })
+      .then(function (d) { favsSyncedFor = tok; if (d && d.favorites) setFavs(d.favorites); })
+      .catch(function () {});
+  }
+  function renderRestoFav() {
+    var btn = $("#restoFav");
+    if (!btn) return;
+    var on = state.openResto ? isFav(state.openResto) : false;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.className = "resto-fav" + (on ? " on" : "");
+    btn.innerHTML = favSvg(on) + "<span>" + (on ? "في المفضلة" : "ضيف للمفضلة") + "</span>";
+  }
+
   function filteredRestaurants() {
     var q = norm(state.query);
     var out = [];
     RESTO.forEach(function (r) {
-      if (state.cuisine === "offers") {
+      if (state.cuisine === "favs") {
+        if (!isFav(r.id)) return;
+      } else if (state.cuisine === "offers") {
         if (!(r.freeDeliveryOver > 0)) return;
       } else if (state.cuisine !== "all" && r.cuisine !== state.cuisine) return;
       if (!q) { out.push({ resto: r, dishes: [] }); return; }
@@ -336,6 +384,9 @@
           '<img src="' + r.cover + '" alt="' + r.name + '" loading="lazy" width="800" height="420">' +
           '<span class="resto-rating">' + Number(r.rating).toFixed(1) + " ★" + (r.reviewCount ? ' <span class="rating-count">(' + r.reviewCount + ')</span>' : '') + "</span>" +
           (r.tag ? '<span class="resto-tag">' + r.tag + "</span>" : "") +
+          '<button class="fav-btn' + (isFav(r.id) ? " on" : "") + '" type="button" data-fav="' + r.id +
+            '" aria-pressed="' + (isFav(r.id) ? "true" : "false") +
+            '" aria-label="' + (isFav(r.id) ? "شيل من المفضلة" : "ضيف للمفضلة") + '">' + favSvg(isFav(r.id)) + "</button>" +
         "</div>" +
         '<div class="resto-body">' +
           '<h3 class="resto-name">' + r.name + "</h3>" +
@@ -491,6 +542,7 @@
     if (!wrap) return;
     var list = RESTO.slice();
     var sections = [
+      { id: "favs", title: "المفضلة", items: list.filter(function (r) { return isFav(r.id); }) },
       { id: "popular", title: "الأكثر طلباً", items: list.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }) },
       { id: "fast", title: "توصيل سريع", items: list.slice().sort(function (a, b) { return deliveryMinutes(a) - deliveryMinutes(b); }) },
       { id: "new", title: "جديد", items: list.slice().sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")) || (b.sortOrder || 0) - (a.sortOrder || 0); }) },
@@ -524,17 +576,21 @@
     if (!list.length) {
       var emptyMsg = $("#restoEmpty p");
       if (emptyMsg) {
-        emptyMsg.textContent = (!state.query && state.cuisine !== "all")
-          ? "لسه مفيش مطاعم في القسم ده — قريبًا."
-          : "مفيش نتايج للبحث ده.";
+        emptyMsg.textContent = state.cuisine === "favs"
+          ? "لسه مفيش مطاعم في المفضلة — دوس على القلب في أي مطعم وهيتحفظ هنا."
+          : (!state.query && state.cuisine !== "all")
+            ? "لسه مفيش مطاعم في القسم ده — قريبًا."
+            : "مفيش نتايج للبحث ده.";
       }
     }
     $("#restoCount").textContent = list.length ? list.length + " مطعم" : "";
+    var catName = (CUISINES.filter(function (c) { return c.id === state.cuisine; })[0] || {}).name;
     $("#restoTitle").textContent = state.query
       ? "نتايج البحث"
-      : (state.cuisine === "all" ? "كل المطاعم"
-        : (state.cuisine === "offers" ? "عروض وتوصيل مجاني"
-        : ((CUISINES.filter(function (c) { return c.id === state.cuisine; })[0] || {}).name || "كل المطاعم")));
+      : state.cuisine === "all" ? "كل المطاعم"
+      : state.cuisine === "favs" ? "المفضلة"
+      : state.cuisine === "offers" ? "عروض وتوصيل مجاني"
+      : (catName || "كل المطاعم");
     renderGreeting();
   }
 
@@ -546,6 +602,7 @@
 
     $("#restoCover").src = r.cover;
     $("#restoCover").alt = r.name;
+    renderRestoFav();
     $("#restoName").textContent = r.name;
     $("#restoCuisine").textContent = r.cuisineLabel + " · " + r.area;
     var feeNow = areaFeeFor(r);
@@ -1233,12 +1290,16 @@
         }
         return;
       }
+      var favBtn = e.target.closest("[data-fav]");
+      if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; }
       var card = e.target.closest("[data-resto]");
       if (card) go("restaurant", card.dataset.resto);
     });
 
     // صفحة المطعم
     $("#restoBack").addEventListener("click", function () { go("home"); });
+    var restoFav = $("#restoFav");
+    if (restoFav) restoFav.addEventListener("click", function () { if (state.openResto) toggleFav(state.openResto); });
     $("#restoMenu").addEventListener("click", function (e) {
       var add = e.target.closest("[data-add]");
       if (add) { e.stopPropagation(); addToCart(add.dataset.add, 1); return; }
@@ -1400,6 +1461,15 @@
 
     // حسابي
     $("#accOrders").addEventListener("click", function () { go("orders"); });
+    var accFavs = $("#accFavs");
+    if (accFavs) accFavs.addEventListener("click", function () {
+      state.cuisine = "favs"; state.query = "";
+      var si = $("#searchInput"); if (si) si.value = "";
+      var sc = $("#searchClear"); if (sc) sc.hidden = true;
+      go("home");
+      var t = document.getElementById("restoTitle");
+      if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
     $("#accSupport").addEventListener("click", function () { go("support"); });
     var adminEntry = $("#adminEntry");
     if (adminEntry) {
@@ -1456,16 +1526,17 @@
     restaurantById: restaurantById, findDish: findDish,
     state: state, saveCart: saveCart, updateBadges: updateBadges, renderCart: renderCart,
     read: read, write: write, STORE: STORE, areaLabel: areaLabel,
-    renderGreeting: renderGreeting, renderCheckout: renderCheckout
+    renderGreeting: renderGreeting, renderCheckout: renderCheckout,
+    setFavs: setFavs, syncFavs: syncFavs, toggleFav: toggleFav, isFav: isFav, renderHome: renderHome
   };
 
   function start() {
     // لو فيه تحميل بيانات من قاعدة البيانات، نستناه الأول
     if (window.DATA_READY && typeof window.DATA_READY.then === "function") {
-      window.DATA_READY.then(function () { RESTO = window.RESTAURANTS || []; init(); },
-                             function () { init(); });
+      window.DATA_READY.then(function () { RESTO = window.RESTAURANTS || []; init(); syncFavs(); },
+                             function () { init(); syncFavs(); });
     } else {
-      init();
+      init(); syncFavs();
     }
   }
 
