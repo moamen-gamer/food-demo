@@ -277,6 +277,7 @@
     $("#rCloseTime").value = r.closeTime || "";
     $$("#rDays input").forEach(function (i) { i.checked = (r.closedDays || []).indexOf(Number(i.value)) !== -1; });
     $("#rOwner").value = r.ownerId || "";
+    renderOwnerCard(resto);
     renderAreaPicker(r.areas || [], r.areaFees || {});
     if ($("#areaSearch")) $("#areaSearch").value = "";
     $("#rCoverState").textContent = "";
@@ -284,6 +285,23 @@
     $$("#restoForm .field").forEach(function (f) { f.classList.remove("invalid"); });
     $$("#restoForm .err").forEach(function (e) { e.textContent = ""; });
     showSection("restoForm");
+  }
+
+  /* ---------------- حساب صاحب المطعم ---------------- */
+  function renderOwnerCard(resto) {
+    var ownerId = (resto && resto.ownerId) || "";
+    var hasResto = !!(resto && resto.id);
+    $("#ownerState").textContent = ownerId
+      ? "الحساب مربوط ✅ صاحبه بيشوف طلبات المطعم ده بس."
+      : "مفيش حساب مربوط بالمطعم لسه.";
+    $("#ownerUnlinkBtn").hidden = !ownerId || !hasResto;
+    $("#ownerCodeBtn").hidden = !!ownerId || !hasResto;
+    $("#ownerCodeBtn").disabled = false;
+    $("#ownerCodeBtn").textContent = "طلّع كود دخول";
+    $("#ownerCodeBox").hidden = true;
+    $("#ownerHint").textContent = hasResto
+      ? "الكود بيتطلع مرة واحدة للمطعم. ابعته لصاحب المطعم، يعمل حساب بالكود ويشوف طلبات مطعمه بس."
+      : "احفظ المطعم الأول، وبعدين تقدر تطلّع كود دخول لصاحبه.";
   }
 
   function collectResto() {
@@ -600,10 +618,11 @@
     $("#orderList").innerHTML = list.map(orderCard).join("");
     $("#orderListEmpty").hidden = list.length > 0;
     $("#ordersCount").textContent = list.length ? list.length + " طلب" : "";
-    var fresh = state.orders.filter(function (o) { return o.status === "new"; }).length;
+    var fresh = newCount();
     var badge = $("#ordersBadge");
     badge.hidden = fresh === 0;
     badge.textContent = String(fresh);
+    updateNewOrderAlert();
   }
 
   function loadOrders(silent) {
@@ -622,37 +641,80 @@
     });
   }
 
-  function alertNewOrders(list) {
-    var first = list[0];
-    var resto = state.restos.filter(function (r) { return r.id === first.restaurantId; })[0];
-    toast("طلب جديد #" + (first.code || "") + (resto ? " من " + resto.name : ""));
-    beep();
-    if (state.notifyOn && window.Notification && Notification.permission === "granted") {
-      try {
-        new Notification("طلب جديد على Alex Food", {
-          body: (resto ? resto.name + " - " : "") + money(first.total),
-          tag: "af-order-" + first.id
-        });
-      } catch (e) {}
-    }
-    document.title = "(" + list.length + ") طلب جديد - لوحة Alex Food";
-    setTimeout(function () { document.title = "لوحة تحكم Alex Food"; }, 15000);
-  }
-
-  function beep() {
+  /* ---------------- تنبيه الطلب الجديد ---------------- */
+  var audioCtx = null;
+  var lastBeepAt = 0;
+  function audioUnlock() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
-      var ctx = new AC();
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.type = "sine"; osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-      osc.start(); osc.stop(ctx.currentTime + 0.5);
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
     } catch (e) {}
+  }
+  /* الموبايل بيمنع الصوت لحد أول لمسة من المستخدم */
+  ["pointerdown", "touchstart", "keydown"].forEach(function (ev) {
+    document.addEventListener(ev, audioUnlock, { once: true, passive: true });
+  });
+
+  function beep(times) {
+    try {
+      audioUnlock();
+      if (!audioCtx) return;
+      var t0 = audioCtx.currentTime;
+      var n = times || 1;
+      for (var i = 0; i < n; i++) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.type = "square";
+        osc.frequency.setValueAtTime(i % 2 ? 1046 : 784, t0 + i * 0.26);
+        gain.gain.setValueAtTime(0.0001, t0 + i * 0.26);
+        gain.gain.exponentialRampToValueAtTime(0.35, t0 + i * 0.26 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.26 + 0.22);
+        osc.start(t0 + i * 0.26);
+        osc.stop(t0 + i * 0.26 + 0.24);
+      }
+      lastBeepAt = Date.now();
+    } catch (e) {}
+  }
+
+  function newCount() {
+    return state.orders.filter(function (o) { return o.status === "new"; }).length;
+  }
+
+  function updateNewOrderAlert() {
+    var n = newCount();
+    var box = $("#newOrderAlert");
+    if (box) {
+      box.hidden = n === 0 || state.orderFilter === "new";
+      $("#noaTitle").textContent = n === 1
+        ? "فيه طلب جديد مستني موافقتك"
+        : "فيه " + n + " طلبات جديدة مستنية موافقتك";
+    }
+    document.title = n
+      ? "(" + n + ") طلب جديد - لوحة Alex Food"
+      : "لوحة تحكم Alex Food";
+  }
+
+  function alertNewOrders(list) {
+    var first = list[0];
+    var resto = state.restos.filter(function (r) { return r.id === first.restaurantId; })[0];
+    var label = "طلب جديد #" + (first.code || "") + (resto ? " من " + resto.name : "");
+    toast(label);
+    beep(3);
+    try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
+    if (state.notifyOn && window.Notification && Notification.permission === "granted") {
+      try {
+        var notif = new Notification("طلب جديد على Alex Food", {
+          body: label + " — " + money(first.total),
+          tag: "af-order-" + first.id,
+          requireInteraction: true
+        });
+        notif.onclick = function () { window.focus(); };
+      } catch (e) {}
+    }
+    updateNewOrderAlert();
   }
 
   function stopPolling() {
@@ -663,9 +725,16 @@
     stopPolling();
     state.pollTimer = setInterval(function () {
       if (document.hidden && !state.notifyOn) return;
-      loadOrders(true);
+      loadOrders(true).then(function () {
+        /* لو فيه طلب لسه ماتوافقش عليه، بنفضل ننبه كل دقيقة */
+        if (newCount() > 0 && Date.now() - lastBeepAt > 60000) beep(2);
+      });
     }, 15000);
   }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && $("#appView") && !$("#appView").hidden) loadOrders(true);
+  });
 
   function changeOrderStatus(id, status) {
     provider.updateOrderStatus(id, status)
@@ -899,11 +968,32 @@
     $("#loginForm").addEventListener("submit", function (e) {
       e.preventDefault();
       var btn = $("#loginBtn");
+      var email = $("#loginEmail").value.trim();
+      var pass = $("#loginPass").value;
+      var code = ($("#loginCode") ? $("#loginCode").value : "").trim().toUpperCase();
       btn.disabled = true;
       showError($("#loginErr"), "");
-      provider.signIn($("#loginEmail").value.trim(), $("#loginPass").value)
-        .then(function () { btn.disabled = false; openApp(); })
-        .catch(function (err) { btn.disabled = false; showError($("#loginErr"), err.message || "الدخول فشل"); });
+      /* مع كود: بنعمل حساب جديد (لو مش موجود) وبنربطه بالمطعم. من غير كود: دخول عادي. */
+      var flow = code
+        ? provider.signUp(email, pass).then(function () {
+            return provider.claimOwner(code);
+          })
+        : provider.signIn(email, pass);
+      flow
+        .then(function () {
+          btn.disabled = false;
+          if ($("#loginCode")) $("#loginCode").value = "";
+          openApp();
+        })
+        .catch(function (err) {
+          btn.disabled = false;
+          var msg = String((err && err.message) || "الدخول فشل");
+          if (/CODE_INVALID/i.test(msg)) msg = "الكود غلط أو اتستخدم قبل كده. اطلب كود جديد من الإدارة.";
+          else if (/ALREADY_LINKED/i.test(msg)) msg = "المطعم ده مربوط بحساب تاني خلاص. كلم الإدارة.";
+          else if (/CODE_REQUIRED/i.test(msg)) msg = "اكتب كود المطعم.";
+          else if (/Invalid login|invalid_grant|credentials/i.test(msg)) msg = "الإيميل أو الباسورد غلط.";
+          showError($("#loginErr"), msg);
+        });
     });
 
     $("#logoutBtn").addEventListener("click", function () {
@@ -1072,6 +1162,58 @@
         $("#notifyBtn").textContent = state.notifyOn ? "التنبيهات شغالة" : "التنبيهات مرفوضة";
         beep();
       });
+    });
+
+    /* ---- حساب صاحب المطعم ---- */
+    $("#ownerCodeBtn").addEventListener("click", function () {
+      var id = $("#rId").value;
+      if (!id) { toast("احفظ المطعم الأول بعدين طلّع الكود"); return; }
+      var b = this;
+      b.disabled = true;
+      provider.ownerCode(id).then(function (code) {
+        b.disabled = false;
+        $("#ownerCodeVal").textContent = code;
+        $("#ownerCodeBox").hidden = false;
+        toast("الكود جاهز — ابعته لصاحب المطعم");
+      }).catch(function (err) {
+        b.disabled = false;
+        toast("مقدرناش نطلّع الكود: " + err.message);
+      });
+    });
+    $("#ownerCodeCopy").addEventListener("click", function () {
+      var code = $("#ownerCodeVal").textContent || "";
+      if (!code || code === "—") return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code);
+        else {
+          var ta = document.createElement("textarea");
+          ta.value = code; document.body.appendChild(ta); ta.select();
+          document.execCommand("copy"); document.body.removeChild(ta);
+        }
+        toast("اتنسخ");
+      } catch (e) { toast("انسخه بايدك: " + code); }
+    });
+    $("#ownerUnlinkBtn").addEventListener("click", function () {
+      var id = $("#rId").value;
+      if (!id) return;
+      if (!window.confirm("تفك ربط صاحب المطعم؟ حسابه هيفضل موجود بس مش هيشوف طلبات.")) return;
+      var b = this;
+      b.disabled = true;
+      provider.ownerUnlink(id).then(function () {
+        b.disabled = false;
+        $("#rOwner").value = "";
+        var r = state.restos.filter(function (x) { return x.id === id; })[0];
+        if (r) r.ownerId = "";
+        renderOwnerCard(r);
+        toast("اتفك الربط");
+      }).catch(function (err) {
+        b.disabled = false;
+        toast("مقدرناش: " + err.message);
+      });
+    });
+    $("#noaShow").addEventListener("click", function () {
+      var chip = $('#orderFilters [data-filter="new"]');
+      if (chip) chip.click();
     });
 
     $("#newRestoBtn").addEventListener("click", function () { openRestoForm(null); });

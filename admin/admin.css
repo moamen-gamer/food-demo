@@ -638,3 +638,67 @@
 .day-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #2f4f63; background: #fbfdff; border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; cursor: pointer; }
 .day-chip input { width: auto; margin: 0; accent-color: var(--brand); }
 .day-chip:has(input:checked) { background: var(--brand-soft); border-color: var(--brand-100); color: var(--brand); }
+
+/* ==========================================================================
+   حساب صاحب المطعم + تنبيه الطلب الجديد
+   ========================================================================== */
+#loginCodeWrap .opt { font-weight: 600; color: var(--muted); font-size: 11.5px; }
+#loginCode { letter-spacing: 2px; font-weight: 800; text-transform: uppercase; }
+
+#rOwnerWrap .owner-box {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--card);
+}
+#rOwnerWrap .owner-state { margin: 0 0 10px; font-size: 13px; font-weight: 700; }
+#rOwnerWrap .owner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#rOwnerWrap .owner-code {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  border: 1px dashed #7cc7ee;
+}
+#rOwnerWrap .owner-code-label { font-size: 12px; color: #0369a1; font-weight: 700; }
+#rOwnerWrap .owner-code strong {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: #075985;
+  font-family: ui-monospace, Menlo, monospace;
+}
+#rOwnerWrap .owner-code .link-btn { margin-inline-start: auto; }
+
+.new-order-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fef3c7, #ffe4b5);
+  border: 1.5px solid #f59e0b;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22);
+  animation: noaPulse 1.6s ease-in-out infinite;
+}
+.new-order-alert .noa-ico {
+  width: 40px; height: 40px; flex: none;
+  border-radius: 12px;
+  display: grid; place-items: center;
+  background: #f59e0b; color: #fff;
+}
+.new-order-alert .noa-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.new-order-alert .noa-txt strong { font-size: 13.5px; font-weight: 900; color: #7c2d12; }
+.new-order-alert .noa-txt small { font-size: 11.5px; color: #92400e; }
+.new-order-alert .btn { margin-inline-start: auto; flex: none; }
+@keyframes noaPulse {
+  0%, 100% { box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22); }
+  50% { box-shadow: 0 6px 26px rgba(245, 158, 11, 0.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-order-alert { animation: none; }
+}

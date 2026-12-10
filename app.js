@@ -1389,7 +1389,8 @@
     var adminEntry = $("#adminEntry");
     if (adminEntry) {
       adminEntry.addEventListener("click", function () { location.href = "admin/"; });
-      /* كارت اللوحة بيظهر بس للمتصفح اللي فيه جلسة لوحة مسجّلة (صاحب مطعم أو إدارة) */
+      /* الكارت ظاهر لكل الناس عشان صاحب المطعم يدخل من التطبيق.
+         لو فيه جلسة لوحة شغّالة بنغير الكلام لـ"لوحة مطعمي". */
       (function () {
         var cfg = window.DATA_CONFIG || {};
         var raw = null;
@@ -1403,7 +1404,12 @@
         if (!tok) return;
         fetch(String(cfg.supabaseUrl).replace(/\/+$/, "") + "/auth/v1/user", {
           headers: { "apikey": cfg.supabaseAnonKey || "", "Authorization": "Bearer " + tok }
-        }).then(function (r) { if (r.ok) adminEntry.hidden = false; }).catch(function () {});
+        }).then(function (r) { if (!r.ok) return null; return r.json(); }).then(function (u) {
+          if (!u) return;
+          var t = $("#adminEntryTitle"), sb = $("#adminEntrySub");
+          if (t) t.textContent = "لوحة مطعمي";
+          if (sb) sb.textContent = "داخل كصاحب مطعم — اضغط تكمل";
+        }).catch(function () {});
       })();
     }
     $("#accAddressBtn").addEventListener("click", function () { $("#areasBackdrop").hidden = false; });

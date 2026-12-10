@@ -8,7 +8,7 @@
 <title>لوحة تحكم Alex Food</title>
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=32">
+<link rel="stylesheet" href="admin.css?v=33">
 </head>
 <body class="admin-body">
 
@@ -27,6 +27,11 @@
       <div class="field">
         <label for="loginPass">الباسورد</label>
         <input id="loginPass" type="password" autocomplete="current-password" dir="ltr" required>
+      </div>
+      <div class="field" id="loginCodeWrap">
+        <label for="loginCode">كود المطعم <span class="opt">(أول مرة بس)</span></label>
+        <input id="loginCode" type="text" dir="ltr" maxlength="12" autocomplete="off" placeholder="7K2M9Q">
+        <span class="hint">صاحب مطعم ومعاك كود من الإدارة؟ اكتبه واعمل حسابك من هنا مرة واحدة.</span>
       </div>
       <p class="err-block" id="loginErr" hidden></p>
       <button class="btn btn-primary btn-block" type="submit" id="loginBtn">دخول</button>
@@ -77,6 +82,16 @@
           <button class="btn btn-outline" id="notifyBtn" hidden>تشغيل التنبيهات</button>
           <button class="link-btn" id="ordersRefresh">تحديث</button>
         </div>
+      </div>
+      <div class="new-order-alert" id="newOrderAlert" hidden>
+        <span class="noa-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+        </span>
+        <span class="noa-txt">
+          <strong id="noaTitle">فيه طلب جديد</strong>
+          <small>مستني موافقتك</small>
+        </span>
+        <button class="btn btn-sm btn-primary" type="button" id="noaShow">اعرض</button>
       </div>
       <div class="order-filters" id="orderFilters">
         <button class="chip-btn active" data-filter="new">جديد</button>
@@ -239,9 +254,21 @@
         </div>
 
         <div class="field" id="rOwnerWrap" hidden>
-          <label for="rOwner">حساب المطعم (user id من Supabase)</label>
-          <input id="rOwner" type="text" dir="ltr" placeholder="00000000-0000-0000-0000-000000000000">
-          <span class="hint">لو حطيت حساب هنا، صاحبه بيدخل اللوحة ويشوف طلبات المطعم ده بس.</span>
+          <label>حساب صاحب المطعم</label>
+          <input id="rOwner" type="hidden" value="">
+          <div class="owner-box">
+            <p class="owner-state" id="ownerState">مفيش حساب مربوط بالمطعم لسه.</p>
+            <div class="owner-actions">
+              <button class="btn btn-sm btn-primary" type="button" id="ownerCodeBtn">طلّع كود دخول</button>
+              <button class="btn btn-sm btn-outline" type="button" id="ownerUnlinkBtn" hidden>فك الربط</button>
+            </div>
+            <div class="owner-code" id="ownerCodeBox" hidden>
+              <span class="owner-code-label">الكود</span>
+              <strong id="ownerCodeVal">—</strong>
+              <button class="link-btn" type="button" id="ownerCodeCopy">نسخ</button>
+            </div>
+            <p class="hint" id="ownerHint">الكود بيتطلع مرة واحدة للمطعم. ابعته لصاحب المطعم، يعمل حساب بالكود ويشوف طلبات مطعمه بس.</p>
+          </div>
         </div>
 
         <p class="err-block" id="restoErr" hidden></p>
@@ -529,7 +556,7 @@
 <script src="../restaurants.js?v=18"></script>
 <script src="../areas.js?v=22"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=30"></script>
-<script src="admin.js?v=30"></script>
+<script src="data-provider.js?v=31"></script>
+<script src="admin.js?v=31"></script>
 </body>
 </html>

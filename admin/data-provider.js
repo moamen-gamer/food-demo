@@ -281,6 +281,12 @@
         if (r) { r.ownerId = ownerId; save(d); }
         return Promise.resolve(clone(r || null));
       },
+      /* حسابات المطاعم: مش متاحة في الوضع التجريبي */
+      signUp: function () { return Promise.reject(new Error("تعمل حساب صاحب مطعم في الوضع الحقيقي بس (مش التجريبي).")); },
+      claimOwner: function () { return Promise.reject(new Error("الكودات مش متاحة في الوضع التجريبي.")); },
+      ownerCode: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
+      ownerUnlink: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
+      myRestaurant: function () { return Promise.resolve(null); },
       resetMock: function () {
         try { localStorage.removeItem(MOCK_KEY); } catch (e) {}
         return Promise.resolve();
@@ -365,7 +371,7 @@
       });
     }
 
-    return {
+    var provider = {
       mode: "supabase",
       supportsUpload: true,
 
@@ -534,6 +540,56 @@
         }).then(function (rows) { return rows && rows[0] ? restoFromRow(rows[0]) : null; });
       },
 
+      /* ---- حسابات أصحاب المطاعم ---- */
+      signUp: function (email, password) {
+        return api("/auth/v1/signup", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + anon },
+          body: JSON.stringify({ email: email, password: password })
+        }).then(function (data) {
+          if (!data || !data.access_token) {
+            throw new Error("الحساب اتعمل بس محتاج تأكيد من الإيميل. أكد الإيميل وبعدين ادخل بالكود.");
+          }
+          session = {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token,
+            expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+            email: (data.user && data.user.email) || email,
+            userId: (data.user && data.user.id) || ""
+          };
+          persist();
+          return { email: session.email };
+        }).catch(function (err) {
+          var msg = String((err && err.message) || "");
+          if (/already|registered|exists|been registered/i.test(msg)) {
+            return provider.signIn(email, password);
+          }
+          throw err;
+        });
+      },
+      claimOwner: function (code) {
+        return api("/rest/v1/rpc/owner_claim", {
+          method: "POST",
+          body: JSON.stringify({ p_code: code })
+        });
+      },
+      ownerCode: function (restaurantId) {
+        return api("/rest/v1/rpc/panel_owner_code", {
+          method: "POST",
+          body: JSON.stringify({ p_restaurant: restaurantId })
+        }).then(function (res) { return (res && res.code) || ""; });
+      },
+      ownerUnlink: function (restaurantId) {
+        return api("/rest/v1/rpc/panel_owner_unlink", {
+          method: "POST",
+          body: JSON.stringify({ p_restaurant: restaurantId })
+        });
+      },
+      myRestaurant: function () {
+        return api("/rest/v1/rpc/owner_my_restaurant", { method: "POST", body: "{}" })
+          .then(function (res) { return res || null; });
+      },
+
       uploadImage: function (file) {
         var bucket = cfg.storageBucket || "food-images";
         var ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -547,6 +603,7 @@
         });
       }
     };
+    return provider;
   }
 
   window.AdminData = {
