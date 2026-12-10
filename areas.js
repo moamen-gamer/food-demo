@@ -23,9 +23,7 @@
         { id: "khorshid", name: "خورشيد" },
         { id: "tosson", name: "مساكن طوسون" },
         { id: "nasseriya", name: "الناصرية" },
-        { id: "mohagerin", name: "المهاجرين" },
-        { id: "maraghi", name: "المراغي" },
-        { id: "saayda", name: "الصعايدة" }
+        { id: "mohagerin", name: "المهاجرين" }
       ]
     },
     {
@@ -103,7 +101,8 @@
         { id: "abis", name: "أبيس" },
         { id: "ezbet-mohsen", name: "عزبة محسن" },
         { id: "ezbet-sekina", name: "عزبة سكينة" },
-        { id: "ezbet-el-qalaa", name: "عزبة القلعة" }
+        { id: "ezbet-el-qalaa", name: "عزبة القلعة" },
+        { id: "maraghi", name: "المراغي وضواحيها" }
       ]
     },
     {
