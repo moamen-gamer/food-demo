@@ -429,7 +429,14 @@
       var local = (window.AF && window.AF.state && window.AF.state.orders) || [];
       var codes = {};
       remote.forEach(function (o) { codes[o.code] = 1; });
-      var kept = local.filter(function (o) { return codes[o.number]; });
+      var nowMs = Date.now();
+      var kept = local.filter(function (o) {
+        if (codes[o.number]) return true;
+        var t = Date.parse(o.iso || "");
+        if (!t) return false;
+        // طلب لسه اتسجل دلوقتي: بنستنى السيرفر يلحقه قبل ما نحكم إنه مش موجود
+        return (nowMs - t) < 120000;
+      });
       if (kept.length !== local.length && window.AF.setOrders) window.AF.setOrders(kept);
     } else {
       // من غير حساب مفيش قايمة من السيرفر، فبنعرض اللي اتسجل من الجهاز ده
