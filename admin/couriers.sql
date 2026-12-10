@@ -376,3 +376,25 @@ end $$;
 
 revoke execute on function public.restaurant_courier_orders() from anon;
 grant execute on function public.restaurant_courier_orders() to authenticated;
+
+-- 11) إصلاح: صاحب المطعم كان ما يقدرش يحفظ فتح/قفل المطعم ------------------
+-- الحاجز القديم كان بيسمح بـ is_open/open_time/close_time/closed_days بس،
+-- و trigger الـupdated_at بيشتغل قبله فكان بيرمي OWNER_CANNOT_CHANGE_UPDATED_AT
+-- على أي تعديل من صاحب المطعم (فتح/قفل، مواعيد، وحتى has_own_courier).
+create or replace function public.owner_guard_restaurant_update()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare k text;
+begin
+  if public.is_platform_admin() then return new; end if;
+  if auth.uid() is null or auth.uid() is distinct from old.owner_id then return new; end if;
+  for k in select jsonb_object_keys(to_jsonb(new)) loop
+    if k in ('is_open','open_time','close_time','closed_days','has_own_courier') then continue; end if;
+    if k like '%\_at' then continue; end if;
+    if to_jsonb(new) -> k is distinct from to_jsonb(old) -> k then
+      raise exception 'OWNER_CANNOT_CHANGE_%', upper(k) using errcode = '42501';
+    end if;
+  end loop;
+  return new;
+end $$;
+
+revoke execute on function public.owner_guard_restaurant_update() from anon, authenticated;
