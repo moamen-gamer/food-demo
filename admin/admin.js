@@ -1130,8 +1130,9 @@
     }
     $("#custList").innerHTML = list.map(function (c) {
       return '<li><span>' + esc(c.name || "بدون اسم") + '<em>' + esc(c.phone || "") + " · " + esc(dateShort(c.created_at)) +
-        "</em></span><strong>" + (c.orders || 0) + " طلب</strong><em>" + money(c.spent || 0) + "</em>" +
-        '<em class="cust-points">' + Number(c.points || 0) + " نقطة</em></li>";
+        '</em><em class="cust-code">كود الجهاز ' + esc(c.code || "—") + "</em></span><strong>" + (c.orders || 0) + " طلب</strong><em>" + money(c.spent || 0) + "</em>" +
+        '<em class="cust-points">' + Number(c.points || 0) + " نقطة</em>" +
+        '<button type="button" class="link-btn" data-move="' + esc(c.id) + '">نقل حساب</button></li>';
     }).join("");
     var pNote = $("#custPointsNote");
     if (pNote) {
@@ -1690,6 +1691,23 @@
       loadCustomers();
     });
     $("#customersRefresh").addEventListener("click", function () { loadCustomers(); toast("اتحدثت"); });
+    var custList = $("#custList");
+    if (custList) custList.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-move]");
+      if (!b) return;
+      var code = (($("#moveCode") || {}).value || "").trim().toUpperCase();
+      if (!code) { toast("اكتب كود الجهاز الجديد الأول"); return; }
+      if (!window.confirm("أنقل طلبات ونقاط العميل ده على الجهاز " + code + "؟")) return;
+      provider.panelCustomerMove(b.getAttribute("data-move"), code).then(function (r) {
+        toast("اتنقلت " + (r.orders || 0) + " طلب و" + (r.points_rows || 0) + " حركة نقاط على الجهاز " + (r.to_code || code));
+        loadCustomers();
+      }).catch(function (err) {
+        var m = String((err && err.message) || "");
+        toast(m.indexOf("DEVICE_NOT_FOUND") > -1 ? "مفيش جهاز بالكود ده"
+          : m.indexOf("SAME_DEVICE") > -1 ? "ده نفس الجهاز"
+          : "مقدرناش ننقل الحساب: " + m);
+      });
+    });
     $("#tabComm").addEventListener("click", function () {
       $("#tabComm").classList.add("active");
       $("#tabSettings").classList.remove("active");

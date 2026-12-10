@@ -25,7 +25,7 @@
     ratingText: "",
     err: "",
     perr: "",
-    auth: null,
+    deviceCode: "",
     points: { balance: 0, history: [], rules: {} }
   };
 
@@ -155,107 +155,36 @@
     if (empty) empty.hidden = hist.length > 0;
   }
 
-  /* ---------------- الدخول بحساب جوجل ---------------- */
-  var JWT_KEY = "af_google_v1";
+  /* ---------------- حساب الجهاز ---------------- */
+  var DEV_KEY = "af_device_v1";
 
-  function saveAuth(a) {
-    S.auth = a || null;
-    try { if (a && a.access_token) localStorage.setItem(JWT_KEY, JSON.stringify(a)); else localStorage.removeItem(JWT_KEY); } catch (e) {}
+  function deviceSecret() {
+    var s = "";
+    try { s = localStorage.getItem(DEV_KEY) || ""; } catch (e) { s = ""; }
+    if (s && s.length >= 32) return s;
+    var bytes = new Uint8Array(32);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (var i = 0; i < 32; i++) bytes[i] = Math.floor(Math.random() * 256);
+    s = Array.prototype.map.call(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    try { localStorage.setItem(DEV_KEY, s); } catch (e) {}
+    return s;
   }
 
-  function loadAuth() {
-    try { S.auth = JSON.parse(localStorage.getItem(JWT_KEY) || "null"); } catch (e) { S.auth = null; }
-    return S.auth;
-  }
-
-  function googleSignIn() {
-    S.err = ""; render();
-    var back = location.origin + location.pathname;
-    location.href = BASE + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(back);
-  }
-
-  /* جوجل بيرجّع التوكن في الـ hash — بناخده وننضف العنوان */
-  function takeAuthFromHash() {
-    var h = String(location.hash || "");
-    if (h.indexOf("access_token=") === -1) return false;
-    var q = {};
-    h.replace(/^#/, "").split("&").forEach(function (kv) {
-      var i = kv.indexOf("=");
-      if (i > 0) q[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1));
-    });
-    if (!q.access_token) return false;
-    saveAuth({ access_token: q.access_token, refresh_token: q.refresh_token || "", at: Date.now() });
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { location.hash = ""; }
-    return true;
-  }
-
-  function refreshJwt() {
-    var a = S.auth;
-    if (!a || !a.refresh_token) return Promise.reject(new Error("NO_REFRESH"));
-    return fetch(BASE + "/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: { "apikey": KEY_ANON, "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: a.refresh_token })
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      if (!d || !d.access_token) throw new Error("REFRESH_FAILED");
-      saveAuth({ access_token: d.access_token, refresh_token: d.refresh_token || a.refresh_token, at: Date.now() });
-      return d.access_token;
-    });
-  }
-
-  function rpcAuthed(name, body) {
-    function call(tok) {
-      return fetch(BASE + "/rest/v1/rpc/" + name, {
-        method: "POST",
-        headers: {
-          "apikey": KEY_ANON,
-          "Authorization": "Bearer " + tok,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(body || {})
-      }).then(function (res) {
-        return res.text().then(function (txt) {
-          var data = null;
-          try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
-          if (!res.ok) throw new Error((data && (data.message || data.hint)) || ("HTTP " + res.status));
-          return data;
-        });
-      });
-    }
-    if (!S.auth || !S.auth.access_token) return Promise.reject(new Error("AUTH_REQUIRED"));
-    return call(S.auth.access_token).catch(function (e) {
-      var m = String((e && e.message) || "");
-      if (m.indexOf("JWT") === -1 && m.indexOf("AUTH_REQUIRED") === -1) throw e;
-      return refreshJwt().then(call);
-    });
-  }
-
-  function loginWithGoogle() {
+  function deviceLogin() {
     S.busy = true; S.err = ""; render();
-    return rpcAuthed("customer_login_google", {}).then(function (d) {
+    return rpc("customer_device_login", { p_secret: deviceSecret() }).then(function (d) {
       saveToken(d.token);
+      S.deviceCode = d.device_code || "";
       return refresh();
-    }).catch(function (e) {
-      var m = String((e && e.message) || "");
-      S.err = m.indexOf("AUTH_REQUIRED") > -1 || m.indexOf("JWT") > -1
-        ? "الدخول بجوجل مكملش، جرب تاني"
-        : "مقدرناش ندخل الحساب دلوقتي، جرب تاني";
-      saveAuth(null);
+    }).catch(function () {
+      S.err = "مقدرناش نفتح حسابك على الجهاز ده — حدّث الصفحة وجرب تاني";
       render();
     }).finally(function () { S.busy = false; render(); });
   }
 
   function logout() {
     var t = S.token;
-    var a = S.auth;
     saveToken("");
-    saveAuth(null);
-    if (a && a.access_token) {
-      fetch(BASE + "/auth/v1/logout", {
-        method: "POST",
-        headers: { "apikey": KEY_ANON, "Authorization": "Bearer " + a.access_token }
-      }).catch(function () {});
-    }
     S.customer = null; S.addresses = []; S.orders = [];
     S.points = { balance: 0, history: [], rules: {} };
     renderPoints();
@@ -513,9 +442,8 @@
     var card = $("#accName");
     if (!card) return;
     var signedIn = !!S.customer;
-    $("#custLoginForm").hidden = signedIn;
-    var gb = $("#custGoogleBtn");
-    if (gb) gb.disabled = !!S.busy;
+    var dc = $("#custDeviceCode");
+    if (dc) dc.textContent = S.deviceCode || "…";
     $("#custSignedIn").hidden = !signedIn;
     $("#custAddrForm").hidden = signedIn ? $("#custAddrForm").hidden : true;
     $("#accName").textContent = signedIn ? (S.customer.name || "عميل") : "زائر";
@@ -628,8 +556,6 @@
   function bind() {
     var pSave = $("#custPSave");
     if (pSave) pSave.addEventListener("click", saveProfile);
-    var googleBtn = $("#custGoogleBtn");
-    if (googleBtn) googleBtn.addEventListener("click", function () { googleSignIn(); });
     var addBtn = $("#custAddAddr");
     if (addBtn) addBtn.addEventListener("click", function () { openAddrForm(null); });
     var cancelBtn = $("#custAddrCancel");
@@ -703,12 +629,11 @@
 
   function start() {
     bind();
-    loadAuth();
-    if (takeAuthFromHash()) {
-      loginWithGoogle();
-    } else {
+    if (loadToken()) {
       render();
-      refresh();
+      refresh().then(function () { if (!S.token) return deviceLogin(); });
+    } else {
+      deviceLogin();
     }
     // صفحة طلباتي بتتحدث لوحدها كل 30 ثانية وهي مفتوحة
     setInterval(function () {

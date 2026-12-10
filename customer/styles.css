@@ -1647,3 +1647,9 @@ body {
 }
 .btn-google:hover { background: #f6fbfe; }
 .btn-google svg { flex: 0 0 auto; }
+
+/* كود الجهاز */
+.device-box .device-code {
+  margin: 8px 0 0; text-align: center; font-size: 22px; font-weight: 800;
+  letter-spacing: .18em; color: var(--brand-deep);
+}

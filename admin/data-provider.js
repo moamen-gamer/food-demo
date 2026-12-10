@@ -265,6 +265,8 @@
       panelCustomers: function () {
         return Promise.resolve({ total: 0, today: 0, month: 0, list: [] });
       },
+      panelCustomerFind: function () { return Promise.resolve({ list: [] }); },
+      panelCustomerMove: function () { return Promise.resolve({ ok: true }); },
       panelCommissions: function () {
         return Promise.resolve({ totals: { orders: 0, sales: 0, commission: 0 }, restaurants: [] });
       },
@@ -550,6 +552,12 @@
       },
       panelCustomers: function () {
         return api("/rest/v1/rpc/panel_customers", { method: "POST", body: "{}" });
+      },
+      panelCustomerFind: function (q) {
+        return api("/rest/v1/rpc/panel_customer_find", { method: "POST", body: JSON.stringify({ p_query: q }) });
+      },
+      panelCustomerMove: function (from, code) {
+        return api("/rest/v1/rpc/panel_customer_move", { method: "POST", body: JSON.stringify({ p_from: from, p_code: code }) });
       },
       panelCommissions: function (from, to) {
         return api("/rest/v1/rpc/panel_commissions", { method: "POST", body: JSON.stringify({ p_from: from, p_to: to }) });

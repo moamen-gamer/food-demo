@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="../admin/admin.css?v=47">
+<link rel="stylesheet" href="../admin/admin.css?v=48">
 </head>
 <body class="admin-body">
 
@@ -420,6 +420,10 @@
       <div class="order-tools">
         <input class="order-search" id="custSearch" type="search" placeholder="دوّر باسم العميل أو الموبايل">
       </div>
+      <div class="order-tools">
+        <input class="order-search" id="moveCode" type="search" placeholder="كود الجهاز الجديد (من تطبيق العميل)">
+      </div>
+      <p class="muted small">لو عميل غيّر موبايله أو مسح التطبيق: هو بيديك كود الجهاز الجديد من شاشة «حسابي»، وانت تكتبه فوق وتدوس «نقل حساب» جنبه، فطلباته ونقاطه تروح على الجهاز الجديد.</p>
       <p class="muted small" id="custNote"></p>
       <div class="stat-grid">
         <div class="stat-card">
@@ -694,9 +698,9 @@
 <script src="../restaurants.js?v=19"></script>
 <script src="../areas.js?v=22"></script>
 <script src="../admin/admin-config.js?v=18"></script>
-<script src="../admin/data-provider.js?v=39"></script>
+<script src="../admin/data-provider.js?v=40"></script>
 <script>window.AF_ADMIN_APP = true; window.AF_APP_ID = "admin";</script>
-<script src="../admin/admin.js?v=46"></script>
+<script src="../admin/admin.js?v=47"></script>
 <script src="update.js?v=1" defer></script>
 </body>
 </html>
