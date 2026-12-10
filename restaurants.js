@@ -7,12 +7,12 @@
 /* أقسام المطاعم (شرائح الفلترة في الرئيسية) */
 window.CUISINES = [
   { id: "all", name: "الكل" },
-  { id: "egyptian", name: "مصري" },
+  { id: "veg", name: "خضروات" },
+  { id: "supermarket", name: "سوبر ماركت" },
   { id: "sandwich", name: "ساندويتش" },
   { id: "grill", name: "مشويات" },
   { id: "pizza", name: "بيتزا" },
-  { id: "burger", name: "برجر" },
-  { id: "breakfast", name: "فطار" }
+  { id: "burger", name: "برجر" }
 ];
 
 /* الأرقام اللي تحت كلها تجريبية (بتبدأ بـ 2010000000) */

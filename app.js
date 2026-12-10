@@ -312,7 +312,9 @@
     var q = norm(state.query);
     var out = [];
     RESTO.forEach(function (r) {
-      if (state.cuisine !== "all" && r.cuisine !== state.cuisine) return;
+      if (state.cuisine === "offers") {
+        if (!(r.freeDeliveryOver > 0)) return;
+      } else if (state.cuisine !== "all" && r.cuisine !== state.cuisine) return;
       if (!q) { out.push({ resto: r, dishes: [] }); return; }
       var selfMatch = norm(r.name + " " + r.cuisineLabel + " " + r.area).indexOf(q) > -1;
       var hits = dishMatches(r, q);
@@ -359,7 +361,9 @@
     pizza: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c4 0 7.2 2.4 8 4L12 20 4 8c.8-1.6 4-4 8-4Z"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="12" r="1"/></svg>',
     burger: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 16 0Z"/><path d="M4 13h16M4 17h16"/><path d="M5 20h14"/></svg>',
     breakfast: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>',
-    offers: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5 12.5 20 4 11.5V4h7.5L20 12.5Z"/><circle cx="8.5" cy="8.5" r="1.3"/></svg>'
+    offers: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5 12.5 20 4 11.5V4h7.5L20 12.5Z"/><circle cx="8.5" cy="8.5" r="1.3"/></svg>',
+    veg: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-8.2 6-14.2 16-15 .8 9.8-5.2 15.8-13 15.8"/><path d="M4 20c2.8-3 6-5.1 9.4-6.2"/></svg>',
+    supermarket: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5h17l-1.7 8a2.6 2.6 0 0 1-2.5 2H7.7a2.6 2.6 0 0 1-2.5-2l-1.7-8Z"/><path d="M8.4 9.5 10.8 4M15.6 9.5 13.2 4"/><path d="M9.6 13.4v2.6M14.4 13.4v2.6"/></svg>'
   };
 
   // بيحوّل "٢٥–٣٥ دقيقة" لرقم دقايق نقدر نرتّب بيه
@@ -392,7 +396,8 @@
         '<span class="cat-ico">' + (CAT_ICONS[c.id] || CAT_ICONS.all) + "</span>" +
         '<span class="cat-label">' + (c.id === "all" ? "مطاعم" : c.name) + "</span></button>";
     });
-    html.push('<button class="cat-tile" role="tab" aria-selected="false" data-offers="1">' +
+    var offersOn = state.cuisine === "offers";
+    html.push('<button class="cat-tile' + (offersOn ? " on" : "") + '" role="tab" aria-selected="' + offersOn + '" data-offers="1">' +
       '<span class="cat-ico">' + CAT_ICONS.offers + '</span><span class="cat-label">عروض</span></button>');
     grid.innerHTML = html.join("");
   }
@@ -516,10 +521,20 @@
 
     $("#restoList").innerHTML = list.map(restoCard).join("");
     $("#restoEmpty").hidden = list.length > 0;
+    if (!list.length) {
+      var emptyMsg = $("#restoEmpty p");
+      if (emptyMsg) {
+        emptyMsg.textContent = (!state.query && state.cuisine !== "all")
+          ? "لسه مفيش مطاعم في القسم ده — قريبًا."
+          : "مفيش نتايج للبحث ده.";
+      }
+    }
     $("#restoCount").textContent = list.length ? list.length + " مطعم" : "";
     $("#restoTitle").textContent = state.query
       ? "نتايج البحث"
-      : (state.cuisine === "all" ? "كل المطاعم" : ((CUISINES.filter(function (c) { return c.id === state.cuisine; })[0] || {}).name || "كل المطاعم"));
+      : (state.cuisine === "all" ? "كل المطاعم"
+        : (state.cuisine === "offers" ? "عروض وتوصيل مجاني"
+        : ((CUISINES.filter(function (c) { return c.id === state.cuisine; })[0] || {}).name || "كل المطاعم")));
     renderGreeting();
   }
 
@@ -1178,10 +1193,10 @@
     if (catGrid) catGrid.addEventListener("click", function (e) {
       var offers = e.target.closest("[data-offers]");
       if (offers) {
-        state.cuisine = "all";
-        renderCatGrid();
-        var rail = document.getElementById("rail-offers");
-        if (rail && rail.scrollIntoView) rail.scrollIntoView({ behavior: "smooth", block: "start" });
+        state.cuisine = "offers";
+        renderHome();
+        var olist = document.getElementById("restoTitle");
+        if (olist && olist.scrollIntoView) olist.scrollIntoView({ behavior: "smooth", block: "start" });
         return;
       }
       var btn = e.target.closest("[data-cuisine]");
