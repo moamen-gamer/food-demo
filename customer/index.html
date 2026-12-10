@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Alex Food">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=36">
+<link rel="stylesheet" href="styles.css?v=37">
 </head>
 <body>
 
@@ -215,11 +215,38 @@
         <input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required>
         <span class="err" data-err="phone"></span>
       </div>
-      <div class="field">
-        <label for="fAddress">العنوان بالتفصيل</label>
+      <div class="field" id="coAddrField">
+        <label>عنوان التوصيل</label>
+        <div class="co-addr" id="coAddrBlock" hidden>
+          <div class="co-addr-top">
+            <span class="co-addr-title">عناوينك المحفوظة</span>
+            <button class="addr-add" id="coAddrAdd" type="button">+ إضافة عنوان</button>
+          </div>
+          <ul class="co-addr-list" id="coAddrList"></ul>
+          <div class="co-addr-form" id="coAddrForm" hidden>
+            <label class="field"><span>النوع</span>
+              <select id="coAddrLabel">
+                <option value="home">البيت</option>
+                <option value="work">الشغل</option>
+                <option value="other">غيره</option>
+              </select>
+            </label>
+            <label class="field"><span>المنطقة</span>
+              <select id="coAddrArea"></select>
+            </label>
+            <label class="field"><span>التفاصيل</span>
+              <textarea id="coAddrDetails" rows="2" placeholder="الشارع، رقم العمارة، الدور"></textarea>
+            </label>
+            <label class="chk"><input type="checkbox" id="coAddrDefault"><span>خليه العنوان الافتراضي</span></label>
+            <div class="row-2">
+              <button class="btn btn-outline btn-sm" id="coAddrCancel" type="button">إلغاء</button>
+              <button class="btn btn-primary btn-sm" id="coAddrSave" type="button">حفظ العنوان</button>
+            </div>
+          </div>
+        </div>
         <textarea id="fAddress" name="address" rows="2" placeholder="المنطقة، الشارع، رقم العمارة، الدور" required></textarea>
         <span class="err" data-err="address"></span>
-        <div class="addr-picks" id="coAddrPicks" hidden></div>
+        <p class="hint" id="coAddrHint" hidden>لو العنوان مش محفوظ، اكتبه هنا بنفسك.</p>
       </div>
       <div class="field">
         <label for="fNotes">ملاحظات (اختياري)</label>
@@ -409,7 +436,7 @@
       </div>
       <div class="sec-head">
         <h3>عناويني</h3>
-        <button class="btn btn-outline btn-sm" id="custAddAddr" type="button">أضف عنوان</button>
+        <button class="addr-add" id="custAddAddr" type="button">+ إضافة عنوان</button>
       </div>
       <ul class="addr-list" id="custAddrList"></ul>
       <p class="muted small" id="custAddrEmpty" hidden>مفيش عناوين محفوظة لسه — ضيف عنوانك مرة واحدة وهتلاقيه في كل طلب.</p>
@@ -421,7 +448,7 @@
         <select id="custAddrLabel">
           <option value="home">البيت</option>
           <option value="work">الشغل</option>
-          <option value="other">تاني</option>
+          <option value="other">غيره</option>
         </select>
       </label>
       <label class="field"><span>المنطقة</span>
@@ -531,10 +558,10 @@
 <script src="restaurants.js?v=27"></script>
 <script src="data-loader.js?v=27"></script>
 <script src="areas.js?v=27"></script>
-<script src="customer.js?v=40"></script>
+<script src="customer.js?v=41"></script>
 <script src="splash.js?v=1"></script>
 <script src="update.js?v=2" defer></script>
-<script src="app.js?v=46"></script>
+<script src="app.js?v=47"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
@@ -544,7 +571,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v64";
+    var CACHE = "alexfood-shell-v65";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {

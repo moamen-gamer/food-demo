@@ -10,7 +10,7 @@
   var API = window.DATA_CONFIG || {};
   var BASE = String(API.supabaseUrl || "").replace(/\/+$/, "");
   var KEY_ANON = API.supabaseAnonKey || "";
-  var LABELS = { home: "البيت", work: "الشغل", other: "تاني" };
+  var LABELS = { home: "البيت", work: "الشغل", other: "غيره" };
   var STATUS = { new: "بانتظار التأكيد", accepted: "اتقبل", on_the_way: "في الطريق", rejected: "مرفوض", delivered: "اتسلّم", canceled: "ملغي" };
 
   var S = {
@@ -26,6 +26,8 @@
     err: "",
     perr: "",
     deviceCode: "",
+    pickedAddrId: null,
+    addrTouched: false,
     points: { balance: 0, history: [], rules: {} }
   };
 
@@ -83,19 +85,22 @@
   function areaName(id) { return (window.areaName && window.areaName(id)) || ""; }
 
   function fillAreas() {
-    var sel = $("#custAddrArea");
-    if (!sel || !window.ALEX_AREAS) return;
-    var html = '<option value="">اختار المنطقة</option>';
-    window.ALEX_AREAS.forEach(function (g) {
-      html += '<optgroup label="' + esc(g.name) + '">';
-      g.areas.forEach(function (a) {
-        var on = window.isAreaActive ? window.isAreaActive(a.id) : true;
-        html += '<option value="' + a.id + '"' + (on ? "" : " disabled") + ">" +
-          esc(a.name) + (on ? "" : " — قريبًا") + "</option>";
+    ["#custAddrArea", "#coAddrArea"].forEach(function (sel) {
+      var host = $(sel);
+      if (!host || !window.ALEX_AREAS || host.dataset.filled === "1") return;
+      var html = '<option value="">اختار المنطقة</option>';
+      window.ALEX_AREAS.forEach(function (g) {
+        html += '<optgroup label="' + esc(g.name) + '">';
+        g.areas.forEach(function (a) {
+          var on = window.isAreaActive ? window.isAreaActive(a.id) : true;
+          html += '<option value="' + a.id + '"' + (on ? "" : " disabled") + ">" +
+            esc(a.name) + (on ? "" : " — قريبًا") + "</option>";
+        });
+        html += "</optgroup>";
       });
-      html += "</optgroup>";
+      host.innerHTML = html;
+      host.dataset.filled = "1";
     });
-    sel.innerHTML = html;
   }
 
   /* ---------------- الجلسة ---------------- */
@@ -227,13 +232,33 @@
 
   function delAddress(id) {
     if (!window.confirm("تحذف العنوان ده؟")) return;
-    rpc("customer_delete_address", { p_token: S.token, p_id: id }).then(refresh).catch(function () {
-      window.AF && window.AF.toast("مقدرناش نحذف العنوان");
+    rpc("customer_delete_address", { p_token: S.token, p_id: id }).then(function () {
+      if (S.pickedAddrId === id) {
+        S.pickedAddrId = null;
+        S.addrTouched = false;
+        var f = $("#fAddress");
+        if (f) f.value = "";
+      }
+      return refresh();
+    }).then(function () {
+      var v = document.getElementById("view-checkout");
+      if (v && !v.hidden) prefillCheckout();
+      window.AF && window.AF.toast("العنوان اتحذف");
+    }).catch(function (e) {
+      var m = String((e && e.message) || "");
+      window.AF && window.AF.toast(m.indexOf("ADDRESS_NOT_FOUND") >= 0 ? "العنوان ده مش موجود خلاص" : "مقدرناش نحذف العنوان");
     });
   }
 
   function setDefault(id) {
-    rpc("customer_set_default", { p_token: S.token, p_id: id }).then(refresh).catch(function () {});
+    rpc("customer_set_default", { p_token: S.token, p_id: id }).then(function () {
+      return refresh();
+    }).then(function () {
+      renderCheckoutPicks();
+      window.AF && window.AF.toast("بقى العنوان الافتراضي");
+    }).catch(function () {
+      window.AF && window.AF.toast("مقدرناش نغيّر الافتراضي");
+    });
   }
 
   function defaultAddress() {
@@ -480,43 +505,156 @@
   }
 
   /* ---------------- التوصيل من الشيك أوت ---------------- */
+  function addrText(a) {
+    return [a.area_name || areaName(a.area_id), a.details].filter(Boolean).join("، ");
+  }
+
+  function applyArea(areaId) {
+    var AF = window.AF;
+    if (!areaId || !AF || !window.ALEX_AREAS) return;
+    var sel = $("#areaSelect");
+    if (sel) sel.value = areaId;
+    AF.state.area = { id: areaId, name: areaName(areaId) };
+    try { AF.write(AF.STORE.area, AF.state.area); } catch (e) {}
+  }
+
   function prefillCheckout() {
     if (!S.customer) return;
-    var def = defaultAddress();
     var fName = $("#fName"), fPhone = $("#fPhone"), fAddr = $("#fAddress");
-    // الحساب هو المصدر: الاسم والرقم بيتحطوا من الحساب، والعنوان بس لو الخانة فاضية
+    // الحساب هو المصدر: الاسم والرقم بيتحطوا من الحساب
     if (fName && S.customer.name) fName.value = S.customer.name;
     if (fPhone && S.customer.phone) fPhone.value = phonePretty(S.customer.phone);
-    if (fAddr && !fAddr.value && def) fAddr.value = [def.area_name, def.details].filter(Boolean).join("، ");
+
+    var def = defaultAddress();
+    var picked = S.pickedAddrId
+      ? S.addresses.filter(function (a) { return a.id === S.pickedAddrId; })[0]
+      : null;
+
+    if (!S.addrTouched) {
+      S.addrTouched = true;
+      var typed = fAddr ? fAddr.value : "";
+      var match = typed ? S.addresses.filter(function (a) { return addrText(a) === typed; })[0] : null;
+      if (match) S.pickedAddrId = match.id;
+      else if (!typed && def) S.pickedAddrId = def.id;
+      picked = S.pickedAddrId
+        ? S.addresses.filter(function (a) { return a.id === S.pickedAddrId; })[0]
+        : null;
+    } else if (S.pickedAddrId && !picked) {
+      // العنوان اللي كان مختار اتحذف
+      S.pickedAddrId = def ? def.id : null;
+      picked = def || null;
+    }
+
+    if (picked) {
+      if (fAddr && fAddr.value !== addrText(picked)) fAddr.value = addrText(picked);
+      applyArea(picked.area_id);
+    }
     renderCheckoutPicks();
   }
 
-  // شريط عناوين محفوظة في صفحة الدفع
+  // قائمة العناوين المحفوظة جوه صفحة الدفع: الافتراضي مختار من الأول
   function renderCheckoutPicks() {
-    var host = $("#coAddrPicks");
-    if (!host) return;
-    if (!S.customer || !S.addresses.length) { host.hidden = true; host.innerHTML = ""; return; }
-    host.hidden = false;
-    host.innerHTML = '<span class="picks-label">عناوينك:</span>' + S.addresses.map(function (a) {
-      return '<button type="button" class="pick-chip" data-pick="' + esc(a.id) + '">' +
-        esc((LABELS[a.label] || "عنوان") + " · " + (a.area_name || "")) + "</button>";
-    }).join("");
+    var host = $("#coAddrList");
+    var block = $("#coAddrBlock");
+    var hint = $("#coAddrHint");
+    if (!host || !block) return;
+    if (!S.customer || !S.addresses.length) {
+      block.hidden = true;
+      if (hint) hint.hidden = true;
+      host.innerHTML = "";
+      return;
+    }
+    block.hidden = false;
+    if (hint) hint.hidden = false;
+    var pickedId = S.pickedAddrId;
+    host.innerHTML = S.addresses.map(function (a) {
+      var on = a.id === pickedId;
+      return '<li class="co-addr-item' + (on ? " is-on" : "") + '">' +
+        '<label>' +
+          '<input type="radio" name="coPick" value="' + esc(a.id) + '"' + (on ? " checked" : "") + '>' +
+          '<span class="co-addr-body">' +
+            '<span class="co-addr-lbl">' + esc(LABELS[a.label] || "عنوان") +
+              (a.is_default ? '<b class="addr-badge">افتراضي</b>' : "") + "</span>" +
+            '<span class="co-addr-txt">' + esc(addrText(a)) + "</span>" +
+          "</span>" +
+        "</label>" +
+      "</li>";
+    }).join("") +
+      '<li class="co-addr-item is-free' + (pickedId ? "" : " is-on") + '">' +
+        '<label>' +
+          '<input type="radio" name="coPick" value="__free"' + (pickedId ? "" : " checked") + '>' +
+          '<span class="co-addr-body">' +
+            '<span class="co-addr-lbl">عنوان تاني</span>' +
+            '<span class="co-addr-txt">اكتبه بنفسك تحت</span>' +
+          "</span>" +
+        "</label>" +
+      "</li>";
   }
 
-  function pickAddress(id) {
+  function pickAddress(id, silent) {
     var a = S.addresses.filter(function (x) { return x.id === id; })[0];
     if (!a) return;
-    $("#fAddress").value = [a.area_name, a.details].filter(Boolean).join("، ");
-    var AF = window.AF;
-    if (a.area_id && AF && window.ALEX_AREAS) {
-      var sel = $("#areaSelect");
-      if (sel) {
-        sel.value = a.area_id;
-        AF.state.area = { id: a.area_id, name: areaName(a.area_id) };
-        try { AF.write(AF.STORE.area, AF.state.area); } catch (e) {}
-      }
+    S.pickedAddrId = a.id;
+    S.addrTouched = true;
+    var f = $("#fAddress");
+    if (f) f.value = addrText(a);
+    applyArea(a.area_id);
+    renderCheckoutPicks();
+    if (!silent) window.AF && window.AF.toast("استخدمنا العنوان المحفوظ");
+  }
+
+  function freeAddress() {
+    S.pickedAddrId = null;
+    S.addrTouched = true;
+    renderCheckoutPicks();
+    var f = $("#fAddress");
+    if (f) f.focus();
+  }
+
+  /* عنوان جديد من غير ما تسيب صفحة الدفع */
+  function openCoAddrForm() {
+    fillAreas();
+    var cur = (window.AF && window.AF.state.area) || null;
+    $("#coAddrLabel").value = "home";
+    $("#coAddrArea").value = cur ? cur.id : "";
+    $("#coAddrDetails").value = "";
+    $("#coAddrDefault").checked = S.addresses.length === 0;
+    $("#coAddrForm").hidden = false;
+    if ($("#coAddrForm").scrollIntoView) $("#coAddrForm").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function saveCoAddress() {
+    var areaId = $("#coAddrArea").value;
+    var details = $("#coAddrDetails").value.trim();
+    if (!areaId) { window.AF && window.AF.toast("اختار المنطقة"); return; }
+    if (window.isAreaActive && !window.isAreaActive(areaId)) {
+      window.AF && window.AF.toast("المنطقة دي لسه مش متاحة للتوصيل — اختار منطقة متاحة");
+      return;
     }
-    AF && AF.toast("استخدمنا العنوان المحفوظ");
+    if (details.length < 4) { window.AF && window.AF.toast("اكتب الشارع ورقم العمارة"); return; }
+    var btn = $("#coAddrSave");
+    if (btn) { btn.disabled = true; btn.textContent = "بنحفظ..."; }
+    rpc("customer_save_address", {
+      p_token: S.token,
+      p_label: $("#coAddrLabel").value,
+      p_area_id: areaId,
+      p_area_name: areaName(areaId),
+      p_details: details,
+      p_is_default: $("#coAddrDefault").checked,
+      p_id: null
+    }).then(function (d) {
+      $("#coAddrForm").hidden = true;
+      return refresh().then(function () {
+        if (d && d.id) pickAddress(d.id, true);
+        else { var last = S.addresses[S.addresses.length - 1]; if (last) pickAddress(last.id, true); }
+      });
+    }).then(function () {
+      window.AF && window.AF.toast("العنوان اتحفظ");
+    }).catch(function () {
+      window.AF && window.AF.toast("مقدرناش نحفظ العنوان");
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.textContent = "حفظ العنوان"; }
+    });
   }
 
   // بعد تسجيل الطلب: نحفظ العنوان لو مش محفوظ، ونربط الطلب بالحساب
@@ -609,10 +747,23 @@
     if (ordersList) ordersList.addEventListener("input", function (e) {
       if (e.target.classList && e.target.classList.contains("rev-text")) S.ratingText = e.target.value;
     });
-    var picks = $("#coAddrPicks");
-    if (picks) picks.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-pick]");
-      if (b) pickAddress(b.dataset.pick);
+    var coList = $("#coAddrList");
+    if (coList) coList.addEventListener("change", function (e) {
+      var r = e.target.closest("input[name=coPick]");
+      if (!r) return;
+      if (r.value === "__free") freeAddress();
+      else pickAddress(r.value);
+    });
+    var coAdd = $("#coAddrAdd");
+    if (coAdd) coAdd.addEventListener("click", openCoAddrForm);
+    var coSave = $("#coAddrSave");
+    if (coSave) coSave.addEventListener("click", saveCoAddress);
+    var coCancel = $("#coAddrCancel");
+    if (coCancel) coCancel.addEventListener("click", function () { $("#coAddrForm").hidden = true; });
+    var fAddr = $("#fAddress");
+    if (fAddr) fAddr.addEventListener("input", function () {
+      // كتب بنفسه = عنوان حر، مش واحد من المحفوظين
+      if (S.pickedAddrId !== null) { S.pickedAddrId = null; S.addrTouched = true; renderCheckoutPicks(); }
     });
   }
 
@@ -653,6 +804,7 @@
     prefillCheckout: prefillCheckout,
     onOrderPlaced: onOrderPlaced,
     customerId: function () { return S.customer ? S.customer.id : null; },
+    pickedAddressId: function () { return S.pickedAddrId || null; },
     points: function () { return { balance: S.points.balance || 0, signedIn: !!S.customer }; },
     refreshPoints: loadPoints,
     account: function () { return S.customer ? { name: S.customer.name, phone: S.customer.phone } : null; },

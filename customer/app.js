@@ -1032,6 +1032,7 @@
       total: order.total,
       points_used: order.pointsUsed || 0,
       customer_id: (window.CUSTOMER_UI && window.CUSTOMER_UI.customerId) ? window.CUSTOMER_UI.customerId() : null,
+      address_id: (window.CUSTOMER_UI && window.CUSTOMER_UI.pickedAddressId) ? window.CUSTOMER_UI.pickedAddressId() : null,
       area_id: order.areaId || null,
       scheduled_for: order.scheduledFor || null
     };
