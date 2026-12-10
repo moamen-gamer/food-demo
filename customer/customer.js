@@ -452,7 +452,8 @@
       : "لسه مسجلتش بياناتك";
     var def = defaultAddress();
     $("#accAddress").textContent = signedIn && def ? (def.area_name + " · " + def.details) : "";
-    $("#custLoginErr").textContent = S.err || "";
+    var le = $("#custLoginErr");
+    if (le) le.textContent = S.err || "";
     var pn = $("#custPName"), pp = $("#custPPhone");
     if (pn && pp && signedIn && document.activeElement !== pn && document.activeElement !== pp) {
       pn.value = S.customer.name || "";
@@ -461,8 +462,8 @@
     var pe = $("#custPErr");
     if (pe) pe.textContent = S.perr || "";
     if (window.AF && window.AF.renderGreeting) window.AF.renderGreeting();
-    $("#custLoginBtn").disabled = !!S.busy;
-    $("#custLoginBtn").textContent = S.busy ? "بندخل..." : "دخول / إنشاء حساب";
+    var lb = $("#custLoginBtn");
+    if (lb) { lb.disabled = !!S.busy; lb.textContent = S.busy ? "بندخل..." : "دخول / إنشاء حساب"; }
     var clearBtn = $("#accClear");
     if (clearBtn) clearBtn.textContent = signedIn ? "خروج من الحساب على الجهاز ده" : "مسح البيانات المحفوظة على الجهاز";
 
