@@ -490,31 +490,6 @@
     <!-- الإعدادات -->
     <!-- حسابي وكلمة السر (صاحب المطعم) -->
     <section id="myAccountView" hidden>
-      <div class="admin-head">
-        <h2>حسابي وكلمة السر</h2>
-      </div>
-      <p class="muted small">الحساب ده بيدخل بيه على تطبيق المطاعم بس. لو نسيت كلمة السر، صاحب المنصة يقدر يعمللك واحدة جديدة.</p>
-      <p class="muted small">الإيميل: <strong id="myAccEmail">—</strong></p>
-
-      <form class="admin-form" id="passForm" autocomplete="off">
-        <h3 class="stat-h">تغيير كلمة السر</h3>
-        <label class="field"><span>كلمة السر الحالية</span>
-          <input id="passOld" type="password" autocomplete="current-password" required>
-        </label>
-        <label class="field"><span>كلمة السر الجديدة</span>
-          <input id="passNew" type="password" autocomplete="new-password" minlength="6" required>
-          <em class="field-hint">6 حروف أو أرقام على الأقل.</em>
-        </label>
-        <label class="field"><span>تأكيد كلمة السر الجديدة</span>
-          <input id="passNew2" type="password" autocomplete="new-password" minlength="6" required>
-        </label>
-        <p class="err" id="passErr"></p>
-        <button class="btn btn-primary" id="passSave" type="submit">حفظ كلمة السر</button>
-        <p class="muted small" id="passOk" hidden>تم تغيير كلمة السر. استخدمها المرة الجاية اللي تدخل بيها.</p>
-      </form>
-    </section>
-
-    <section id="settingsView" hidden>
       <div class="owner-shop" id="ownerShop" hidden>
         <div class="os-head">
           <strong id="osName">—</strong>
@@ -541,6 +516,31 @@
           <button class="btn btn-sm btn-outline" id="onTest" type="button">جرّب الصوت</button>
         </div>
       </div>
+      <div class="admin-head">
+        <h2>حسابي وكلمة السر</h2>
+      </div>
+      <p class="muted small">الحساب ده بيدخل بيه على تطبيق المطاعم بس. لو نسيت كلمة السر، صاحب المنصة يقدر يعمللك واحدة جديدة.</p>
+      <p class="muted small">الإيميل: <strong id="myAccEmail">—</strong></p>
+
+      <form class="admin-form" id="passForm" autocomplete="off">
+        <h3 class="stat-h">تغيير كلمة السر</h3>
+        <label class="field"><span>كلمة السر الحالية</span>
+          <input id="passOld" type="password" autocomplete="current-password" required>
+        </label>
+        <label class="field"><span>كلمة السر الجديدة</span>
+          <input id="passNew" type="password" autocomplete="new-password" minlength="6" required>
+          <em class="field-hint">6 حروف أو أرقام على الأقل.</em>
+        </label>
+        <label class="field"><span>تأكيد كلمة السر الجديدة</span>
+          <input id="passNew2" type="password" autocomplete="new-password" minlength="6" required>
+        </label>
+        <p class="err" id="passErr"></p>
+        <button class="btn btn-primary" id="passSave" type="submit">حفظ كلمة السر</button>
+        <p class="muted small" id="passOk" hidden>تم تغيير كلمة السر. استخدمها المرة الجاية اللي تدخل بيها.</p>
+      </form>
+    </section>
+
+    <section id="settingsView" hidden>
       <div class="admin-head">
         <h2>الإعدادات</h2>
         <div class="head-actions"><button class="link-btn" id="settingsRefresh" type="button">تحديث</button></div>
@@ -704,7 +704,7 @@
 <script src="admin-config.js?v=18"></script>
 <script>window.AF_APP_ID = "restaurant";</script>
 <script src="data-provider.js?v=43"></script>
-<script src="admin.js?v=53"></script>
+<script src="admin.js?v=54"></script>
 <script src="update.js?v=1" defer></script>
 </body>
 </html>
