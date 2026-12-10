@@ -902,12 +902,19 @@
     function post(path, payload) {
       return fetch(base + path, {
         method: "POST",
-        headers: {
-          "apikey": cfg.supabaseAnonKey,
-          "Authorization": "Bearer " + cfg.supabaseAnonKey,
-          "Content-Type": "application/json",
-          "Prefer": "return=minimal"
-        },
+        headers: (function () {
+          var h = {
+            "apikey": cfg.supabaseAnonKey,
+            "Authorization": "Bearer " + cfg.supabaseAnonKey,
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal"
+          };
+          try {
+            var tok = localStorage.getItem("af_session_v1") || "";
+            if (tok) h["x-customer-token"] = tok;
+          } catch (e) {}
+          return h;
+        })(),
         body: JSON.stringify(payload)
       }).then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);

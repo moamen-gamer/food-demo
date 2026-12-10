@@ -23,7 +23,8 @@
     ratingFor: null,
     ratingValue: 5,
     ratingText: "",
-    err: ""
+    err: "",
+    perr: ""
   };
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -341,6 +342,30 @@
   }
 
   /* ---------------- حسابي ---------------- */
+  function saveProfile() {
+    var name = ($("#custPName").value || "").trim();
+    var phone = ($("#custPPhone").value || "").replace(/[\s-]/g, "");
+    S.perr = "";
+    if (name.length < 2) { S.perr = "اكتب اسمك (حرفين على الأقل)"; render(); return; }
+    if (!/^01[0125][0-9]{8}$/.test(phone)) { S.perr = "اكتب رقم موبايل صحيح من 11 رقم يبدأ بـ 01"; render(); return; }
+    var btn = $("#custPSave");
+    if (btn) { btn.disabled = true; btn.textContent = "بنحفظ..."; }
+    rpc("customer_update_profile", { p_token: S.token, p_name: name, p_phone: phone }).then(function () {
+      return refresh();
+    }).then(function () {
+      window.AF && window.AF.toast("بياناتك اتحدثت");
+    }).catch(function (e) {
+      var m = String((e && e.message) || "");
+      S.perr = m.indexOf("PHONE_TAKEN") > -1 ? "الرقم ده مستخدم بحساب تاني"
+        : m.indexOf("PHONE_INVALID") > -1 ? "الرقم مش صح"
+        : "مقدرناش نحفظ البيانات دلوقتي";
+      render();
+    }).then(function () {
+      var b = $("#custPSave");
+      if (b) { b.disabled = false; b.textContent = "حفظ البيانات"; }
+    });
+  }
+
   function render() {
     fillAreas();
     var card = $("#accName");
@@ -354,6 +379,13 @@
     var def = defaultAddress();
     $("#accAddress").textContent = signedIn && def ? (def.area_name + " · " + def.details) : "";
     $("#custLoginErr").textContent = S.err || "";
+    var pn = $("#custPName"), pp = $("#custPPhone");
+    if (pn && pp && signedIn && document.activeElement !== pn && document.activeElement !== pp) {
+      pn.value = S.customer.name || "";
+      pp.value = phonePretty(S.customer.phone);
+    }
+    var pe = $("#custPErr");
+    if (pe) pe.textContent = S.perr || "";
     if (window.AF && window.AF.renderGreeting) window.AF.renderGreeting();
     $("#custLoginBtn").disabled = !!S.busy;
     $("#custLoginBtn").textContent = S.busy ? "بندخل..." : "دخول / إنشاء حساب";
@@ -448,6 +480,8 @@
 
   /* ---------------- الأحداث ---------------- */
   function bind() {
+    var pSave = $("#custPSave");
+    if (pSave) pSave.addEventListener("click", saveProfile);
     var loginForm = $("#custLoginForm");
     if (loginForm) loginForm.addEventListener("submit", function (e) {
       e.preventDefault();

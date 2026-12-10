@@ -371,6 +371,18 @@
     </form>
 
     <div id="custSignedIn" hidden>
+      <div class="card-box" id="custProfile">
+        <h3 class="box-title">بياناتي</h3>
+        <p class="box-sub">تقدر تغيّر اسمك ورقم موبايلك. طلباتك وعناوينك بتفضل معاك.</p>
+        <label class="field"><span>الاسم</span>
+          <input id="custPName" type="text" autocomplete="name">
+        </label>
+        <label class="field"><span>رقم الموبايل</span>
+          <input id="custPPhone" type="tel" inputmode="tel" autocomplete="tel">
+        </label>
+        <p class="err" id="custPErr"></p>
+        <button class="btn btn-primary btn-sm" id="custPSave" type="button">حفظ البيانات</button>
+      </div>
       <div class="sec-head">
         <h3>عناويني</h3>
         <button class="btn btn-outline btn-sm" id="custAddAddr" type="button">أضف عنوان</button>
@@ -496,10 +508,10 @@
 <script src="restaurants.js?v=24"></script>
 <script src="data-loader.js?v=27"></script>
 <script src="areas.js?v=27"></script>
-<script src="customer.js?v=28"></script>
+<script src="customer.js?v=29"></script>
 <script src="splash.js?v=1"></script>
 <script src="update.js?v=1" defer></script>
-<script src="app.js?v=35"></script>
+<script src="app.js?v=36"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
