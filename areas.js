@@ -23,7 +23,9 @@
         { id: "khorshid", name: "خورشيد" },
         { id: "tosson", name: "مساكن طوسون" },
         { id: "nasseriya", name: "الناصرية" },
-        { id: "mohagerin", name: "المهاجرين" }
+        { id: "mohagerin", name: "المهاجرين" },
+        { id: "maraghi", name: "المراغي" },
+        { id: "saayda", name: "الصعايدة" }
       ]
     },
     {
