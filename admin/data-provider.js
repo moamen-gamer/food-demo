@@ -119,6 +119,8 @@
       subtotal: Number(o.subtotal || 0),
       deliveryFee: Number(o.delivery_fee || 0),
       total: Number(o.total || 0),
+      discount: Number(o.discount || 0),
+      pointsUsed: Number(o.points_used || 0),
       status: o.status || "new",
       scheduledFor: o.scheduled_for || null,
       createdAt: o.created_at,

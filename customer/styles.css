@@ -1619,3 +1619,18 @@ body {
   font: inherit;
   color: #0b3b56;
 }
+
+/* ---------------- نقاط الولاء ---------------- */
+.points-box { border: 1px solid var(--brand-100); background: linear-gradient(180deg, #f4fbff, #ffffff); }
+.points-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.points-bal { font-size: 12.5px; font-weight: 800; color: var(--brand); background: var(--brand-soft); border: 1px solid var(--brand-100); border-radius: 999px; padding: 3px 10px; }
+.points-bal strong { font-size: 15px; }
+.points-worth { margin: 6px 0 0; font-size: 12.5px; color: var(--brand-deep); font-weight: 700; }
+.points-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.points-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); background: #fff; border: 1px solid #eaf4fb; border-radius: 12px; padding: 7px 10px; }
+.points-list li b { font-size: 12.5px; color: var(--ink, #0f172a); }
+.points-list li .pts-plus { color: #0f9d58; font-weight: 800; }
+.points-list li .pts-minus { color: #d9822b; font-weight: 800; }
+.points-chk { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 12.5px; font-weight: 700; color: var(--brand); background: var(--brand-soft); border: 1px dashed var(--brand-100); border-radius: 12px; padding: 8px 10px; }
+.points-chk input { width: 18px; height: 18px; accent-color: var(--brand); }
+.sum-row.discount { color: #0f9d58; font-weight: 800; }

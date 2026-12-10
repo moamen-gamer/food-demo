@@ -69,11 +69,15 @@ begin
          || ' · ' || coalesce(new.total,0) || ' ج.م'
          || case when new.scheduled_for is not null
                  then ' · مجدول ' || to_char(new.scheduled_for at time zone 'Africa/Cairo', 'DD/MM HH24:MI')
+                 else '' end
+         || case when coalesce(new.discount,0) > 0
+                 then ' · خصم نقاط ' || new.discount || ' ج.م'
                  else '' end;
     perform public.af_log(k, new.restaurant_id, 'order', new.id::text, s,
       jsonb_build_object('code', new.code, 'status', new.status, 'total', new.total,
                          'subtotal', new.subtotal, 'delivery_fee', new.delivery_fee,
                          'scheduled_for', new.scheduled_for,
+                         'discount', new.discount, 'points_used', new.points_used,
                          'customer', coalesce(cust, new.customer_name), 'phone', new.customer_phone),
       role, null);
     return new;

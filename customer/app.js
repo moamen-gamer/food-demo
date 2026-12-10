@@ -189,7 +189,8 @@
     sheet: null,          // { resto, dish }
     sheetQty: 1,
     pendingAdd: null,     // { dishId, qty } لما السلة فيها مطعم تاني
-    openResto: null       // id المطعم اللي صفحته مفتوحة
+    openResto: null,      // id المطعم اللي صفحته مفتوحة
+    usePoints: false      // العميل اختار يخصم نقاطه في الطلب ده
   };
 
   function cartResto() {
@@ -223,15 +224,54 @@
     return cartLines().reduce(function (s, l) { return s + l.qty; }, 0);
   }
 
+  /* ---------------- نقاط الولاء (الحساب في الداتابيز، هنا العرض بس) ---------------- */
+  var POINTS_MIN = 5;
+  function pointsAvailable() {
+    var ui = window.CUSTOMER_UI;
+    if (!ui || !ui.points) return 0;
+    var p = ui.points();
+    return p && p.signedIn ? Math.max(0, Number(p.balance || 0)) : 0;
+  }
+  function pointsDiscountFor(subtotal) {
+    if (!state.usePoints) return 0;
+    var bal = pointsAvailable();
+    if (bal < POINTS_MIN) return 0;
+    return Math.min(bal, Math.floor(Math.max(0, subtotal) / 2));
+  }
+  function renderPointsRow(t) {
+    var row = $("#coPointsRow");
+    if (!row) return;
+    var bal = pointsAvailable();
+    if (bal < POINTS_MIN) {
+      row.hidden = true;
+      state.usePoints = false;
+    } else {
+      row.hidden = false;
+      var maxUse = Math.min(bal, Math.floor(t.subtotal / 2));
+      var lbl = $("#usePointsLabel");
+      if (lbl) lbl.textContent = "استخدم نقاطي (" + bal + " نقطة متاحة = لحد " + maxUse + " ج.م خصم)";
+      var chk = $("#usePointsChk");
+      if (chk) chk.checked = !!state.usePoints;
+    }
+    var dRow = $("#coDiscountRow");
+    if (dRow) {
+      dRow.hidden = !(t.discount > 0);
+      var dv = $("#coDiscount");
+      if (dv) dv.textContent = "-" + money(t.discount);
+    }
+  }
+
   function totals() {
     var r = cartResto();
     var subtotal = cartLines().reduce(function (s, l) { return s + l.line; }, 0);
-    if (!r || subtotal === 0) return { subtotal: 0, delivery: 0, total: 0, fee: 0, freeOver: 0, minOrder: 0 };
+    if (!r || subtotal === 0) return { subtotal: 0, delivery: 0, discount: 0, total: 0, fee: 0, freeOver: 0, minOrder: 0 };
     var freeOver = Number(r.freeDeliveryOver || 0);
     var baseFee = areaFeeFor(r);
     var delivery = (freeOver && subtotal >= freeOver) ? 0 : baseFee;
+    var discount = pointsDiscountFor(subtotal);
     return {
-      subtotal: subtotal, delivery: delivery, total: subtotal + delivery,
+      subtotal: subtotal, delivery: delivery, discount: discount,
+      total: Math.max(0, subtotal + delivery - discount),
       fee: baseFee, freeOver: freeOver, minOrder: Number(r.minOrder || 0)
     };
   }
@@ -870,6 +910,7 @@
     $("#coSubtotal").textContent = money(t.subtotal);
     $("#coDelivery").innerHTML = t.delivery === 0 ? '<span class="free">مجاني</span>' : money(t.delivery);
     $("#coTotal").textContent = money(t.total);
+    renderPointsRow(t);
     var areaNote = $("#areaNote");
     if (areaNote) {
       var miss = r && !deliversTo(r);
@@ -915,6 +956,7 @@
     lines.push("-----------------------------");
     lines.push("المجموع: " + money(order.subtotal));
     lines.push("التوصيل: " + (order.delivery === 0 ? "مجاني" : money(order.delivery)));
+    if (order.discount > 0) lines.push("خصم نقاط: -" + money(order.discount));
     lines.push("الإجمالي المطلوب: " + money(order.total));
     lines.push("وقت الطلب: " + order.dateLabel);
     if (order.scheduledFor) lines.push("مجدول للتوصيل: " + order.schedLabel);
@@ -942,6 +984,7 @@
       subtotal: order.subtotal,
       delivery_fee: order.delivery,
       total: order.total,
+      points_used: order.pointsUsed || 0,
       customer_id: (window.CUSTOMER_UI && window.CUSTOMER_UI.customerId) ? window.CUSTOMER_UI.customerId() : null,
       area_id: order.areaId || null,
       scheduled_for: order.scheduledFor || null
@@ -1051,6 +1094,8 @@
       items: lines,
       subtotal: t.subtotal,
       delivery: t.delivery,
+      discount: t.discount || 0,
+      pointsUsed: t.discount || 0,
       total: t.total,
       dateLabel: orderDateLabel(now),
       iso: now.toISOString(),
@@ -1098,7 +1143,11 @@
     });
 
     state.cart = { restaurantId: null, items: {} };
+    state.usePoints = false;
     saveCart();
+    if (window.CUSTOMER_UI && window.CUSTOMER_UI.refreshPoints) {
+      try { window.CUSTOMER_UI.refreshPoints(); } catch (err) {}
+    }
     updateBadges();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -1521,6 +1570,10 @@
       });
     });
     $("#checkoutForm").addEventListener("submit", submitOrder);
+    if ($("#usePointsChk")) $("#usePointsChk").addEventListener("change", function () {
+      state.usePoints = !!this.checked;
+      renderCheckout();
+    });
     if ($("#schedChips")) $("#schedChips").addEventListener("click", function (e) {
       var b = e.target.closest("[data-sched]");
       if (!b) return;
@@ -1592,7 +1645,11 @@
     state: state, saveCart: saveCart, updateBadges: updateBadges, renderCart: renderCart,
     read: read, write: write, STORE: STORE, areaLabel: areaLabel,
     renderGreeting: renderGreeting, renderCheckout: renderCheckout,
-    setFavs: setFavs, syncFavs: syncFavs, toggleFav: toggleFav, isFav: isFav, renderHome: renderHome
+    setFavs: setFavs, syncFavs: syncFavs, toggleFav: toggleFav, isFav: isFav, renderHome: renderHome,
+    refreshCheckoutPoints: function () {
+      var v = document.getElementById("view-checkout");
+      if (v && !v.hidden) renderCheckout();
+    }
   };
 
   function start() {

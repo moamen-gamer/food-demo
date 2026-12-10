@@ -909,3 +909,6 @@ select.order-search { appearance: none; background-image: none; }
   border-radius: 999px;
   white-space: nowrap;
 }
+
+.oc-disc { color: #0f9d58; font-weight: 700; margin-inline-start: 6px; }
+#customersView .stat-list li > em.cust-points { color: #0b6fa4; font-weight: 700; white-space: nowrap; font-style: normal; }

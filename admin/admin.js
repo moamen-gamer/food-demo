@@ -780,7 +780,8 @@
         '<div class="oc-addr">' + esc(o.address) + '</div>' +
         addrBlock(o) +
         (o.notes ? '<div class="oc-notes">ملاحظات: ' + esc(o.notes) + '</div>' : '') +
-        '<div class="oc-total">الإجمالي ' + money(o.total) + ' <span class="muted">(توصيل ' + money(o.deliveryFee) + ')</span></div>' +
+        '<div class="oc-total">الإجمالي ' + money(o.total) + ' <span class="muted">(توصيل ' + money(o.deliveryFee) + ')</span>' +
+          (o.discount > 0 ? ' <span class="oc-disc">خصم نقاط ' + money(o.discount) + '</span>' : '') + '</div>' +
         '<div class="oc-actions">' + actions +
           '<button class="btn btn-sm btn-outline" data-print="1" type="button">تفاصيل وطباعة</button>' +
         '</div>' +
@@ -1125,8 +1126,14 @@
     }
     $("#custList").innerHTML = list.map(function (c) {
       return '<li><span>' + esc(c.name || "بدون اسم") + '<em>' + esc(c.phone || "") + " · " + esc(dateShort(c.created_at)) +
-        "</em></span><strong>" + (c.orders || 0) + " طلب</strong><em>" + money(c.spent || 0) + "</em></li>";
+        "</em></span><strong>" + (c.orders || 0) + " طلب</strong><em>" + money(c.spent || 0) + "</em>" +
+        '<em class="cust-points">' + Number(c.points || 0) + " نقطة</em></li>";
     }).join("");
+    var pNote = $("#custPointsNote");
+    if (pNote) {
+      pNote.textContent = "النقاط المتاحة عند العملاء: " + Number(d.points_outstanding || 0) +
+        " نقطة · اتحسبت " + Number(d.points_given || 0) + " واتستخدم " + Number(d.points_spent || 0);
+    }
     $("#custEmpty").hidden = list.length > 0;
   }
 
