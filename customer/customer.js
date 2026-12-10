@@ -403,27 +403,38 @@
       "</li>";
   }
 
+  // كارت لطلب على الجهاز لسه مش متأكد إنه في النظام — للعميل اللي مش داخل بحساب بس
+  function localCard(o) {
+    return '' +
+      '<li class="order-card">' +
+        '<div class="order-top"><span class="order-id">طلب رقم <span dir="ltr">' + esc(o.number) + "</span></span>" +
+        '<span class="order-status">' + esc(o.status) + "</span></div>" +
+        (o.restaurantName ? '<div class="order-resto">' + esc(o.restaurantName) + "</div>" : "") +
+        '<div class="order-meta">' + esc(o.dateLabel) + "</div>" +
+        (o.schedLabel ? '<div class="order-sched">مجدول ' + esc(o.schedLabel) + "</div>" : "") +
+        '<div class="order-items">' + esc((o.items || []).map(function (i) { return i.qty + " × " + i.name; }).join(" · ")) + "</div>" +
+        '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
+      "</li>";
+  }
+
   function renderOrders() {
     var listEl = $("#ordersList");
     var emptyEl = $("#ordersEmpty");
     if (!listEl) return;
     var remote = S.customer ? S.orders : [];
-    var local = (window.AF && window.AF.state.orders) || [];
-    var codes = {};
-    remote.forEach(function (o) { codes[o.code] = 1; });
-    var localOnly = local.filter(function (o) { return !codes[o.number]; });
-    var html = remote.map(orderCard).join("") + localOnly.map(function (o) {
-      return '' +
-        '<li class="order-card">' +
-          '<div class="order-top"><span class="order-id">طلب رقم <span dir="ltr">' + esc(o.number) + "</span></span>" +
-          '<span class="order-status">' + esc(o.status) + "</span></div>" +
-          (o.restaurantName ? '<div class="order-resto">' + esc(o.restaurantName) + "</div>" : "") +
-          '<div class="order-meta">' + esc(o.dateLabel) + "</div>" +
-          (o.schedLabel ? '<div class="order-sched">مجدول ' + esc(o.schedLabel) + "</div>" : "") +
-          '<div class="order-items">' + esc((o.items || []).map(function (i) { return i.qty + " × " + i.name; }).join(" · ")) + "</div>" +
-          '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
-        "</li>";
-    }).join("");
+    var html;
+    if (S.customer) {
+      // داخل بحساب: اللي بيظهر هو اللي في النظام بس، وأي كارت قديم مش موجود في النظام بيتشال
+      html = remote.map(orderCard).join("");
+      var local = (window.AF && window.AF.state && window.AF.state.orders) || [];
+      var codes = {};
+      remote.forEach(function (o) { codes[o.code] = 1; });
+      var kept = local.filter(function (o) { return codes[o.number]; });
+      if (kept.length !== local.length && window.AF.setOrders) window.AF.setOrders(kept);
+    } else {
+      // من غير حساب مفيش قايمة من السيرفر، فبنعرض اللي اتسجل من الجهاز ده
+      html = ((window.AF && window.AF.state && window.AF.state.orders) || []).map(localCard).join("");
+    }
     listEl.innerHTML = html;
     if (emptyEl) emptyEl.hidden = !!html;
   }

@@ -721,6 +721,24 @@
 
   /* ---------------- السلة ---------------- */
   function renderCart() {
+    var r0 = cartResto();
+    // صنف وقفه المطعم بيطلع من السلة لوحده بدل ما يفضل فيها من غير ما العميل يعرف
+    if (r0 && state.cart && state.cart.items) {
+      var known = {};
+      r0.dishes.forEach(function (d) { known[d.id] = 1; });
+      var gone = Object.keys(state.cart.items).filter(function (k) {
+        var m = (state.cart.meta && state.cart.meta[k]) || { dishId: k };
+        return state.cart.items[k] > 0 && !known[m.dishId];
+      });
+      if (gone.length) {
+        gone.forEach(function (k) {
+          delete state.cart.items[k];
+          if (state.cart.meta) delete state.cart.meta[k];
+        });
+        saveCart();
+        toast("صنف مش متاح اتشال من السلة");
+      }
+    }
     var lines = cartLines();
     var empty = lines.length === 0;
     var r = cartResto();
@@ -1037,7 +1055,9 @@
         })(),
         body: JSON.stringify(payload)
       }).then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        if (!res.ok) {
+          return res.text().then(function (t) { throw new Error("HTTP " + res.status + " " + t); });
+        }
         return true;
       });
     }
@@ -1047,7 +1067,11 @@
     var timeout = new Promise(function (resolve) {
       setTimeout(function () { resolve("timeout"); }, 7000);
     });
-    return Promise.race([req, timeout]).catch(function () { return "failed"; });
+    return Promise.race([req, timeout]).catch(function (e) {
+      if (String((e && e.message) || "").indexOf("DISH_UNAVAILABLE") >= 0) return "dish";
+      if (String((e && e.message) || "").indexOf("DISH_NOT_FOUND") >= 0) return "dish";
+      return "failed";
+    });
   }
 
   function buildWaLink(number, text) {
@@ -1129,7 +1153,7 @@
       try { window.CUSTOMER_UI.onOrderPlaced(order); } catch (err) {}
     }
 
-    state.orders.unshift({
+    var localEntry = {
       number: order.number, iso: order.iso, dateLabel: order.dateLabel,
       schedLabel: order.schedLabel || "",
       restaurantName: order.restaurantName,
@@ -1137,9 +1161,7 @@
         return { name: l.name + (l.optText ? " (" + l.optText + ")" : ""), qty: l.qty, line: l.line };
       }),
       total: order.total, status: order.status
-    });
-    state.orders = state.orders.slice(0, 10);
-    write(STORE.orders, state.orders);
+    };
 
     var doneTitle = $("#orderDoneTitle");
     if (doneTitle) doneTitle.textContent = "تم إرسال طلبك للمطعم";
@@ -1153,9 +1175,20 @@
     saveOrderToDb(order).then(function (result) {
       var title = $("#orderDoneTitle"), sub = $("#orderDoneSub");
       if (result === "saved") {
+        state.orders.unshift(localEntry);
+        state.orders = state.orders.slice(0, 10);
+        write(STORE.orders, state.orders);
+        if (window.CUSTOMER_UI && window.CUSTOMER_UI.renderOrders) {
+          try { window.CUSTOMER_UI.renderOrders(); } catch (err) {}
+        }
         if (savedNote) { savedNote.textContent = "تم تسجيل الطلب رقم #" + order.number + " عند المطعم."; savedNote.hidden = false; }
         if (title) title.textContent = "تم إرسال طلبك للمطعم";
         if (sub) sub.textContent = "المطعم استلم الطلب وهيبدأ يجهزه. تقدر تتابع حالته من «طلباتي».";
+      } else if (result === "dish") {
+        if (savedNote) { savedNote.textContent = "صنف في طلبك مش متاح دلوقتي — شيله من السلة وجرّب تاني."; savedNote.hidden = false; }
+        if (title) title.textContent = "الطلب ماتسجلش";
+        if (sub) sub.textContent = "المطعم وقف صنف من اللي في سلتك. راجع السلة وجرّب تاني.";
+        toast("صنف في السلة مش متاح دلوقتي — شيله وجرّب تاني");
       } else if (result === "local") {
         if (savedNote) { savedNote.textContent = "الطلب ماتسجلش في النظام — جرّب تاني."; savedNote.hidden = false; }
         if (title) title.textContent = "الطلب محتاج يتأكد";
@@ -1637,6 +1670,7 @@
     read: read, write: write, STORE: STORE, areaLabel: areaLabel,
     renderGreeting: renderGreeting, renderCheckout: renderCheckout,
     setFavs: setFavs, syncFavs: syncFavs, toggleFav: toggleFav, isFav: isFav, renderHome: renderHome,
+    setOrders: function (list) { state.orders = list || []; write(STORE.orders, state.orders); },
     refreshCheckoutPoints: function () {
       var v = document.getElementById("view-checkout");
       if (v && !v.hidden) renderCheckout();
