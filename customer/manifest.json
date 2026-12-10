@@ -1,12 +1,12 @@
 {
-  "id": "/food-demo/",
+  "id": "/food-demo/customer/",
   "name": "Alex Food",
   "short_name": "Alex Food",
   "description": "Alex Food: اطلب أكل من مطاعم إسكندرية — منيو لكل مطعم، سلة، والطلب على واتساب المطعم.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/food-demo/",
-  "scope": "/food-demo/",
+  "start_url": "/food-demo/customer/",
+  "scope": "/food-demo/customer/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F2FAFE",
@@ -40,7 +40,7 @@
     {
       "name": "السلة",
       "short_name": "السلة",
-      "url": "/food-demo/#cart",
+      "url": "/food-demo/customer/#cart",
       "icons": [
         {
           "src": "icon-192.png",

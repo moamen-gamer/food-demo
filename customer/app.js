@@ -1471,32 +1471,6 @@
       if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" });
     });
     $("#accSupport").addEventListener("click", function () { go("support"); });
-    var adminEntry = $("#adminEntry");
-    if (adminEntry) {
-      adminEntry.addEventListener("click", function () { location.href = "admin/"; });
-      /* الكارت ظاهر لكل الناس عشان صاحب المطعم يدخل من التطبيق.
-         لو فيه جلسة لوحة شغّالة بنغير الكلام لـ"لوحة مطعمي". */
-      (function () {
-        var cfg = window.DATA_CONFIG || {};
-        var raw = null;
-        try { raw = localStorage.getItem("af_admin_supabase_session_v2"); } catch (e) {}
-        if (!raw || !cfg.supabaseUrl) return;
-        var tok = "";
-        try {
-          var sess = JSON.parse(raw);
-          tok = sess.access_token || (sess.currentSession && sess.currentSession.access_token) || "";
-        } catch (e) {}
-        if (!tok) return;
-        fetch(String(cfg.supabaseUrl).replace(/\/+$/, "") + "/auth/v1/user", {
-          headers: { "apikey": cfg.supabaseAnonKey || "", "Authorization": "Bearer " + tok }
-        }).then(function (r) { if (!r.ok) return null; return r.json(); }).then(function (u) {
-          if (!u) return;
-          var t = $("#adminEntryTitle"), sb = $("#adminEntrySub");
-          if (t) t.textContent = "لوحة مطعمي";
-          if (sb) sb.textContent = "داخل كصاحب مطعم — اضغط تكمل";
-        }).catch(function () {});
-      })();
-    }
     $("#accAddressBtn").addEventListener("click", function () { $("#areasBackdrop").hidden = false; });
     $("#accClear").addEventListener("click", function () {
       if (window.CUSTOMER_UI && window.CUSTOMER_UI.isSignedIn && window.CUSTOMER_UI.isSignedIn()) {
