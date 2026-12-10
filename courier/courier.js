@@ -38,22 +38,31 @@
     } catch (e) {}
   }
 
-  // توكن جوجل بيرجع في الهاش بعد الـredirect
-  function readHashSession() {
+  // التوكن بيرجع في الهاش بعد الـredirect (جوجل أو لينك الإيميل)
+  function hashParams() {
     var h = String(location.hash || "").replace(/^#/, "");
-    if (!h) return null;
     var p = {};
+    if (!h) return p;
     h.split("&").forEach(function (kv) {
       var i = kv.indexOf("=");
       if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, " "));
     });
+    return p;
+  }
+
+  function clearHash() {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  }
+
+  function readHashSession() {
+    var p = hashParams();
     if (!p.access_token) return null;
     var s = {
       access_token: p.access_token,
       refresh_token: p.refresh_token || "",
       expires_at: Date.now() + (Number(p.expires_in || 3600) - 60) * 1000
     };
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    clearHash();
     return s;
   }
 
@@ -225,20 +234,73 @@
     pollTimer = null;
   }
 
-  /* ---------------- الدخول بجوجل ---------------- */
-  function checkGoogle() {
+  /* ---------------- الدخول (إيميل / جوجل) ---------------- */
+  function showLoginNote(msg) {
+    var el = $("#loginNote");
+    el.textContent = msg;
+    el.hidden = false;
+  }
+
+  function checkProviders() {
     return fetch(SUPABASE_URL + "/auth/v1/settings", { headers: { apikey: ANON } })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        var on = !!(d && d.external && d.external.google);
-        if (!on) {
-          $("#googleBtn").disabled = true;
-          $("#googleNote").textContent = "الدخول بجوجل لسه مش متفعّل في إعدادات المشروع. لما يتفعّل الزر ده هيشتغل على طول.";
-          $("#googleNote").hidden = false;
+        var ext = (d && d.external) || {};
+        var g = !!ext.google, em = !!ext.email;
+        $("#googleBtn").hidden = !g;
+        $("#orSep").hidden = !g;
+        if (!em) {
+          $("#emailBtn").disabled = true;
+          showLoginNote("الدخول بالإيميل مش متفعّل في إعدادات المشروع دلوقتي.");
         }
-        return on;
+        if (!g && !em) showLoginNote("مفيش طريقة دخول متفعّلة دلوقتي، كلّم الإدارة.");
+        return { google: g, email: em };
       })
-      .catch(function () { return true; });
+      .catch(function () { return { google: false, email: true }; });
+  }
+
+  function sendLink(email) {
+    var btn = $("#emailBtn"), err = $("#emailErr");
+    err.hidden = true;
+    btn.disabled = true;
+    btn.textContent = "بنبعت…";
+    var back = location.origin + location.pathname;
+    return fetch(SUPABASE_URL + "/auth/v1/otp?redirect_to=" + encodeURIComponent(back), {
+      method: "POST",
+      headers: { "apikey": ANON, "Authorization": "Bearer " + ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, create_user: true })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var d = null;
+        try { d = t ? JSON.parse(t) : null; } catch (e) {}
+        if (!r.ok) {
+          var msg = (d && (d.msg || d.message || d.error_description || d.error)) || ("HTTP " + r.status);
+          var e2 = new Error(msg);
+          e2.status = r.status;
+          throw e2;
+        }
+        return d;
+      });
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = "ابعتلي لينك الدخول";
+      $("#sentTo").textContent = email;
+      $("#emailForm").hidden = true;
+      $("#emailSent").hidden = false;
+      $("#loginNote").hidden = true;
+      toast("بعتنا اللينك على إيميلك");
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = "ابعتلي لينك الدخول";
+      var m = e.message || "";
+      if (e.status === 429 || /rate limit|too many/i.test(m)) {
+        m = "بعتنا لينكات كتير دلوقتي، استنى شوية وجرب تاني.";
+      } else if (/invalid/i.test(m) && /email/i.test(m)) {
+        m = "الإيميل ده مش مظبوط، راجع الكتابة.";
+      }
+      err.textContent = m;
+      err.hidden = false;
+    });
   }
 
   function startGoogle() {
@@ -248,13 +310,23 @@
 
   /* ---------------- التشغيل ---------------- */
   function boot() {
+    var hp = hashParams();
+    var hashErr = hp.error_description || hp.error || "";
+    if (hashErr) {
+      clearHash();
+      showLogin();
+      checkProviders();
+      showLoginNote("اللينك مش شغّال (" + hashErr + "). اللينك بيبقى صالح مرة واحدة، ابعت واحد جديد من تحت.");
+      return;
+    }
+
     var fromHash = readHashSession();
     loadSession();
     if (fromHash) saveSession(fromHash);
 
     if (!session) {
       showLogin();
-      checkGoogle();
+      checkProviders();
       return;
     }
 
@@ -275,6 +347,25 @@
 
   $("#googleBtn").addEventListener("click", startGoogle);
   $("#logoutBtn").addEventListener("click", logout);
+
+  $("#emailForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var email = $("#cEmail").value.trim();
+    var err = $("#emailErr");
+    err.hidden = true;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      err.textContent = "اكتب إيميل صحيح";
+      err.hidden = false;
+      return;
+    }
+    sendLink(email);
+  });
+
+  $("#resendBtn").addEventListener("click", function () {
+    var email = $("#sentTo").textContent.trim();
+    if (!email) { $("#emailSent").hidden = true; $("#emailForm").hidden = false; return; }
+    sendLink(email);
+  });
 
   $("#setupForm").addEventListener("submit", function (e) {
     e.preventDefault();

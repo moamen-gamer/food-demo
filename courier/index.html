@@ -9,7 +9,7 @@
 <link rel="icon" href="../favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="courier.css?v=1">
+<link rel="stylesheet" href="courier.css?v=2">
 </head>
 <body class="courier-body">
 
@@ -18,11 +18,27 @@
   <div class="c-card">
     <img class="c-logo" src="../logo-lockup-on-light.png" alt="Alex Food" width="216" height="60">
     <h1>دخول المندوب</h1>
-    <p class="c-muted">سجّل دخول بحساب جوجل، وبعدها هتشوف الطلبات اللي مستنية مندوب في كل المطاعم.</p>
-    <button class="btn btn-primary btn-block" type="button" id="googleBtn">
+
+    <form id="emailForm" novalidate>
+      <p class="c-muted">اكتب إيميلك، هنبعتلك لينك تدوس عليه وترجع هنا على طول. من غير باسورد.</p>
+      <div class="c-field">
+        <label for="cEmail">الإيميل</label>
+        <input id="cEmail" type="email" dir="ltr" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com">
+      </div>
+      <p class="c-err" id="emailErr" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit" id="emailBtn">ابعتلي لينك الدخول</button>
+    </form>
+
+    <div class="c-sent" id="emailSent" hidden>
+      <strong>شوف إيميلك</strong>
+      <p class="c-muted">بعتنا لينك لـ <span class="c-addr" id="sentTo" dir="ltr"></span> — افتحه وترجع هنا لوحدك. اللينك مرة واحدة بس، ولو مش لاقيه بص في «السبام».</p>
+      <button class="btn btn-outline btn-block" type="button" id="resendBtn">مفيش إيميل؟ ابعت تاني</button>
+    </div>
+
+    <div class="c-or" id="orSep" hidden><span>أو</span></div>
+    <button class="btn btn-primary btn-block" type="button" id="googleBtn" hidden>
       <span class="c-g">G</span> الدخول بحساب جوجل
     </button>
-    <p class="c-note" id="googleNote" hidden></p>
     <p class="c-note" id="loginNote" hidden></p>
   </div>
 </section>
@@ -84,6 +100,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="courier.js?v=1"></script>
+<script src="courier.js?v=2"></script>
 </body>
 </html>

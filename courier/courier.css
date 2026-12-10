@@ -52,6 +52,20 @@
   border-radius: 12px;
   background: #fff;
 }
+.c-card form { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.c-sent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #eafaf1;
+  border: 1px solid #b9e8cd;
+  border-radius: 12px;
+  padding: 12px;
+}
+.c-sent strong { font-size: 14px; color: #0b6b3a; }
+.c-addr { font-weight: 800; color: #0b3b56; direction: ltr; unicode-bidi: embed; word-break: break-all; }
+.c-or { display: flex; align-items: center; gap: 10px; color: #8aa4b5; font-size: 12px; font-weight: 800; }
+.c-or::before, .c-or::after { content: ""; flex: 1; height: 1px; background: #dceaf2; }
 .c-err {
   margin: 0;
   padding: 8px 10px;
