@@ -182,16 +182,6 @@
     }).finally(function () { S.busy = false; render(); });
   }
 
-  function logout() {
-    var t = S.token;
-    saveToken("");
-    S.customer = null; S.addresses = []; S.orders = [];
-    S.points = { balance: 0, history: [], rules: {} };
-    renderPoints();
-    render();
-    if (t) rpc("customer_logout", { p_token: t }).catch(function () {});
-  }
-
   /* ---------------- العناوين ---------------- */
   function openAddrForm(addr) {
     fillAreas();
@@ -464,8 +454,6 @@
     if (window.AF && window.AF.renderGreeting) window.AF.renderGreeting();
     var lb = $("#custLoginBtn");
     if (lb) { lb.disabled = !!S.busy; lb.textContent = S.busy ? "بندخل..." : "دخول / إنشاء حساب"; }
-    var clearBtn = $("#accClear");
-    if (clearBtn) clearBtn.textContent = signedIn ? "خروج من الحساب على الجهاز ده" : "مسح البيانات المحفوظة على الجهاز";
 
     var listEl = $("#custAddrList");
     if (listEl) {
@@ -668,7 +656,6 @@
     points: function () { return { balance: S.points.balance || 0, signedIn: !!S.customer }; },
     refreshPoints: loadPoints,
     account: function () { return S.customer ? { name: S.customer.name, phone: S.customer.phone } : null; },
-    logout: logout,
     isSignedIn: function () { return !!S.customer; }
   };
 

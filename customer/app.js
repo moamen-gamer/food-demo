@@ -1669,25 +1669,6 @@
     });
     $("#accSupport").addEventListener("click", function () { go("support"); });
     $("#accAddressBtn").addEventListener("click", function () { $("#areasBackdrop").hidden = false; });
-    $("#accClear").addEventListener("click", function () {
-      if (window.CUSTOMER_UI && window.CUSTOMER_UI.isSignedIn && window.CUSTOMER_UI.isSignedIn()) {
-        window.CUSTOMER_UI.logout();
-        renderAccount();
-        toast("خرجت من الحساب على الجهاز ده");
-        return;
-      }
-      state.cart = { restaurantId: null, items: {} };
-      state.customer = {};
-      state.orders = [];
-      try {
-        localStorage.removeItem(STORE.cart);
-        localStorage.removeItem(STORE.customer);
-        localStorage.removeItem(STORE.orders);
-      } catch (e) {}
-      updateBadges(); renderCart(); renderOrders(); renderAccount();
-      toast("اتمسحت البيانات المحفوظة");
-    });
-
     window.addEventListener("hashchange", render);
   }
 
