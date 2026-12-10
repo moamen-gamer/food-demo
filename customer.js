@@ -11,7 +11,7 @@
   var BASE = String(API.supabaseUrl || "").replace(/\/+$/, "");
   var KEY_ANON = API.supabaseAnonKey || "";
   var LABELS = { home: "البيت", work: "الشغل", other: "تاني" };
-  var STATUS = { new: "بانتظار التأكيد", accepted: "اتقبل", on_the_way: "في الطريق", rejected: "مرفوض", delivered: "اتسلّم" };
+  var STATUS = { new: "بانتظار التأكيد", accepted: "اتقبل", on_the_way: "في الطريق", rejected: "مرفوض", delivered: "اتسلّم", canceled: "ملغي" };
 
   var S = {
     token: "",
@@ -303,6 +303,9 @@
         '<div class="order-items">' + esc(items) + "</div>" +
         '<div class="order-total">الإجمالي: ' + money(o.total) + "</div>" +
         trackBlock(o) +
+        (o.status === "new"
+          ? '<button class="btn btn-outline btn-sm cancel-order-btn" data-cancel-order="' + esc(o.id) + '" type="button">إلغاء الطلب</button>'
+          : "") +
         '<button class="btn btn-outline btn-sm reorder-btn" data-reorder="' + esc(o.id) + '" type="button">أعد الطلب</button>' +
         reviewBlock(o) +
       "</li>";
@@ -475,6 +478,26 @@
         return;
       }
       var rate = e.target.closest("[data-rate]");
+      var cancelBtn = e.target.closest("[data-cancel-order]");
+      if (cancelBtn) {
+        var oid = cancelBtn.dataset.cancelOrder;
+        if (!window.confirm("تلغي الطلب ده؟ لو المطعم قبله مش هينفع يتلغى.")) return;
+        cancelBtn.disabled = true;
+        rpc("customer_cancel_order", { p_token: S.token, p_order_id: oid }).then(function () {
+          window.AF && window.AF.toast("اتلغى الطلب");
+          return refresh();
+        }).catch(function (err) {
+          cancelBtn.disabled = false;
+          var m = String((err && err.message) || "");
+          var msg = m.indexOf("CANNOT_CANCEL") >= 0
+            ? "المطعم بدأ في الطلب خلاص — كلم الدعم لو محتاج تلغيه."
+            : (m.indexOf("AUTH_REQUIRED") >= 0
+              ? "ادخل بحسابك الأول عشان تقدر تلغي الطلب."
+              : "مقدرناش نلغي الطلب دلوقتي");
+          window.AF && window.AF.toast(msg);
+        });
+        return;
+      }
       if (rate) { S.ratingFor = rate.dataset.rate; S.ratingValue = 5; S.ratingText = ""; renderOrders(); return; }
       var star = e.target.closest("[data-star]");
       if (star) {
