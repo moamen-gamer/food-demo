@@ -10,9 +10,16 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="admin.css?v=45">
+<link rel="stylesheet" href="admin.css?v=46">
 </head>
 <body class="admin-body">
+
+<!-- ===== تنبيه نسخة جديدة من التطبيق (بيظهر جوه التطبيق بس) ===== -->
+<div class="app-update" id="appUpdate" hidden role="status">
+  <span class="au-txt">فيه نسخة جديدة من التطبيق</span>
+  <a class="au-btn" href="#" data-update-link>نزّل التحديث</a>
+  <button class="au-close" type="button" data-update-close aria-label="إغلاق">✕</button>
+</div>
 
 <!-- ===================== تسجيل الدخول ===================== -->
 <section class="admin-login" id="loginView">
@@ -649,5 +656,6 @@
 <script>window.AF_APP_ID = "restaurant";</script>
 <script src="data-provider.js?v=37"></script>
 <script src="admin.js?v=45"></script>
+<script src="update.js?v=1" defer></script>
 </body>
 </html>

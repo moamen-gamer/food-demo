@@ -9,7 +9,12 @@
   "use strict";
 
   var VERSION_FILE = "version.json";
-  var DISMISS_KEY = "af_app_update_dismissed_v1";
+  /* كل تطبيق على نفس الأوريجن، فالإخفاء لازم يبقى منفصل لكل واحد */
+  var APP_PATH = (function () {
+    var p = location.pathname || "/";
+    return p.replace(/[^\/]*$/, "") || "/";
+  })();
+  var DISMISS_KEY = "af_app_update_dismissed_v1:" + APP_PATH;
 
   function param(name) {
     try {

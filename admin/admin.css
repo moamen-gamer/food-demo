@@ -912,3 +912,38 @@ select.order-search { appearance: none; background-image: none; }
 
 .oc-disc { color: #0f9d58; font-weight: 700; margin-inline-start: 6px; }
 #customersView .stat-list li > em.cust-points { color: #0b6fa4; font-weight: 700; white-space: nowrap; font-style: normal; }
+
+/* ===== تنبيه نسخة جديدة من التطبيق (نفس ستايل تطبيق العميل) ===== */
+.app-update {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #0b3b56;
+  color: #eaf7ff;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.app-update .au-txt { flex: 1; min-width: 0; }
+.app-update .au-btn {
+  background: #dff3fe;
+  color: #0b3b56;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.app-update .au-close {
+  background: transparent;
+  border: 0;
+  color: #bfe6fd;
+  font-size: 15px;
+  line-height: 1;
+  padding: 6px;
+  cursor: pointer;
+}
