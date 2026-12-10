@@ -1191,15 +1191,18 @@
     } catch (e) { return String(iso); }
   }
 
+  var actSeq = 0;
   function loadActivity() {
     if (!provider.panelActivity) return;
     var sel = $("#actResto");
+    var curResto = sel ? sel.value : "";
     if (sel) {
       var opts = ['<option value="">كل المطاعم</option>'];
       (state.restos || []).forEach(function (r) {
-        opts.push('<option value="' + esc(r.id) + '"' + (state.actRestaurant === r.id ? " selected" : "") + ">" + esc(r.name) + "</option>");
+        opts.push('<option value="' + esc(r.id) + '"' + (curResto === r.id ? " selected" : "") + ">" + esc(r.name) + "</option>");
       });
       sel.innerHTML = opts.join("");
+      sel.value = curResto;
     }
     var ks = $("#actKind");
     if (ks && !ks.dataset.filled) {
@@ -1207,10 +1210,13 @@
       Object.keys(KIND_LABEL).forEach(function (k) { ko.push('<option value="' + k + '">' + KIND_LABEL[k] + "</option>"); });
       ks.innerHTML = ko.join("");
       ks.dataset.filled = "1";
-      ks.value = state.actKind || "";
     }
-    if ($("#actFrom")) $("#actFrom").value = state.actFrom || "";
-    if ($("#actTo")) $("#actTo").value = state.actTo || "";
+    /* الفلاتر بتتقرا من الخانات نفسها في كل مرة */
+    state.actRestaurant = sel ? sel.value : "";
+    state.actKind = ks ? ks.value : "";
+    state.actFrom = $("#actFrom") ? $("#actFrom").value : "";
+    state.actTo = $("#actTo") ? $("#actTo").value : "";
+    var seq = ++actSeq;
     var list = $("#actList");
     if (list) list.innerHTML = '<li class="act-item muted">بجيب السجل…</li>';
     return provider.panelActivity({
@@ -1220,6 +1226,7 @@
       to: state.actTo || null,
       limit: 200
     }).then(function (rows) {
+      if (seq !== actSeq) return;
       state.activity = rows || [];
       renderActivity();
     }).catch(function (e) { toast("مقدرناش نجيب السجل: " + e.message); });
@@ -1671,10 +1678,10 @@
     });
     if ($("#actRefresh")) $("#actRefresh").addEventListener("click", function () { loadActivity(); toast("اتحدث"); });
     if ($("#actApply")) $("#actApply").addEventListener("click", function () { loadActivity(); });
-    if ($("#actResto")) $("#actResto").addEventListener("change", function () { state.actRestaurant = this.value; loadActivity(); });
-    if ($("#actKind")) $("#actKind").addEventListener("change", function () { state.actKind = this.value; loadActivity(); });
-    if ($("#actFrom")) $("#actFrom").addEventListener("change", function () { state.actFrom = this.value; loadActivity(); });
-    if ($("#actTo")) $("#actTo").addEventListener("change", function () { state.actTo = this.value; loadActivity(); });
+    if ($("#actResto")) $("#actResto").addEventListener("change", function () { loadActivity(); });
+    if ($("#actKind")) $("#actKind").addEventListener("change", function () { loadActivity(); });
+    if ($("#actFrom")) $("#actFrom").addEventListener("change", function () { loadActivity(); });
+    if ($("#actTo")) $("#actTo").addEventListener("change", function () { loadActivity(); });
     if ($("#rdBack")) $("#rdBack").addEventListener("click", function () { showSection("restos"); });
     if ($("#rdRefresh")) $("#rdRefresh").addEventListener("click", function () { if (state.restoDetailId) openRestoDetail(state.restoDetailId); });
     $("#commList").addEventListener("click", function (e) {
