@@ -18,8 +18,8 @@
 <section class="admin-login" id="loginView">
   <div class="login-card">
     <img class="login-logo" src="../logo-lockup-on-light.png" alt="Alex Food" width="216" height="60">
-    <h1>لوحة التحكم</h1>
-    <p class="muted">ادخل بحساب مطعمك، أو اعمل حساب بالكود اللي وصلك من الإدارة.</p>
+    <h1>دخول صاحب المطعم</h1>
+    <p class="muted">سجّل دخول بحساب مطعمك. أول مرة؟ اكتب كود المطعم اللي وصلك من الإدارة واعمل حسابك.</p>
 
     <form id="loginForm" novalidate>
       <div class="field">
@@ -51,7 +51,7 @@
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
     </a>
     <img src="../logo-lockup-on-light.png" alt="Alex Food" class="admin-logo" width="120" height="33">
-    <span class="admin-bar-title">لوحة التحكم</span>
+    <span class="admin-bar-title">Alex Food للمطاعم</span>
     <div class="admin-topbar-side">
       <span class="mode-pill" id="modePill">—</span>
       <span class="admin-user" id="adminUser">—</span>
@@ -622,7 +622,8 @@
 <script src="../restaurants.js?v=19"></script>
 <script src="../areas.js?v=22"></script>
 <script src="admin-config.js?v=18"></script>
-<script src="data-provider.js?v=31"></script>
-<script src="admin.js?v=36"></script>
+<script>window.AF_APP_ID = "restaurant";</script>
+<script src="data-provider.js?v=32"></script>
+<script src="admin.js?v=37"></script>
 </body>
 </html>

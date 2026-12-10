@@ -104,25 +104,62 @@
     showError($("#loginErr"), "انتهت الجلسة، سجّل الدخول تاني.");
   }
 
+  /* بنرفض الجلسة دي محليًا بس (من غير ما نلغي التوكن على السيرفر، عشان التطبيق التاني مايخرجش) */
+  function rejectSession(msg) {
+    stopPolling();
+    if (provider.dropSession) { try { provider.dropSession(); } catch (e) {} }
+    else { try { provider.signOut(); } catch (e) {} }
+    state.me = null;
+    $("#appView").hidden = true;
+    $("#loginView").hidden = false;
+    $("#loginPass").value = "";
+    if ($("#loginCode")) $("#loginCode").value = "";
+    showError($("#loginErr"), msg);
+    var em = $("#loginEmail");
+    if (em && !em.value) em.focus();
+  }
+
   function openApp() {
-    $("#loginView").hidden = true;
-    $("#appView").hidden = false;
     var user = provider.currentUser();
     $("#adminUser").textContent = user ? user.email : "";
     $("#modePill").textContent = provider.mode === "mock" ? "وضع تجريبي" : "Supabase";
     $("#mockBanner").hidden = provider.mode !== "mock";
     state.me = (provider.me && provider.me()) || null;
     state.role = (state.me && state.me.id && state.me.id === (cfg.adminUserId || "")) ? "admin" : "restaurant";
-    if (provider.mode === "mock") state.role = "admin";
+    if (provider.mode === "mock") { state.role = "admin"; enterApp(); return; }
+
     /* تطبيق الإدارة: مايدخلهاش غير صاحب المنصة */
-    if (window.AF_ADMIN_APP && state.role !== "admin") {
-      provider.signOut().catch(function () {});
-      $("#appView").hidden = true;
-      $("#loginView").hidden = false;
-      $("#loginPass").value = "";
-      showError($("#loginErr"), "التطبيق ده لصاحب المنصة بس. حساب المطعم يدخل من تطبيق «Alex Food للمطاعم».");
+    if (window.AF_ADMIN_APP) {
+      if (state.role !== "admin") {
+        rejectSession("التطبيق ده لصاحب المنصة بس. حساب المطعم يدخل من تطبيق «Alex Food للمطاعم».");
+        return;
+      }
+      enterApp();
       return;
     }
+
+    /* تطبيق المطاعم: حساب المنصة مايدخلوش، ولازم الحساب يكون مربوط بمطعم */
+    if (state.role === "admin") {
+      rejectSession("ده حساب صاحب المنصة. ادخل بيه من تطبيق «Alex Food للإدارة»، أو سجّل بحساب مطعمك.");
+      return;
+    }
+    var me = state.me || {};
+    provider.listRestaurants().then(function (rows) {
+      var mine = (rows || []).filter(function (r) { return r.ownerId && r.ownerId === me.id; });
+      if (!mine.length) {
+        rejectSession("الحساب ده مش مربوط بمطعم. اكتب كود المطعم اللي وصلك من الإدارة واعمل حسابك، أو كلّم صاحب المنصة.");
+        return;
+      }
+      enterApp();
+    }).catch(function () {
+      /* لو الشبكة وقعت مش بنقفل الباب في وش صاحب المطعم */
+      enterApp();
+    });
+  }
+
+  function enterApp() {
+    $("#loginView").hidden = true;
+    $("#appView").hidden = false;
     if (window.Notification && Notification.permission === "default") $("#notifyBtn").hidden = false;
     if (window.Notification && Notification.permission === "granted") { state.notifyOn = true; $("#notifyBtn").hidden = true; }
     applyRole();

@@ -298,15 +298,24 @@
   function createSupabaseProvider(cfg) {
     var url = String(cfg.supabaseUrl || "").replace(/\/+$/, "");
     var anon = cfg.supabaseAnonKey || "";
-    var TOKEN_KEY = "af_admin_supabase_session_v2";
+    /* كل تطبيق ليه مفتاح جلسة خاص بيه، عشان جلسة تطبيق ماتتسرّبش لتطبيق تاني */
+    var APP_ID = window.AF_APP_ID || (window.AF_ADMIN_APP ? "admin" : "restaurant");
+    var TOKEN_KEY = "af_panel_session_v3_" + APP_ID;
+    var LEGACY_KEY = "af_admin_supabase_session_v2";
     var session = null;
     // الجلسة محفوظة على الجهاز عشان ميكتبش الباسورد كل مرة
     try { session = JSON.parse(localStorage.getItem(TOKEN_KEY) || "null"); } catch (e) {}
-    if (!session) {
-      // ترقية من النسخة القديمة اللي كانت بتحفظ في sessionStorage
-      try { session = JSON.parse(sessionStorage.getItem("af_admin_supabase_session") || "null"); } catch (e) {}
+    if (!session && APP_ID === "admin") {
+      // ترقية لمرة واحدة لتطبيق الإدارة من المفتاح القديم المشترك
+      try { session = JSON.parse(localStorage.getItem(LEGACY_KEY) || "null"); } catch (e) {}
+      if (!session) {
+        try { session = JSON.parse(sessionStorage.getItem("af_admin_supabase_session") || "null"); } catch (e) {}
+      }
+      if (session) { try { localStorage.removeItem(LEGACY_KEY); } catch (e) {} }
       try { sessionStorage.removeItem("af_admin_supabase_session"); } catch (e) {}
     }
+    /* المفتاح القديم المشترك مابنقراهوش في تطبيق المطاعم خلاص */
+    if (APP_ID !== "admin") { try { localStorage.removeItem(LEGACY_KEY); } catch (e) {} }
 
     function persist() {
       try {
@@ -398,6 +407,12 @@
         persist();
         if (!had) return Promise.resolve();
         return api("/auth/v1/logout", { method: "POST" }).catch(function () {});
+      },
+      /* خروج محلي بس: بيمسح جلسة التطبيق ده من غير ما يلغي التوكن على السيرفر */
+      dropSession: function () {
+        session = null;
+        persist();
+        return Promise.resolve();
       },
       currentUser: function () {
         if (!session || !session.access_token) return null;
