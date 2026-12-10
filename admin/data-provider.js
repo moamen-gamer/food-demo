@@ -307,6 +307,7 @@
       setOwnerEmail: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       createOwner: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       ownerUnlink: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
+      ownerResetPassword: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       myRestaurant: function () { return Promise.resolve(null); },
       resetMock: function () {
         try { localStorage.removeItem(MOCK_KEY); } catch (e) {}
@@ -398,6 +399,51 @@
             return body;
           });
         });
+      });
+    }
+
+    var MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+
+    function uploadErrorText(msg) {
+      var m = String(msg || "");
+      if (/row-level security|permission|unauthorized|403/i.test(m)) return "مش مسموح ترفع الصورة دلوقتي — اطلع وادخل تاني وجرب";
+      if (/exceeded the maximum allowed size|too large/i.test(m)) return "الصورة كبيرة أوي — جرّب صورة أصغر";
+      if (/bucket not found/i.test(m)) return "مخزن الصور مش متظبط — كلّم صاحب المنصة";
+      return m || "مقدرناش نرفع الصورة";
+    }
+
+    // صورة الموبايل بتطلع ٣-٦ ميجا؛ بنصغرها قبل الرفع عشان تفتح بسرعة عند العميل
+    function shrinkImage(file) {
+      var ext0 = (String(file.name || "").split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      if (file.size > MAX_UPLOAD_BYTES) return Promise.reject(new Error("الصورة كبيرة أوي — خليها أقل من ١٢ ميجا"));
+      if (file.size <= 700 * 1024 || !/^image\/(jpeg|png|webp)$/.test(file.type || "")) {
+        return Promise.resolve({ file: file, ext: ext0 });
+      }
+      return new Promise(function (resolve) {
+        var img = new Image();
+        var obj = URL.createObjectURL(file);
+        img.onload = function () {
+          try {
+            var max = 1400;
+            var w = img.naturalWidth || max;
+            var h = img.naturalHeight || max;
+            var scale = Math.min(1, max / Math.max(w, h));
+            var c = document.createElement("canvas");
+            c.width = Math.max(1, Math.round(w * scale));
+            c.height = Math.max(1, Math.round(h * scale));
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            c.toBlob(function (blob) {
+              URL.revokeObjectURL(obj);
+              if (!blob) { resolve({ file: file, ext: ext0 }); return; }
+              resolve({ file: new File([blob], "photo.jpg", { type: "image/jpeg" }), ext: "jpg" });
+            }, "image/jpeg", 0.82);
+          } catch (e) {
+            URL.revokeObjectURL(obj);
+            resolve({ file: file, ext: ext0 });
+          }
+        };
+        img.onerror = function () { URL.revokeObjectURL(obj); resolve({ file: file, ext: ext0 }); };
+        img.src = obj;
       });
     }
 
@@ -693,6 +739,12 @@
           body: JSON.stringify({ p_restaurant: restaurantId })
         });
       },
+      ownerResetPassword: function (restaurantId, password) {
+        return api("/rest/v1/rpc/panel_owner_reset_password", {
+          method: "POST",
+          body: JSON.stringify({ p_restaurant: restaurantId, p_password: password || null })
+        });
+      },
       myRestaurant: function () {
         return api("/rest/v1/rpc/owner_my_restaurant", { method: "POST", body: "{}" })
           .then(function (res) { return res || null; });
@@ -700,14 +752,19 @@
 
       uploadImage: function (file) {
         var bucket = cfg.storageBucket || "food-images";
-        var ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-        var path = bucket + "/" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7) + "." + ext;
-        return api("/storage/v1/object/" + path, {
-          method: "POST",
-          headers: { "Content-Type": file.type || "image/jpeg", "x-upsert": "true" },
-          body: file
-        }).then(function () {
-          return url + "/storage/v1/object/public/" + path;
+        return shrinkImage(file).then(function (out) {
+          var f = out.file;
+          var ext = out.ext;
+          var path = bucket + "/" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7) + "." + ext;
+          return api("/storage/v1/object/" + path, {
+            method: "POST",
+            headers: { "Content-Type": f.type || "image/jpeg", "x-upsert": "true" },
+            body: f
+          }).then(function () {
+            return url + "/storage/v1/object/public/" + path;
+          }, function (e) {
+            throw new Error(uploadErrorText(e && e.message));
+          });
         });
       }
     };

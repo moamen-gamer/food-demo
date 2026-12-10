@@ -361,6 +361,7 @@
             '<button class="link-btn" data-act="dishes">الأصناف</button>' +
             (isAdminRole() ? '<button class="link-btn" data-act="detail">تفاصيل</button>' : "") +
             (isAdminRole() ? '<button class="link-btn" data-act="edit">تعديل</button>' : "") +
+            (isAdminRole() && r.ownerId ? '<button class="link-btn" data-act="pass">كلمة سر جديدة</button>' : "") +
             (isAdminRole() ? '<button class="link-btn danger" data-act="delete">حذف</button>' : "") +
           "</div>" +
         "</li>";
@@ -1986,6 +1987,19 @@
         if (!window.confirm("حذف " + resto.name + " وكل أصنافه؟")) return;
         provider.deleteRestaurant(id).then(function () { toast("اتحذف المطعم"); loadAll(); })
           .catch(function (err) { toast("الحذف فشل: " + err.message); });
+      }
+      if (action === "pass") {
+        if (!resto || !resto.ownerId) return;
+        if (!window.confirm("نعمل كلمة سر جديدة لحساب " + resto.name + "؟ كلمة السر القديمة هتبطل تشتغل.")) return;
+        act.disabled = true;
+        provider.ownerResetPassword(id)
+          .then(function (res) {
+            act.disabled = false;
+            var pw = (res && res.password) || "";
+            window.prompt("كلمة السر الجديدة — انسخها وابعتها لصاحب المطعم:", pw);
+            toast("اتعملت كلمة سر جديدة");
+          })
+          .catch(function (err) { act.disabled = false; toast("مقدرناش: " + err.message); });
       }
     });
 
