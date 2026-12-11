@@ -367,6 +367,85 @@
     if ($("#credPass")) $("#credPass").textContent = "";
   }
 
+  /* ---- حسابي (حساب صاحب المنصة) ---- */
+  function renderAccount() {
+    var u = provider.currentUser ? provider.currentUser() : null;
+    if ($("#acctEmail")) $("#acctEmail").textContent = (u && u.email) || "—";
+  }
+
+  function genPassword() {
+    var alpha = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    var out = "";
+    var buf = new Uint32Array(16);
+    (window.crypto || window.msCrypto).getRandomValues(buf);
+    for (var i = 0; i < 16; i++) out += alpha.charAt(buf[i] % alpha.length);
+    var d = new Uint32Array(2);
+    (window.crypto || window.msCrypto).getRandomValues(d);
+    return out + "-" + (d[0] % 9000 + 1000) + "-" + (d[1] % 9000 + 1000);
+  }
+
+  function bindAccount() {
+    if ($("#acctGenPass")) $("#acctGenPass").addEventListener("click", function () {
+      if ($("#acctNewPass")) { $("#acctNewPass").value = genPassword(); toast("اتكتب باسورد قوي — انسخه بعد التغيير"); }
+    });
+
+    if ($("#acctPassForm")) $("#acctPassForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = $("#acctPassErr");
+      err.hidden = true;
+      var np = ($("#acctNewPass").value || "").trim();
+      var cur = $("#acctPassCurrent").value || "";
+      if (np.length < 10) { err.textContent = "الباسورد الجديد ١٠ حروف على الأقل"; err.hidden = false; return; }
+      if (!cur) { err.textContent = "اكتب الباسورد الحالي للتأكيد"; err.hidden = false; return; }
+      var btn = $("#acctPassBtn");
+      btn.disabled = true;
+      provider.callFunction("admin-account", { action: "password", currentPassword: cur, newPassword: np })
+        .then(function () {
+          btn.disabled = false;
+          $("#acctPassCurrent").value = "";
+          $("#acctNewPass").value = "";
+          showCreds((provider.currentUser() || {}).email, np, "باسوردك الجديد");
+          toast("الباسورد اتغيّر — احفظ الجديد");
+        })
+        .catch(function (er) {
+          btn.disabled = false;
+          var m = String((er && er.message) || "");
+          if (m.indexOf("CURRENT_PASSWORD_WRONG") > -1) m = "الباسورد الحالي غلط";
+          else if (m.indexOf("PASSWORD_TOO_SHORT") > -1) m = "الباسورد الجديد قصير";
+          err.textContent = m;
+          err.hidden = false;
+        });
+    });
+
+    if ($("#acctEmailForm")) $("#acctEmailForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = $("#acctEmailErr");
+      err.hidden = true;
+      var email = ($("#acctNewEmail").value || "").trim();
+      var cur = $("#acctEmailPass").value || "";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) { err.textContent = "اكتب إيميل صحيح"; err.hidden = false; return; }
+      if (!cur) { err.textContent = "اكتب الباسورد الحالي للتأكيد"; err.hidden = false; return; }
+      var btn = $("#acctEmailBtn");
+      btn.disabled = true;
+      provider.callFunction("admin-account", { action: "email", currentPassword: cur, newEmail: email })
+        .then(function (res) {
+          btn.disabled = false;
+          $("#acctEmailPass").value = "";
+          $("#acctNewEmail").value = "";
+          if ($("#acctEmail")) $("#acctEmail").textContent = (res && res.email) || email;
+          toast("الإيميل اتغيّر — ادخل بيه من المرة الجاية");
+        })
+        .catch(function (er) {
+          btn.disabled = false;
+          var m = String((er && er.message) || "");
+          if (m.indexOf("CURRENT_PASSWORD_WRONG") > -1) m = "الباسورد الحالي غلط";
+          else if (m.indexOf("EMAIL_INVALID") > -1) m = "الإيميل مش صح";
+          err.textContent = m;
+          err.hidden = false;
+        });
+    });
+  }
+
   function bindCreds() {
     var back = $("#credBackdrop");
     if (!back || back.dataset.bound) return;
@@ -1814,6 +1893,7 @@
     if ($("#homeView")) $("#homeView").hidden = name !== "home";
     if ($("#courierView")) $("#courierView").hidden = name !== "courier";
     if ($("#couriersView")) $("#couriersView").hidden = name !== "couriers";
+    if ($("#accountView")) $("#accountView").hidden = name !== "account";
     if ($("#activityView")) $("#activityView").hidden = name !== "activity";
     if ($("#restoDetailView")) $("#restoDetailView").hidden = name !== "restoDetail";
     $("#ordersView").hidden = name !== "orders";
@@ -1880,6 +1960,7 @@
         showSection("courier"); loadCourierBoard();
       }
       else if (t === "couriers") { showSection("couriers"); loadPanelCouriers(); }
+      else if (t === "account") { showSection("account"); renderAccount(); }
       else if (t === "stats") { showSection("stats"); loadStats(); }
       else if (t === "customers") { showSection("customers"); loadCustomers(); }
       else if (t === "menu") {
@@ -2625,6 +2706,7 @@
   function wire() {
     bindTabs();
     try { bindCreds(); } catch (e) { if (window.console) console.warn("creds:", e && e.message); }
+    try { bindAccount(); } catch (e) { if (window.console) console.warn("account:", e && e.message); }
     try { bindHome(); } catch (e) { if (window.console) console.warn("home:", e && e.message); }
     try { wireRest(); } catch (e) { if (window.console) console.warn("wire partial:", e && e.message); }
   }

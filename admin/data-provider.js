@@ -306,6 +306,7 @@
       courierBoard: function () {
         return Promise.resolve({ has_own_courier: false, eligible: [], waiting: [], assigned: [] });
       },
+      callFunction: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       flagEnabled: function () { return Promise.resolve(true); },
       panelFlag: function (name) { return Promise.resolve({ name: name, enabled: true }); },
       setFlag: function () { return Promise.reject(new Error("السويتشات بتشتغل على السيرفر الحقيقي بس.")); },
@@ -739,6 +740,30 @@
           body: JSON.stringify({ owner_id: ownerId || null })
         }).then(function (rows) { return rows && rows[0] ? restoFromRow(rows[0]) : null; });
       },
+      /* ---- نداء Edge Function ---- */
+      callFunction: function (name, body) {
+        var headers = { "apikey": anon, "Content-Type": "application/json" };
+        if (session && session.access_token) headers["Authorization"] = "Bearer " + session.access_token;
+        return fetch(url + "/functions/v1/" + name, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify(body || {})
+        }).then(function (r) {
+          return r.text().then(function (t) {
+            var d = null;
+            try { d = t ? JSON.parse(t) : null; } catch (e) { d = t; }
+            if (!r.ok) {
+              var msg = (d && (d.error || d.message)) || ("HTTP " + r.status);
+              var err = new Error(msg);
+              err.status = r.status;
+              err.detail = d;
+              throw err;
+            }
+            return d;
+          });
+        });
+      },
+
       /* ---- سويتشات المنصة ---- */
       flagEnabled: function (name) {
         return api("/rest/v1/rpc/flag_enabled", {

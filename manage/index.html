@@ -79,6 +79,7 @@
       <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
       <button class="tab-btn" id="tabActivity" data-tab="activity">السجل</button>
       <button class="tab-btn" id="tabSettings" data-tab="settings">الإعدادات</button>
+      <button class="tab-btn" id="tabAccount" data-tab="account">حسابي</button>
     </nav>
 
     <!-- الطلبات -->
@@ -362,6 +363,44 @@
     </section>
 
     <!-- التقييمات -->
+    <!-- حسابي -->
+    <section id="accountView" hidden>
+      <div class="admin-head">
+        <h2>حسابي</h2>
+      </div>
+      <div class="acct-card">
+        <span class="acct-label">الإيميل الحالي</span>
+        <strong class="acct-email" id="acctEmail" dir="ltr">—</strong>
+      </div>
+
+      <form class="admin-form acct-form" id="acctEmailForm" autocomplete="off">
+        <h3 class="stat-h">تغيير الإيميل</h3>
+        <label class="field"><span>الإيميل الجديد</span>
+          <input id="acctNewEmail" type="email" dir="ltr" placeholder="new@example.com" required>
+        </label>
+        <label class="field"><span>الباسورد الحالي (للتأكيد)</span>
+          <input id="acctEmailPass" type="password" dir="ltr" autocomplete="current-password" required>
+        </label>
+        <p class="err-block" id="acctEmailErr" hidden></p>
+        <button class="btn btn-primary" type="submit" id="acctEmailBtn">غيّر الإيميل</button>
+        <p class="muted small">التغيير بيتم على طول من غير لينك تأكيد، وبعد كده تدخل بالإيميل الجديد.</p>
+      </form>
+
+      <form class="admin-form acct-form" id="acctPassForm" autocomplete="off">
+        <h3 class="stat-h">تغيير الباسورد</h3>
+        <label class="field"><span>الباسورد الجديد</span>
+          <input id="acctNewPass" type="text" dir="ltr" autocomplete="new-password" placeholder="12 حرف على الأقل" required>
+        </label>
+        <button class="link-btn" type="button" id="acctGenPass">اقترح باسورد قوي</button>
+        <label class="field"><span>الباسورد الحالي (للتأكيد)</span>
+          <input id="acctPassCurrent" type="password" dir="ltr" autocomplete="current-password" required>
+        </label>
+        <p class="err-block" id="acctPassErr" hidden></p>
+        <button class="btn btn-primary" type="submit" id="acctPassBtn">غيّر الباسورد</button>
+        <p class="muted small">الباسورد القديم بيبطل فوراً. الباسورد الجديد هيظهر مرة واحدة في صندوق تقدر تنسخه منه.</p>
+      </form>
+    </section>
+
     <!-- المناديب -->
     <section id="couriersView" hidden>
       <div class="admin-head">
@@ -747,9 +786,9 @@
 <script src="../restaurants.js?v=19"></script>
 <script src="../areas.js?v=22"></script>
 <script src="../admin/admin-config.js?v=18"></script>
-<script src="../admin/data-provider.js?v=46"></script>
+<script src="../admin/data-provider.js?v=48"></script>
 <script>window.AF_ADMIN_APP = true; window.AF_APP_ID = "admin";</script>
-<script src="../admin/admin.js?v=62"></script>
+<script src="../admin/admin.js?v=63"></script>
 <script src="update.js?v=1" defer></script>
 </body>
 </html>

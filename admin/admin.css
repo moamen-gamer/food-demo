@@ -1284,3 +1284,19 @@ select.order-search { appearance: none; background-image: none; }
 .flag-state { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 9px; background: #f1f5f9; color: #64748b; }
 .flag-state.on { background: #e3f7ea; color: #1f7a45; }
 .flag-state.off { background: #fdeceb; color: #b3261e; }
+
+/* ===== حسابي ===== */
+.acct-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #f4fbff;
+  border: 1px solid #d6ebf7;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.acct-label { font-size: 12px; font-weight: 800; color: #0b3b56; }
+.acct-email { font-size: 14px; color: #0f2a3d; word-break: break-all; }
+.acct-form { margin-bottom: 18px; }
