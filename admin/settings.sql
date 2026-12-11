@@ -5,7 +5,7 @@
 
 create table if not exists public.platform_settings (
   id integer primary key default 1,
-  brand_name text not null default 'Alex Food',
+  brand_name text not null default 'سوق مصر',
   brand_tagline text not null default 'اطلب من مطاعم إسكندرية',
   support_phone text not null default '',
   whatsapp_number text not null default '',
