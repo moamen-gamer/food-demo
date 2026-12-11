@@ -621,9 +621,17 @@
     if (c.phone) c.phone = String(c.phone).replace(/^\+20/, "0");
     var full = String(c.name || "").trim();
     var first = full ? full.split(/\s+/)[0] : "";
-    var nameEl = $("#greetName"), phoneEl = $("#greetPhone");
-    if (nameEl) nameEl.textContent = first || "بيك";
-    if (phoneEl) phoneEl.textContent = c.phone ? c.phone : "سجّل رقمك وعنوانك";
+    var nameEl = $("#greetName"), phoneEl = $("#greetPhone"), hiEl = $(".greet-hi");
+    if (first) {
+      /* مسجّل باسمه: «أهلا بيك مؤمن» بدل «أهلا بيك / سجّل رقمك وعنوانك» */
+      if (hiEl) hiEl.textContent = "أهلا بيك";
+      if (nameEl) nameEl.textContent = first;
+      if (phoneEl) phoneEl.textContent = c.phone ? c.phone : "حسابك على الجهاز ده";
+    } else {
+      if (hiEl) hiEl.textContent = "أهلا";
+      if (nameEl) nameEl.textContent = "بيك";
+      if (phoneEl) phoneEl.textContent = c.phone ? c.phone : "سجّل رقمك وعنوانك";
+    }
   }
 
   var CAT_ART = {
