@@ -10,7 +10,7 @@
   var RESTO = window.RESTAURANTS || [];
   var CUISINES = window.CUISINES || [{ id: "all", name: "الكل" }];
 
-  var VIEWS = ["home", "restaurant", "cart", "checkout", "orders", "support", "account"];
+  var VIEWS = ["home", "restaurant", "category", "cart", "checkout", "orders", "support", "account"];
   var STORE = { cart: "af_cart_v2", customer: "af_customer_v1", orders: "af_orders_v2", area: "af_area_v1", favs: "af_favs_v1" };
 
   /* ---------------- أدوات مساعدة ---------------- */
@@ -320,7 +320,9 @@
       if (sec) sec.hidden = v !== route.view;
     });
 
-    var tabFor = (route.view === "checkout") ? "cart" : (route.view === "restaurant" ? "home" : route.view);
+    var tabFor = (route.view === "checkout") ? "cart"
+      : (route.view === "restaurant" || route.view === "category") ? "home"
+      : route.view;
     $$(".tab").forEach(function (t) {
       if (t.dataset.tab === tabFor) t.setAttribute("aria-current", "page");
       else t.removeAttribute("aria-current");
@@ -328,12 +330,59 @@
 
     if (route.view === "home") renderHome();
     if (route.view === "restaurant") renderRestaurant(route.param);
+    if (route.view === "category") renderCategory(route.param);
     if (route.view === "cart") renderCart();
     if (route.view === "checkout") renderCheckout();
     if (route.view === "orders") renderOrders();
     if (route.view === "account") renderAccount();
 
     window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  /* ---------------- صفحة قسم ---------------- */
+  var CATEGORY_ART = CAT_ART;
+
+  function categoryById(id) {
+    var c = CUISINES.filter(function (x) { return x.id === id; })[0];
+    if (c) return c;
+    if (id === "offers") return { id: "offers", name: "عروض" };
+    return null;
+  }
+
+  function categoryStores(id) {
+    if (id === "all") return RESTO.slice();
+    if (id === "offers") {
+      return RESTO.filter(function (r) { return Number(r.freeDeliveryOver || 0) > 0; });
+    }
+    return RESTO.filter(function (r) { return r.cuisine === id; });
+  }
+
+  function renderCategory(id) {
+    var cat = categoryById(id);
+    if (!cat) { location.hash = "#home"; return; }
+    var title = id === "all" ? "مطاعم" : cat.name;
+    $("#catPageTitle").textContent = title;
+    var list = categoryStores(id);
+    $("#catPageList").innerHTML = list.map(function (r) { return restoCard({ resto: r, dishes: [] }); }).join("");
+    var countEl = $("#catPageCount");
+    if (countEl) {
+      countEl.textContent = list.length
+        ? (list.length === 1 ? (id === "offers" ? "عرض واحد متاح دلوقتي" : "متجر واحد متاح دلوقتي")
+                              : (id === "offers" ? list.length + " عروض متاحة دلوقتي" : list.length + " متاجر متاحة دلوقتي"))
+        : "";
+      countEl.hidden = !list.length;
+    }
+    var empty = $("#catPageEmpty");
+    var emptyText = $("#catPageEmptyText");
+    if (emptyText) {
+      emptyText.textContent = id === "offers"
+        ? "مفيش عروض دلوقتي — بنجهزلك عروض جديدة قريبًا."
+        : "لسه مفيش متاجر في قسم «" + title + "» — بنجهزوهم وهتلاقيهم هنا قريبًا.";
+    }
+    var allBtn = $("#catPageAll");
+    if (allBtn) allBtn.hidden = id === "all";
+    if (empty) empty.hidden = list.length > 0;
+    renderGreeting();
   }
 
   /* ---------------- الرئيسية: المطاعم ---------------- */
@@ -1418,25 +1467,27 @@
     var catGrid = $("#catGrid");
     if (catGrid) catGrid.addEventListener("click", function (e) {
       var offers = e.target.closest("[data-offers]");
-      if (offers) {
-        state.cuisine = "offers";
-        renderHome();
-        var olist = document.getElementById("restoTitle");
-        if (olist && olist.scrollIntoView) olist.scrollIntoView({ behavior: "smooth", block: "start" });
-        return;
-      }
+      if (offers) { go("category", "offers"); return; }
       var btn = e.target.closest("[data-cuisine]");
       if (!btn) return;
-      state.cuisine = btn.dataset.cuisine;
-      renderHome();
-      var list = document.getElementById("restoTitle");
-      if (list && list.scrollIntoView) list.scrollIntoView({ behavior: "smooth", block: "start" });
+      go("category", btn.dataset.cuisine);
     });
     var catAll = $("#catAll");
     if (catAll) catAll.addEventListener("click", function () {
-      state.cuisine = "all"; state.query = "";
-      $("#searchInput").value = ""; $("#searchClear").hidden = true;
-      renderHome();
+      go("category", "all");
+    });
+
+    // صفحة القسم: رجوع + فتح متجر + مفضلة + زرار «شوف كل المطاعم»
+    var catBack = $("#catBack");
+    if (catBack) catBack.addEventListener("click", function () { go("home"); });
+    var catAllBtn = $("#catPageAll");
+    if (catAllBtn) catAllBtn.addEventListener("click", function () { go("category", "all"); });
+    var catList = $("#catPageList");
+    if (catList) catList.addEventListener("click", function (e) {
+      var favBtn = e.target.closest("[data-fav]");
+      if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; }
+      var card = e.target.closest("[data-resto]");
+      if (card) go("restaurant", card.dataset.resto);
     });
 
     $("#resetFilters").addEventListener("click", function () {

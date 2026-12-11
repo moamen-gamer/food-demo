@@ -308,6 +308,25 @@
     </div>
   </section>
 
+  <!-- ===================== صفحة قسم ===================== -->
+  <section class="view" id="view-category" hidden>
+    <div class="page-head">
+      <button class="back-btn" id="catBack" type="button" aria-label="رجوع للرئيسية">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <h2 id="catPageTitle">القسم</h2>
+    </div>
+    <p class="muted small" id="catPageCount"></p>
+    <div class="resto-list" id="catPageList"></div>
+    <div class="empty" id="catPageEmpty" hidden>
+      <span class="empty-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 1.9"/></svg>
+      </span>
+      <p id="catPageEmptyText">قريبًا</p>
+      <button class="btn btn-outline" id="catPageAll" type="button">شوف كل المطاعم</button>
+    </div>
+  </section>
+
   <!-- ===================== طلباتي ===================== -->
   <section class="view" id="view-orders" hidden>
     <div class="page-head"><h2>طلباتي</h2></div>
@@ -560,7 +579,7 @@
 <script src="customer.js?v=45"></script>
 <script src="splash.js?v=1"></script>
 <script src="update.js?v=2" defer></script>
-<script src="app.js?v=51"></script>
+<script src="app.js?v=52"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
