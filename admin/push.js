@@ -191,6 +191,46 @@
   }
 
   /* سطر الحالة اللي بيوضّح للمستخدم (ولينا) هو واقف فين بالظبط */
+  /* ---- تسجيل تشخيص على السيرفر: بيخلّينا نشوف من غير ما نسأل المستخدم ---- */
+  function logDiag(kind, extra) {
+    var p = { kind: kind, ua: navigator.userAgent || "" };
+    if (extra) { for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) p[k] = extra[k]; } }
+    try {
+      return fetch(SB + "/rest/v1/rpc/log_push_event", {
+        method: "POST",
+        headers: { apikey: KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ p: p })
+      }).catch(function () {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  /* اختبار من الجهاز نفسه: لو الإشعار ده ظهر يبقى الموبايل بيسمح بالعرض،
+     والمشكلة في وصول الإشعار من السيرفر (أو العكس). */
+  function selfTest() {
+    var btn = $("#pushSelfTest");
+    if (btn) btn.disabled = true;
+    say("بنبعت إشعار من الجهاز نفسه…", "");
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.showNotification("اختبار من الجهاز", {
+        body: "لو الإشعار ده ظهر يبقى الموبايل بيسمح بالإشعارات، والمشكلة في وصول الإشعار من السيرفر.",
+        icon: "icon-192.png",
+        badge: "icon-192.png",
+        tag: "af-selftest",
+        requireInteraction: true,
+        dir: "rtl",
+        lang: "ar",
+        data: { url: "./" }
+      });
+    }).then(function () {
+      say("طلبنا من الجهاز يعرض إشعار. لو مش ظاهر على الشاشة، الإشعارات مقفولة للموبايل أو لكروم.", "warn");
+      return logDiag("selftest_shown");
+    }).catch(function (e) {
+      var m = String((e && e.message) || e || "");
+      say("الجهاز رفض يعرض الإشعار: " + (m || "سبب غير معروف"), "warn");
+      return logDiag("selftest_failed", { error: m });
+    }).then(function () { if (btn) btn.disabled = false; });
+  }
+
   function diag(extra) {
     var el = $("#pushDiag");
     if (!el) return;
@@ -324,6 +364,7 @@
     if (!$("#pushBtn")) return;
     $("#pushBtn").addEventListener("click", enable);
     if ($("#pushTest")) $("#pushTest").addEventListener("click", testNow);
+    if ($("#pushSelfTest")) $("#pushSelfTest").addEventListener("click", selfTest);
     if ($("#pushCopy")) $("#pushCopy").addEventListener("click", copyOrigin);
     showHelp(false);
     refresh();
