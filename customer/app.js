@@ -951,13 +951,23 @@
       g.dishes.push(d);
     });
 
-    $("#restoMenu").innerHTML = groups.map(function (g) {
+    var menuHtml = groups.map(function (g) {
       return '' +
         '<div class="menu-group">' +
           '<div class="section-head"><h2>' + g.cat + '</h2><span class="count">' + g.dishes.length + " صنف</span></div>" +
           '<div class="grid">' + g.dishes.map(dishCard).join("") + "</div>" +
         "</div>";
     }).join("");
+
+    /* مفيش أصناف خالص: بنقفل السلة وبنوضّح للمطعم إن القائمة فاضية بدل شاشة بيضا */
+    if (!groups.length) {
+      menuHtml = '<div class="menu-empty">' +
+        '<div class="menu-empty-art">' + CAT_ICONS.all + "</div>" +
+        "<p>لسه مفيش أصناف هنا</p>" +
+        '<span>المطعم لسه مضّفش قائمته. جرّب مطعم تاني أو ارجع بعدين.</span>' +
+      "</div>";
+    }
+    $("#restoMenu").innerHTML = menuHtml;
   }
 
   function dishCard(d) {

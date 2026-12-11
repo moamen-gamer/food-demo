@@ -2096,3 +2096,21 @@ body {
 .rail-card .store-rating { top: 6px; inset-inline-start: 6px; font-size: 9.5px; padding: 3px 6px; }
 .rail-card .store-fav { width: 26px; height: 26px; top: 5px; inset-inline-end: 5px; }
 .rail-card .store-closed { font-size: 9px; padding: 2px 6px; bottom: 6px; inset-inline-end: 6px; }
+
+/* ===== قائمة فاضية جوه صفحة المطعم ===== */
+.menu-empty {
+  margin: 14px 0 4px; padding: 26px 20px 24px; text-align: center;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfeff 100%);
+  border: 1px solid rgba(3, 105, 161, 0.10); border-radius: 20px;
+  box-shadow: 0 1px 0 #fff inset, 0 2px 4px rgba(3, 105, 161, 0.06), 0 16px 30px -16px rgba(3, 105, 161, 0.30);
+}
+.menu-empty-art {
+  width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--brand-deep);
+  background: radial-gradient(120% 100% at 50% 0%, #e6f6ff 0%, #f6fcff 70%, #ffffff 100%);
+  border: 1px solid var(--brand-100);
+  box-shadow: 0 1px 0 #fff inset, 0 10px 18px -12px rgba(3, 105, 161, 0.45);
+}
+.menu-empty-art svg { width: 30px; height: 30px; }
+.menu-empty p { margin: 0 0 4px; font-size: 15px; font-weight: 900; color: var(--ink); }
+.menu-empty span { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.7; }
