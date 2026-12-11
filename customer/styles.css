@@ -922,8 +922,19 @@ body {
 /* ===== صفحة المطعم ===== */
 .view-flush { padding: 0 0 8px; }
 
-.resto-hero { position: relative; background: var(--brand-soft); }
+.resto-hero { position: relative; background: var(--brand-soft); overflow: hidden; }
 .resto-hero img { width: 100%; height: auto; aspect-ratio: 800 / 420; object-fit: cover; display: block; }
+/* غلاف المطعم ببقى بصورة 3D حقيقية على تدرج من ألوان البراند */
+.resto-hero.is-3d { background: linear-gradient(135deg, #38bdf8 0%, #0369a1 62%, #0c4a6e 100%); }
+.resto-hero.is-3d::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(90% 80% at 50% 45%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 70%);
+}
+.resto-hero.is-3d img {
+  position: relative; height: 178px; aspect-ratio: auto;
+  object-fit: contain; padding: 12px 0 8px;
+  filter: drop-shadow(0 16px 20px rgba(3, 20, 35, 0.38));
+}
 .resto-hero .back-btn { position: absolute; top: 12px; inset-inline-start: 12px; }
 .back-btn.light {
   background: rgba(255, 255, 255, 0.94);
@@ -1094,32 +1105,53 @@ body {
 .banner {
   position: relative;
   flex: 0 0 84%;
-  height: 110px;
-  padding: 12px 14px;
+  height: 112px;
+  padding: 0;
   border: 0;
-  border-radius: 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
+  border-radius: 20px;
+  display: block;
   text-align: start;
   color: #fff;
   font: inherit;
   overflow: hidden;
   scroll-snap-align: center;
   cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.24) inset,
+              0 2px 5px rgba(3, 105, 161, 0.10),
+              0 16px 30px -16px rgba(3, 105, 161, 0.55);
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-.banner:active { transform: scale(0.995); }
-.banner.b1 { background: linear-gradient(135deg, #0369a1 0%, #0276ab 100%); }
-.banner.b2 { background: linear-gradient(135deg, #075985 0%, #0369a1 100%); }
-.banner.b3 { background: linear-gradient(135deg, #0c4a6e 0%, #075985 100%); }
-.banner.b4 { background: linear-gradient(135deg, #bae6fd 0%, #e0f2fe 100%); color: #0f2a3d; }
-.banner-kicker { font-size: 11px; font-weight: 800; opacity: 0.94; }
-.banner-title { font-size: 17px; font-weight: 900; line-height: 1.25; }
-.banner-sub { font-size: 11.5px; opacity: 0.94; }
+.banner:active {
+  transform: translateY(1px) scale(0.995);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.20) inset,
+              0 3px 8px rgba(3, 105, 161, 0.14),
+              0 8px 18px -10px rgba(3, 105, 161, 0.45);
+}
+.banner::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(115% 100% at 14% 50%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 62%);
+}
+.banner.b1 { background: linear-gradient(135deg, #38bdf8 0%, #0b7fbf 58%, #0369a1 100%); }
+.banner.b2 { background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%); }
+.banner.b3 { background: linear-gradient(135deg, #0369a1 0%, #0c4a6e 100%); }
+.banner.b4 { background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%); color: #0b3b57; }
+.banner-art {
+  position: absolute; left: 42px; top: 8px;
+  width: 82px; height: calc(100% - 16px);
+  object-fit: contain; z-index: 1;
+  filter: drop-shadow(0 10px 14px rgba(3, 20, 35, 0.32));
+}
+.banner-body {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  width: 148px; display: flex; flex-direction: column; gap: 3px;
+  text-align: right; z-index: 2;
+}
+.banner-kicker { font-size: 10.5px; font-weight: 800; opacity: 0.92; }
+.banner-title { font-size: 16px; font-weight: 900; line-height: 1.25; }
+.banner-sub { font-size: 11px; font-weight: 700; opacity: 0.95; line-height: 1.4; }
 .banner-go {
   position: absolute;
-  inset-inline-start: 10px;
+  left: 10px;
   top: 50%;
   transform: translateY(-50%);
   width: 26px;
@@ -1127,12 +1159,15 @@ body {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.95);
   color: #0369a1;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 900;
   line-height: 1;
+  z-index: 3;
+  box-shadow: 0 6px 12px rgba(3, 20, 35, 0.24), 0 1px 0 #fff inset;
 }
+.banner.b4 .banner-go { background: #0369a1; color: #fff; box-shadow: 0 6px 12px rgba(3, 20, 35, 0.20); }
 .banner-dots { display: flex; justify-content: center; gap: 5px; margin-top: 6px; }
 .banner-dot {
   width: 6px;

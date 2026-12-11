@@ -722,10 +722,10 @@
     var free = list.filter(function (r) { return r.freeDeliveryOver; })
       .sort(function (a, b) { return (a.freeDeliveryOver || 0) - (b.freeDeliveryOver || 0); })[0];
     return [
-      { cls: "b1", kicker: "توصيل مجاني", title: free ? free.name : "مطاعم إسكندرية", sub: free ? "توصيل مجاني فوق " + money(free.freeDeliveryOver) : "اطلب ووصلك للبيت", resto: free ? free.id : "" },
-      { cls: "b2", kicker: "الأعلى تقييمًا", title: top.name, sub: Number(top.rating).toFixed(1) + " ★ · " + top.area, resto: top.id },
-      { cls: "b3", kicker: "أسرع توصيل", title: fast.name, sub: fast.deliveryTime + " · توصيل " + money(fast.deliveryFee), resto: fast.id },
-      { cls: "b4", kicker: "عروض النهارده", title: "شوف كل المطاعم", sub: list.length + " مطعم في إسكندرية", resto: "" }
+      { cls: "b1", kicker: "توصيل مجاني", title: free ? free.name : "مطاعم إسكندرية", sub: free ? "توصيل مجاني فوق " + money(free.freeDeliveryOver) : "اطلب ووصلك للبيت", resto: free ? free.id : "", art: free ? storeArt3d(free) : "" },
+      { cls: "b2", kicker: "الأعلى تقييمًا", title: top.name, sub: Number(top.rating).toFixed(1) + " ★ · " + top.area, resto: top.id, art: storeArt3d(top) },
+      { cls: "b3", kicker: "أسرع توصيل", title: fast.name, sub: fast.deliveryTime + " · توصيل " + money(fast.deliveryFee), resto: fast.id, art: storeArt3d(fast) },
+      { cls: "b4", kicker: "عروض النهارده", title: "شوف كل المطاعم", sub: list.length + " مطعم في إسكندرية", resto: "", art: storeArt3d(list[0]) }
     ];
   }
 
@@ -737,9 +737,12 @@
     box.hidden = false;
     track.innerHTML = slides.map(function (b, i) {
       return '<button class="banner ' + b.cls + '" data-banner="' + i + '"' + (b.resto ? ' data-resto="' + b.resto + '"' : "") + ">" +
-        '<span class="banner-kicker">' + b.kicker + "</span>" +
-        '<span class="banner-title">' + b.title + "</span>" +
-        '<span class="banner-sub">' + b.sub + "</span>" +
+        (b.art ? '<img class="banner-art" src="' + b.art + '" alt="" aria-hidden="true" loading="lazy" decoding="async">' : "") +
+        '<span class="banner-body">' +
+          '<span class="banner-kicker">' + b.kicker + "</span>" +
+          '<span class="banner-title">' + b.title + "</span>" +
+          '<span class="banner-sub">' + b.sub + "</span>" +
+        "</span>" +
         '<span class="banner-go" aria-hidden="true">›</span></button>';
     }).join("");
     if (dots) {
@@ -864,8 +867,11 @@
     if (!r) return;
     state.openResto = id;
 
-    $("#restoCover").src = r.cover;
+    var heroArt = storeArt3d(r);
+    $("#restoCover").src = heroArt || r.cover;
     $("#restoCover").alt = r.name;
+    var heroBox = $("#restoCover").closest(".resto-hero");
+    if (heroBox) heroBox.classList.toggle("is-3d", !!heroArt);
     renderRestoFav();
     $("#restoName").textContent = r.name;
     $("#restoCuisine").textContent = r.cuisineLabel + " · " + r.area;
