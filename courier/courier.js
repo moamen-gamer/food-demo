@@ -22,6 +22,7 @@
   var me = null;
   var feed = { available: [], mine: [] };
   var pollTimer = null;
+  var pendingTimer = null;
   var toastTimer = null;
 
   /* ---------------- الجلسة ---------------- */
@@ -134,10 +135,25 @@
   function showLogin() {
     $("#loginView").hidden = false;
     $("#appView").hidden = true;
+    if ($("#pendingView")) $("#pendingView").hidden = true;
+  }
+
+  function showPending() {
+    $("#loginView").hidden = true;
+    $("#appView").hidden = true;
+    var p = $("#pendingView");
+    if (!p) return;
+    p.hidden = false;
+    var who = [];
+    if (me && me.name) who.push(me.name);
+    if (me && me.phone) who.push(me.phone);
+    if (me && me.email) who.push(me.email);
+    $("#pendingWho").textContent = who.length ? who.join(" · ") : "حسابك جاهز";
   }
 
   function showApp() {
     $("#loginView").hidden = true;
+    if ($("#pendingView")) $("#pendingView").hidden = true;
     $("#appView").hidden = false;
     if (!me || !me.registered || !me.has_phone) {
       $("#setupView").hidden = false;
@@ -247,6 +263,12 @@
       renderFeed();
       $("#feedNote").hidden = true;
     }).catch(function (err) {
+      if (/COURIER_NOT_APPROVED/.test(err.message || "")) {
+        if (me) me.approved = false;
+        showPending();
+        startPendingPoll();
+        return;
+      }
       if (!silent) {
         $("#feedNote").textContent = "مش قادرين نجيب الطلبات: " + err.message;
         $("#feedNote").hidden = false;
@@ -261,6 +283,32 @@
   function stopPolling() {
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = null;
+    if (pendingTimer) clearInterval(pendingTimer);
+    pendingTimer = null;
+  }
+
+  // مستني موافقة الإدارة: بنسأل السيرفر كل 20 ثانية لحد ما يتفعّل
+  function startPendingPoll() {
+    if (pendingTimer) clearInterval(pendingTimer);
+    pendingTimer = setInterval(checkApproval, 20000);
+  }
+
+  function checkApproval() {
+    if (!session) return Promise.resolve();
+    return api("/rest/v1/rpc/courier_me", {}).then(function (d) {
+      me = d || { registered: false };
+      if (me.registered && me.approved) {
+        stopPolling();
+        toast("حسابك اتفعّل، أهلاً بيك");
+        showApp();
+        loadFeed();
+        startPolling();
+      } else if (!me.registered) {
+        showApp();
+      } else {
+        showPending();
+      }
+    }).catch(function () {});
   }
 
   /* ---------------- الدخول (إيميل / جوجل) ---------------- */
@@ -361,6 +409,11 @@
 
     api("/rest/v1/rpc/courier_me", {}).then(function (d) {
       me = d || { registered: false };
+      if (me.registered && !me.approved) {
+        showPending();
+        startPendingPoll();
+        return;
+      }
       showApp();
       if (me.registered && me.has_phone) {
         loadFeed();
@@ -373,6 +426,12 @@
       $("#loginNote").hidden = false;
     });
   }
+
+  if ($("#pendingRefresh")) $("#pendingRefresh").addEventListener("click", function () {
+    toast("بنسأل على حالة حسابك…");
+    checkApproval();
+  });
+  if ($("#pendingLogout")) $("#pendingLogout").addEventListener("click", logout);
 
   $("#googleBtn").addEventListener("click", startGoogle);
   $("#logoutBtn").addEventListener("click", logout);
@@ -409,7 +468,13 @@
     api("/rest/v1/rpc/courier_register", { p_name: name, p_phone: phone })
       .then(function (d) {
         btn.disabled = false;
-        me = { registered: true, name: d.name, phone: d.phone, is_available: d.is_available, has_phone: d.has_phone, email: d.email };
+        me = { registered: true, name: d.name, phone: d.phone, is_available: d.is_available, has_phone: d.has_phone, email: d.email, approved: d.approved };
+        if (!d.approved) {
+          showPending();
+          startPendingPoll();
+          toast("حسابك اتعمل، مستني موافقة الإدارة");
+          return;
+        }
         showApp();
         loadFeed();
         startPolling();
@@ -443,7 +508,8 @@
       })
       .catch(function (err) {
         b.disabled = false;
-        toast(err.message === "ORDER_NOT_AVAILABLE" ? "حد تاني سبقك على الطلب" : err.message);
+        if (/COURIER_NOT_APPROVED/.test(err.message || "")) { showPending(); startPendingPoll(); }
+        else toast(err.message === "ORDER_NOT_AVAILABLE" ? "حد تاني سبقك على الطلب" : err.message);
         loadFeed(true);
       });
   });

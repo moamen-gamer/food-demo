@@ -306,6 +306,8 @@
       courierBoard: function () {
         return Promise.resolve({ has_own_courier: false, eligible: [], waiting: [], assigned: [] });
       },
+      panelCouriers: function () { return Promise.resolve([]); },
+      panelCourierApprove: function () { return Promise.reject(new Error("موافقة المناديب بتشتغل على السيرفر الحقيقي بس.")); },
       requestCourier: function () { return Promise.reject(new Error("طلب المندوب بيشتغل على السيرفر الحقيقي بس.")); },
       cancelCourierRequest: function () { return Promise.reject(new Error("طلب المندوب بيشتغل على السيرفر الحقيقي بس.")); },
       setOwnCourier: function () { return Promise.resolve(null); },
@@ -732,6 +734,16 @@
           headers: { "Prefer": "return=representation" },
           body: JSON.stringify({ owner_id: ownerId || null })
         }).then(function (rows) { return rows && rows[0] ? restoFromRow(rows[0]) : null; });
+      },
+      /* ---- المناديب (لوحة المنصة) ---- */
+      panelCouriers: function () {
+        return api("/rest/v1/rpc/panel_couriers", { method: "POST", body: "{}" });
+      },
+      panelCourierApprove: function (id, approved) {
+        return api("/rest/v1/rpc/panel_courier_set_approved", {
+          method: "POST",
+          body: JSON.stringify({ p_id: id, p_approved: !!approved })
+        });
       },
 
       /* ---- حسابات أصحاب المطاعم ---- */

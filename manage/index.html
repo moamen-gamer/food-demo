@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="../admin/admin.css?v=49">
+<link rel="stylesheet" href="../admin/admin.css?v=55">
 </head>
 <body class="admin-body">
 
@@ -75,6 +75,7 @@
       <button class="tab-btn" id="tabCustomers" data-tab="customers">العملاء</button>
       <button class="tab-btn" id="tabComm" data-tab="comm">الحساب</button>
       <button class="tab-btn" id="tabRestos" data-tab="restos">المطاعم والأصناف<span class="tab-badge" id="restosBadge" hidden></span></button>
+      <button class="tab-btn" id="tabCouriers" data-tab="couriers">المناديب<span class="tab-badge" id="couriersBadge" hidden></span></button>
       <button class="tab-btn" id="tabReviews" data-tab="reviews">التقييمات</button>
       <button class="tab-btn" id="tabActivity" data-tab="activity">السجل</button>
       <button class="tab-btn" id="tabSettings" data-tab="settings">الإعدادات</button>
@@ -361,6 +362,18 @@
     </section>
 
     <!-- التقييمات -->
+    <!-- المناديب -->
+    <section id="couriersView" hidden>
+      <div class="admin-head">
+        <h2>المناديب</h2>
+        <div class="head-actions"><button class="link-btn" id="couriersRefresh">تحديث</button></div>
+      </div>
+      <p class="muted small">أي مندوب بيسجل جديد بيبقى «مستني موافقة» ومش بيشوف طلبات ولا يقدر يستلم غير لما توافق. «إيقاف» بيمنعه فوراً وبيرجّع طلباته الشغالة للبول.</p>
+      <p class="err-block" id="couriersErr" hidden></p>
+      <p class="empty" id="couriersEmpty" hidden>مفيش مناديب مسجلين لسه.</p>
+      <ul class="cr-list" id="couriersList"></ul>
+    </section>
+
     <section id="reviewsView" hidden>
       <div class="admin-head">
         <h2>تقييمات العملاء</h2>
@@ -698,9 +711,9 @@
 <script src="../restaurants.js?v=19"></script>
 <script src="../areas.js?v=22"></script>
 <script src="../admin/admin-config.js?v=18"></script>
-<script src="../admin/data-provider.js?v=43"></script>
+<script src="../admin/data-provider.js?v=44"></script>
 <script>window.AF_ADMIN_APP = true; window.AF_APP_ID = "admin";</script>
-<script src="../admin/admin.js?v=54"></script>
+<script src="../admin/admin.js?v=60"></script>
 <script src="update.js?v=1" defer></script>
 </body>
 </html>

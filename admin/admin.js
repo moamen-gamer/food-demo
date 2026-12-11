@@ -1045,6 +1045,51 @@
       });
   }
 
+  /* ---- المناديب (لوحة المنصة) ---- */
+  var panelCouriers = [];
+
+  function courierAdminCard(c) {
+    var on = !!c.approved;
+    var pill = on ? '<span class="cr-pill on">مفعّل</span>' : '<span class="cr-pill wait">مستني موافقة</span>';
+    var acts = on
+      ? '<button class="btn btn-sm btn-outline danger" type="button" data-approve="' + esc(c.id) + '" data-flag="0">إيقاف</button>'
+      : '<button class="btn btn-sm btn-primary" type="button" data-approve="' + esc(c.id) + '" data-flag="1">موافقة</button>';
+    return '' +
+      '<li class="cr-card ' + (on ? "assigned" : "wait") + '">' +
+        '<div class="cr-head">' +
+          '<span class="cr-code">' + esc(c.name || "مندوب من غير اسم") + "</span>" +
+          pill +
+          '<span class="cr-total">شغال: ' + esc(c.active_orders || 0) + " · سلّم: " + esc(c.delivered_orders || 0) + "</span>" +
+        "</div>" +
+        '<div class="cr-line">' + esc(c.phone || "من غير رقم") + ' · <span dir="ltr">' + esc(c.email || "") + "</span></div>" +
+        '<div class="cr-line muted">سجل ' + esc(c.created_at ? dateShort(c.created_at) : "—") + "</div>" +
+        '<div class="cr-acts">' + acts + "</div>" +
+      "</li>";
+  }
+
+  function renderPanelCouriers() {
+    var list = $("#couriersList");
+    if (!list) return;
+    var rows = panelCouriers || [];
+    var pending = rows.filter(function (c) { return !c.approved; }).length;
+    var badge = $("#couriersBadge");
+    if (badge) { badge.textContent = pending ? String(pending) : ""; badge.hidden = pending === 0; }
+    list.innerHTML = rows.map(courierAdminCard).join("");
+    if ($("#couriersEmpty")) $("#couriersEmpty").hidden = rows.length > 0;
+  }
+
+  function loadPanelCouriers() {
+    if (!provider.panelCouriers) return Promise.resolve();
+    return provider.panelCouriers().then(function (rows) {
+      panelCouriers = rows || [];
+      renderPanelCouriers();
+      var e = $("#couriersErr"); if (e) e.hidden = true;
+    }).catch(function (err) {
+      var e = $("#couriersErr");
+      if (e) { e.textContent = "مش قادرين نجيب المناديب: " + err.message; e.hidden = false; }
+    });
+  }
+
   /* ---- الشاشة الرئيسية والقائمة الجانبية ---- */
   function bindHome() {
     var cta = $("#homeGoOrders");
@@ -1695,6 +1740,7 @@
   function showSection(name) {
     if ($("#homeView")) $("#homeView").hidden = name !== "home";
     if ($("#courierView")) $("#courierView").hidden = name !== "courier";
+    if ($("#couriersView")) $("#couriersView").hidden = name !== "couriers";
     if ($("#activityView")) $("#activityView").hidden = name !== "activity";
     if ($("#restoDetailView")) $("#restoDetailView").hidden = name !== "restoDetail";
     $("#ordersView").hidden = name !== "orders";
@@ -1757,6 +1803,7 @@
       var t = b.dataset.tab;
       if (t === "orders") { showSection("orders"); loadOrders(); }
       else if (t === "courier") { showSection("courier"); loadCourierBoard(); }
+      else if (t === "couriers") { showSection("couriers"); loadPanelCouriers(); }
       else if (t === "stats") { showSection("stats"); loadStats(); }
       else if (t === "customers") { showSection("customers"); loadCustomers(); }
       else if (t === "menu") {
@@ -2432,6 +2479,21 @@
       });
     });
     if ($("#courierRefresh")) $("#courierRefresh").addEventListener("click", function () { loadCourierBoard(); });
+    if ($("#couriersRefresh")) $("#couriersRefresh").addEventListener("click", function () { loadPanelCouriers(); });
+    if ($("#couriersList")) $("#couriersList").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-approve]");
+      if (!b) return;
+      var on = b.getAttribute("data-flag") === "1";
+      var id = b.getAttribute("data-approve");
+      b.disabled = true;
+      provider.panelCourierApprove(id, on).then(function () {
+        toast(on ? "المندوب اتفعّل" : "المندوب اتوقف");
+        return loadPanelCouriers();
+      }).catch(function (err) {
+        b.disabled = false;
+        toast("مقدرناش نحفظ: " + err.message);
+      });
+    });
     if ($("#ownCourierChk")) $("#ownCourierChk").addEventListener("change", function () {
       var chk = this;
       var rid = myRestaurantId() || state.restoId;
