@@ -397,29 +397,69 @@
     });
   }
 
+  var IMG3D = {
+    "burger-smouha-brownie":1,
+    "burger-smouha-chicken":1,
+    "burger-smouha-classic":1,
+    "burger-smouha-double":1,
+    "burger-smouha-fries":1,
+    "burger-smouha-shake":1,
+    "grill-anfoushi-basbousa":1,
+    "grill-anfoushi-chicken":1,
+    "grill-anfoushi-kebab":1,
+    "grill-anfoushi-kofta":1,
+    "grill-anfoushi-mixed":1,
+    "grill-anfoushi-rice":1,
+    "grill-anfoushi-riyash":1,
+    "grill-anfoushi-salad":1,
+    "koshari-tahrir-basbousa":1,
+    "koshari-tahrir-koshari-big":1,
+    "koshari-tahrir-koshari-med":1,
+    "koshari-tahrir-mango":1,
+    "koshari-tahrir-pasta":1,
+    "koshari-tahrir-salad":1,
+    "koshari-tahrir-tagen":1,
+    "pizza-stanley-bbq":1,
+    "pizza-stanley-caesar":1,
+    "pizza-stanley-margherita":1,
+    "pizza-stanley-mix":1,
+    "pizza-stanley-orange":1,
+    "pizza-stanley-veggie":1,
+    "pizza-stanley-wedges":1
+  };
+
+  /* صور الأصناف ثلاثية الأبعاد — بتتاخد كصورة المتجر لو موجودة */
+  function storeArt(r) {
+    var dishes = (r && r.dishes) || [];
+    for (var i = 0; i < dishes.length; i++) {
+      if (IMG3D[dishes[i].id]) return "assets/img3d/" + dishes[i].id + ".webp";
+    }
+    return (r && r.cover) || CAT_ART.all;
+  }
+
   function storeCard(r) {
     var open = isOpenNow(r);
     var ok = deliversTo(r);
     var fee = areaFeeFor(r);
     var fav = isFav(r.id);
+    var facts = [r.deliveryTime, (fee === 0 ? "توصيل مجاني" : "توصيل " + money(fee))];
+    if (Number(r.minOrder || 0) > 0) facts.push("أقل " + money(r.minOrder));
     return '' +
       '<article class="store-card' + (open ? "" : " is-closed") + (ok ? "" : " no-area") + '" data-resto="' + r.id + '">' +
         '<div class="store-cover">' +
-          '<img src="' + r.cover + '" alt="' + catEsc(r.name) + '" loading="lazy" width="800" height="420">' +
+          '<img src="' + storeArt(r) + '" alt="' + catEsc(r.name) + '" loading="lazy" width="600" height="340">' +
           '<span class="store-rating">' + Number(r.rating).toFixed(1) + '<b>★</b></span>' +
           '<button class="store-fav' + (fav ? " on" : "") + '" type="button" data-fav="' + r.id + '" aria-pressed="' + (fav ? "true" : "false") +
             '" aria-label="' + (fav ? "شيل من المفضلة" : "ضيف للمفضلة") + '">' + favSvg(fav) + "</button>" +
           (open ? "" : '<span class="store-closed">مقفول دلوقتي</span>') +
-          (r.tag ? '<span class="store-tag">' + catEsc(r.tag) + "</span>" : "") +
         "</div>" +
         '<div class="store-body">' +
-          '<h3 class="store-name">' + catEsc(r.name) + "</h3>" +
-          '<p class="store-meta">' + catEsc(r.cuisineLabel) + " · " + catEsc(r.area) + "</p>" +
-          '<div class="store-facts">' +
-            '<span class="store-fact"><b>' + r.deliveryTime + "</b>وقت التوصيل</span>" +
-            '<span class="store-fact"><b>' + (fee === 0 ? "مجاني" : money(fee)) + "</b>التوصيل</span>" +
-            (Number(r.minOrder || 0) > 0 ? '<span class="store-fact"><b>' + money(r.minOrder) + "</b>أقل طلب</span>" : "") +
+          '<div class="store-head">' +
+            '<h3 class="store-name">' + catEsc(r.name) + "</h3>" +
+            (r.tag ? '<span class="store-tag">' + catEsc(r.tag) + "</span>" : "") +
           "</div>" +
+          '<p class="store-meta">' + catEsc(r.cuisineLabel) + " · " + catEsc(r.area) + "</p>" +
+          '<p class="store-facts">' + facts.join('<i>·</i>') + "</p>" +
           (ok ? "" : '<p class="store-note">مش بيوصّل للمنطقة اللي مختارة دلوقتي</p>') +
         "</div>" +
       "</article>";
