@@ -81,12 +81,15 @@ Deno.serve(async (req) => {
   if (action === "password") {
     const pw = String(body.newPassword || "");
     if (pw.length < 10) return json({ error: "PASSWORD_TOO_SHORT" }, 400);
-    const r = await fetch(SB_URL + "/auth/v1/admin/users/" + me.id, {
+    // تغيير الباسورد بحساب المستخدم نفسه (نفس الـAPI بتاع Supabase، مش كتابة في الجداول)
+    const r = await fetch(SB_URL + "/auth/v1/user", {
       method: "PUT",
-      headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" },
+      headers: { apikey: anonKey(), Authorization: "Bearer " + jwt, "Content-Type": "application/json" },
       body: JSON.stringify({ password: pw })
     });
-    if (!r.ok) return json({ error: "UPDATE_FAILED", detail: (await r.text()).slice(0, 200) }, 400);
+    const txt = await r.text();
+    console.log("user-update", r.status, txt.slice(0, 200));
+    if (!r.ok) return json({ error: "UPDATE_FAILED", detail: txt.slice(0, 200) }, 400);
     return json({ ok: true, email: me.email });
   }
 
@@ -99,8 +102,10 @@ Deno.serve(async (req) => {
       headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ email, email_confirm: true })
     });
-    if (!r.ok) return json({ error: "UPDATE_FAILED", detail: (await r.text()).slice(0, 200) }, 400);
-    const d = await r.json();
+    const atxt = await r.text();
+    console.log("admin-email-update", r.status, atxt.slice(0, 200));
+    if (!r.ok) return json({ error: "UPDATE_FAILED", detail: atxt.slice(0, 200) }, 400);
+    const d = JSON.parse(atxt);
     return json({ ok: true, email: d.email || email, confirmed: !!d.email_confirmed_at });
   }
 
