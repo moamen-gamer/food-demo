@@ -223,10 +223,12 @@
         /* الحالة الحقيقية من السيرفر، مش من المتصفح بس: اشتراك محلي مش متسجل = مفيش إشعارات */
         return myRestaurant().then(function (rid) {
           if (!rid) { say("الحساب ده مش مربوط بمطعم لسه، فمفيش إشعارات.", "warn"); return; }
-          return api("/rest/v1/push_subscriptions?select=id,last_ok_at&restaurant_id=eq." + encodeURIComponent(rid)).then(function (rows) {
+          return api("/rest/v1/push_subscriptions?select=id,endpoint,last_ok_at&restaurant_id=eq." + encodeURIComponent(rid)).then(function (rows) {
             var list = Array.isArray(rows) ? rows : [];
             var mine = null;
-            for (var i = 0; i < list.length; i++) { if (list[i] && list[i].id) mine = list[i]; }
+            for (var i = 0; i < list.length; i++) {
+              if (list[i] && list[i].endpoint === sub.endpoint) mine = list[i];
+            }
             if (mine) {
               say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok");
               showTest(true);
