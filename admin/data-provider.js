@@ -653,6 +653,9 @@
       panelCustomerFind: function (q) {
         return api("/rest/v1/rpc/panel_customer_find", { method: "POST", body: JSON.stringify({ p_query: q }) });
       },
+      ownerCustomerMove: function (from, code) {
+        return api("/rest/v1/rpc/owner_customer_move", { method: "POST", body: JSON.stringify({ p_from: from, p_code: code }) });
+      },
       panelCustomerMove: function (from, code) {
         return api("/rest/v1/rpc/panel_customer_move", { method: "POST", body: JSON.stringify({ p_from: from, p_code: code }) });
       },

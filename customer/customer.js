@@ -26,6 +26,7 @@
     err: "",
     perr: "",
     deviceCode: "",
+    loadErr: "",
     pickedAddrId: null,
     addrTouched: false,
     points: { balance: 0, history: [], rules: {} }
@@ -104,9 +105,19 @@
   }
 
   /* ---------------- الجلسة ---------------- */
+  function setLoadErr(msg) {
+    S.loadErr = msg || "";
+    var el = $("#loadErr");
+    if (!el) return;
+    el.hidden = !S.loadErr;
+    var t = $("#loadErrText");
+    if (t) t.textContent = S.loadErr;
+  }
+
   function refresh() {
-    if (!loadToken()) { S.customer = null; S.addresses = []; S.orders = []; render(); return Promise.resolve(); }
+    if (!loadToken()) { S.customer = null; S.addresses = []; S.orders = []; setLoadErr(""); render(); return Promise.resolve(); }
     return rpc("customer_fetch", { p_token: S.token }).then(function (data) {
+      setLoadErr("");
       S.customer = data.customer;
       S.addresses = data.addresses || [];
       S.orders = data.orders || [];
@@ -114,8 +125,16 @@
       loadPoints();
       if (window.AF && window.AF.syncFavs) window.AF.syncFavs();
     }).catch(function (e) {
-      if (String(e.message || "").indexOf("SESSION_INVALID") >= 0) saveToken("");
-      S.customer = null; S.addresses = []; S.orders = [];
+      var m = String((e && e.message) || "");
+      if (m.indexOf("SESSION_INVALID") >= 0) {
+        saveToken("");
+        S.customer = null; S.addresses = []; S.orders = [];
+        setLoadErr("");
+        render();
+        return;
+      }
+      /* مشكلة نت أو سيرفر: منمسحش حاجة — بنسيب آخر بيانات معروفة ونقول للعميل إنها مش متحدّثة */
+      setLoadErr("مش قادرين نحمّل حسابك دلوقتي — النت قطع أو السيرفر مش بيرد. بياناتك زي ما هي، جرّب تاني.");
       render();
     });
   }
@@ -446,6 +465,19 @@
     if (emptyEl) emptyEl.hidden = !!html;
   }
 
+  /* ---------------- حفظ الاسم والموبايل من الشيك أوت ---------------- */
+  // نفس مسار «حفظ البيانات» في حسابي، عشان العميل ميكتبهمش كل طلب
+  function saveCheckoutProfile(name, phone) {
+    if (!S.token) return Promise.resolve();
+    var n = String(name || "").trim();
+    var p = String(phone || "").replace(/[\s-]/g, "");
+    if (n.length < 2 || !/^01[0125][0-9]{8}$/.test(p)) return Promise.resolve();
+    if (S.customer && String(S.customer.name || "") === n && String(S.customer.phone || "") === p) return Promise.resolve();
+    return rpc("customer_update_profile", { p_token: S.token, p_name: n, p_phone: p })
+      .then(function () { return refresh(); })
+      .catch(function () { /* الحساب مش هيمنع الطلب لو الحفظ فشل */ });
+  }
+
   /* ---------------- حسابي ---------------- */
   function saveProfile() {
     var name = ($("#custPName").value || "").trim();
@@ -479,10 +511,10 @@
     if (dc) dc.textContent = S.deviceCode || "…";
     $("#custSignedIn").hidden = !signedIn;
     $("#custAddrForm").hidden = signedIn ? $("#custAddrForm").hidden : true;
-    $("#accName").textContent = signedIn ? (S.customer.name || "عميل") : "زائر";
+    $("#accName").textContent = signedIn ? (S.customer.name || "عميل") : (S.loadErr ? "حسابك مش ظاهر" : "زائر");
     $("#accPhone").textContent = signedIn
       ? (S.customer.phone ? phonePretty(S.customer.phone) : "حسابك على الجهاز ده")
-      : "لسه مسجلتش بياناتك";
+      : (S.loadErr ? "جرّب تحمّل الصفحة تاني" : "لسه مسجلتش بياناتك");
     var def = defaultAddress();
     $("#accAddress").textContent = signedIn && def ? (def.area_name + " · " + def.details) : "";
     var le = $("#custLoginErr");
@@ -787,8 +819,16 @@
     });
   }
 
+  function retryLoad() {
+    setLoadErr("");
+    if (!loadToken()) { render(); return deviceLogin(); }
+    return refresh().then(function () { if (!S.token || !S.deviceCode) return deviceLogin(); });
+  }
+
   function start() {
     bind();
+    var retryBtn = $("#loadErrRetry");
+    if (retryBtn) retryBtn.addEventListener("click", function () { retryLoad(); });
     if (loadToken()) {
       render();
       refresh().then(function () { if (!S.token || !S.deviceCode) return deviceLogin(); });
@@ -823,6 +863,8 @@
     renderOrders: renderOrders,
     prefillCheckout: prefillCheckout,
     onOrderPlaced: onOrderPlaced,
+    saveCheckoutProfile: saveCheckoutProfile,
+    retryLoad: retryLoad,
     customerId: function () { return S.customer ? S.customer.id : null; },
     pickedAddressId: function () { return S.pickedAddrId || null; },
     points: function () { return { balance: S.points.balance || 0, signedIn: !!S.customer }; },

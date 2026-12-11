@@ -461,7 +461,15 @@
         <div class="head-actions"><button class="link-btn" id="customersRefresh">تحديث</button></div>
       </div>
       <p class="muted small" id="custPointsNote"></p>
-      <p class="muted small">كل عميل عمل حساب برقم موبايله. الطلبات والمبالغ محسوبة من الطلبات المقبولة واللي اتسلّمت واللي في الطريق.</p>
+      <p class="muted small">كل عميل ليه حساب مربوط بجهازه، والاسم والموبايل بيتكتبوا أول طلب. الطلبات والمبالغ محسوبة من الطلبات المقبولة واللي في الطريق واللي اتسلّمت.</p>
+      <div class="order-tools">
+        <input class="order-search" id="custSearch" type="search" placeholder="دوّر باسم العميل أو الموبايل أو كود الجهاز">
+      </div>
+      <div class="order-tools">
+        <input class="order-search" id="moveCode" type="search" placeholder="كود الجهاز الجديد (من تطبيق العميل)">
+      </div>
+      <p class="muted small">لو عميل غيّر موبايله أو مسح التطبيق: هو بيديك كود الجهاز الجديد من شاشة «حسابي» في تطبيق العميل، وانت تكتبه فوق وتدوس «نقل حساب» جنب اسمه، فطلباته ونقاطه وعناوينه تروح على الجهاز الجديد.</p>
+      <p class="muted small" id="custNote"></p>
       <div class="stat-grid">
         <div class="stat-card">
           <span class="stat-label">إجمالي العملاء</span>

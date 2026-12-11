@@ -1488,7 +1488,7 @@
     var q = (state.custQuery || "").trim().toLowerCase();
     if (q) {
       list = list.filter(function (c) {
-        return (String(c.name || "") + " " + String(c.phone || "")).toLowerCase().indexOf(q) !== -1;
+        return (String(c.name || "") + " " + String(c.phone || "") + " " + String(c.code || "")).toLowerCase().indexOf(q) !== -1;
       });
     }
     if ($("#custNote")) {
@@ -2127,6 +2127,11 @@
       loadCustomers();
     });
     $("#customersRefresh").addEventListener("click", function () { loadCustomers(); toast("اتحدثت"); });
+    var custSearch = $("#custSearch");
+    if (custSearch) custSearch.addEventListener("input", function () {
+      state.custQuery = custSearch.value || "";
+      renderCustomers();
+    });
     var custList = $("#custList");
     if (custList) custList.addEventListener("click", function (e) {
       var b = e.target.closest("[data-move]");
@@ -2134,13 +2139,15 @@
       var code = (($("#moveCode") || {}).value || "").trim().toUpperCase();
       if (!code) { toast("اكتب كود الجهاز الجديد الأول"); return; }
       if (!window.confirm("أنقل طلبات ونقاط العميل ده على الجهاز " + code + "؟")) return;
-      provider.panelCustomerMove(b.getAttribute("data-move"), code).then(function (r) {
+      var mv = isAdminRole() ? provider.panelCustomerMove : provider.ownerCustomerMove;
+      mv(b.getAttribute("data-move"), code).then(function (r) {
         toast("اتنقلت " + (r.orders || 0) + " طلب و" + (r.points_rows || 0) + " حركة نقاط على الجهاز " + (r.to_code || code));
         loadCustomers();
       }).catch(function (err) {
         var m = String((err && err.message) || "");
         toast(m.indexOf("DEVICE_NOT_FOUND") > -1 ? "مفيش جهاز بالكود ده"
           : m.indexOf("SAME_DEVICE") > -1 ? "ده نفس الجهاز"
+          : m.indexOf("CUSTOMER_NOT_FOUND") > -1 ? "العميل ده مش من عملاء المطعم"
           : "مقدرناش ننقل الحساب: " + m);
       });
     });

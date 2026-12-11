@@ -1121,6 +1121,11 @@
     }
     if (!validateForm()) { toast("كمّل البيانات الناقصة"); return; }
 
+    // بنحفظ الاسم والموبايل في الحساب زي العنوان، عشان «بياناتي» يتعمر وميكتبهمش كل طلب
+    if (window.CUSTOMER_UI && window.CUSTOMER_UI.saveCheckoutProfile) {
+      try { window.CUSTOMER_UI.saveCheckoutProfile($("#fName").value.trim(), $("#fPhone").value.trim()); } catch (err) {}
+    }
+
     var now = new Date();
     var schedIso = scheduledIso();
     if (sched.mode === "later" && !schedIso) { toast("اختار وقت التوصيل أو رجّعها لأقرب وقت"); return; }

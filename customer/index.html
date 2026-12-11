@@ -73,6 +73,15 @@
 
 <main id="main">
 
+  <!-- رسالة تحميل الحساب: بتظهر لو السيرفر مردش، بدل ما الحساب يبان فاضي -->
+  <div class="load-err" id="loadErr" hidden role="status">
+    <span class="load-err-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>
+    </span>
+    <span class="load-err-text" id="loadErrText"></span>
+    <button class="load-err-btn" id="loadErrRetry" type="button">جرّب تاني</button>
+  </div>
+
   <!-- ===================== الرئيسية: المطاعم ===================== -->
   <section class="view" id="view-home">
     <div class="search-wrap">

@@ -1763,3 +1763,33 @@ body {
 @media (min-width: 520px) {
   .cat-grid.cat-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* رسالة فشل تحميل الحساب — بدل ما الحساب يبان فاضي */
+.load-err {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 12px 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.load-err-ico { flex: none; display: inline-flex; color: #c2410c; }
+.load-err-text { flex: 1; }
+.load-err-btn {
+  flex: none;
+  border: 1px solid #fdba74;
+  background: #fff;
+  color: #9a3412;
+  font: inherit;
+  font-weight: 800;
+  border-radius: 9px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.load-err-btn:active { transform: scale(0.97); }
