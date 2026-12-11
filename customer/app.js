@@ -428,17 +428,61 @@
     "pizza-stanley-wedges":1
   };
 
-  /* صور الأصناف ثلاثية الأبعاد — بتتاخد كصورة المتجر لو موجودة */
-  function storeArt3d(r) {
-    var dishes = (r && r.dishes) || [];
-    for (var i = 0; i < dishes.length; i++) {
-      if (IMG3D[dishes[i].id]) return "assets/img3d/" + dishes[i].id + ".webp?v=2";
+  /* ===== صورة المتجر =====
+     قاعدة صارمة: المتجر ميعرضش غير صورة من أصنافه هو، ومن نفس قسمه.
+     صور الـ3D متسمّاة باسم المطعم اللي اتعملت له (burger-smouha-…)، فبنعرف
+     من اسم الصنف هو تابع لأنہي قسم. لو المتجر اتغيّر اسمه أو قسمه (زي محل
+     خضار ورث أصناف بيتزا) بنرفض صورة الصنف وننزل لرسمة القسم، ولو مفيش
+     رسمة قسم بنستخدم غلاف المتجر نفسه. كده مستحيل متجر يورّث صورة مطعم تاني. */
+  var IMG3D_FAMILY = {
+    "burger-smouha": "burger",
+    "grill-anfoushi": "grill",
+    "koshari-tahrir": "egyptian",
+    "pizza-stanley": "pizza"
+  };
+  /* القسم المسموح له يعرض صور أصناف من عيلة معيّنة */
+  var FAMILY_OK = {
+    egyptian: ["egyptian"],
+    grill: ["grill"],
+    butcher: ["grill"],
+    burger: ["burger"],
+    pizza: ["pizza"],
+    breakfast: []
+  };
+
+  function dish3dFamily(dishId) {
+    for (var fam in IMG3D_FAMILY) {
+      if (Object.prototype.hasOwnProperty.call(IMG3D_FAMILY, fam) && dishId.indexOf(fam + "-") === 0) return IMG3D_FAMILY[fam];
     }
     return "";
   }
 
+  function storeArt3d(r) {
+    if (!r) return "";
+    var ok = FAMILY_OK[r.cuisine] || [];
+    var dishes = r.dishes || [];
+    for (var i = 0; i < dishes.length; i++) {
+      var d = dishes[i];
+      if (!IMG3D[d.id]) continue;
+      var fam = dish3dFamily(d.id);
+      if (!fam || ok.indexOf(fam) < 0) continue;   /* صورة من قسم تاني — مرفوضة */
+      return "assets/img3d/" + d.id + ".webp?v=2";
+    }
+    return "";
+  }
+
+  /* رسمة قسم المتجر (شفافة) — خضار لمحل خضار، لحمة للجزارة، شاورما للساندويتش */
+  function categoryArt3d(r) {
+    var c = (r && r.cuisine) || "";
+    return CAT_ART[c] ? "assets/cat3d/" + c + ".webp?v=2" : "";
+  }
+
+  function storeArtIsFlat(r) {
+    return !storeArt3d(r) && !categoryArt3d(r);
+  }
+
   function storeArt(r) {
-    return storeArt3d(r) || (r && r.cover) || CAT_ART.all;
+    return storeArt3d(r) || categoryArt3d(r) || (r && r.cover) || CAT_ART.all;
   }
 
   function storeCard(r) {
@@ -448,11 +492,10 @@
     var fav = isFav(r.id);
     var facts = [r.deliveryTime, (fee === 0 ? "توصيل مجاني" : "توصيل " + money(fee))];
     if (Number(r.minOrder || 0) > 0) facts.push("أقل " + money(r.minOrder));
-    var art3d = storeArt3d(r);
     return '' +
       '<article class="store-card' + (open ? "" : " is-closed") + (ok ? "" : " no-area") + '" data-resto="' + r.id + '">' +
-        '<div class="store-cover' + (art3d ? "" : " is-photo") + '">' +
-          '<img src="' + (art3d || storeArt(r)) + '" alt="' + catEsc(r.name) + '" loading="lazy" width="600" height="340">' +
+        '<div class="store-cover' + (storeArtIsFlat(r) ? " is-photo" : "") + '">' +
+          '<img src="' + storeArt(r) + '" alt="' + catEsc(r.name) + '" loading="lazy" width="600" height="340">' +
           '<span class="store-rating">' + Number(r.rating).toFixed(1) + '<b>★</b></span>' +
           '<button class="store-fav' + (fav ? " on" : "") + '" type="button" data-fav="' + r.id + '" aria-pressed="' + (fav ? "true" : "false") +
             '" aria-label="' + (fav ? "شيل من المفضلة" : "ضيف للمفضلة") + '">' + favSvg(fav) + "</button>" +
@@ -613,8 +656,8 @@
     }).join("");
     return '' +
       '<article class="resto-card' + (ok ? "" : " no-area") + '" data-resto="' + r.id + '">' +
-        '<div class="resto-cover">' +
-          '<img src="' + r.cover + '" alt="' + r.name + '" loading="lazy" width="800" height="420">' +
+        '<div class="resto-cover' + (storeArtIsFlat(r) ? " is-photo" : "") + '">' +
+          '<img src="' + storeArt(r) + '" alt="' + r.name + '" loading="lazy" width="800" height="420">' +
           '<span class="resto-rating">' + Number(r.rating).toFixed(1) + " ★" + (r.reviewCount ? ' <span class="rating-count">(' + r.reviewCount + ')</span>' : '') + "</span>" +
           (r.tag ? '<span class="resto-tag">' + r.tag + "</span>" : "") +
           '<button class="fav-btn' + (isFav(r.id) ? " on" : "") + '" type="button" data-fav="' + r.id +
@@ -714,6 +757,11 @@
   var bannerTimer = null;
   var bannerIdx = 0;
 
+  /* صورة السلايد: صنف المتجر نفسه أو رسمة قسمه — ومش غلاف مسطح */
+  function slideArt(r) {
+    return storeArtIsFlat(r) ? "" : storeArt(r);
+  }
+
   function bannerSlides() {
     var list = RESTO.slice();
     if (!list.length) return [];
@@ -722,10 +770,10 @@
     var free = list.filter(function (r) { return r.freeDeliveryOver; })
       .sort(function (a, b) { return (a.freeDeliveryOver || 0) - (b.freeDeliveryOver || 0); })[0];
     return [
-      { cls: "b1", kicker: "توصيل مجاني", title: free ? free.name : "مطاعم إسكندرية", sub: free ? "توصيل مجاني فوق " + money(free.freeDeliveryOver) : "اطلب ووصلك للبيت", resto: free ? free.id : "", art: free ? storeArt3d(free) : "" },
-      { cls: "b2", kicker: "الأعلى تقييمًا", title: top.name, sub: Number(top.rating).toFixed(1) + " ★ · " + top.area, resto: top.id, art: storeArt3d(top) },
-      { cls: "b3", kicker: "أسرع توصيل", title: fast.name, sub: fast.deliveryTime + " · توصيل " + money(fast.deliveryFee), resto: fast.id, art: storeArt3d(fast) },
-      { cls: "b4", kicker: "عروض النهارده", title: "شوف كل المطاعم", sub: list.length + " مطعم في إسكندرية", resto: "", art: storeArt3d(list[0]) }
+      { cls: "b1", kicker: "", title: free ? free.name : "مطاعم إسكندرية", sub: free ? "توصيل مجاني فوق " + money(free.freeDeliveryOver) : "اطلب ووصلك للبيت", resto: free ? free.id : "", art: slideArt(free) },
+      { cls: "b2", kicker: "الأعلى تقييمًا", title: top.name, sub: Number(top.rating).toFixed(1) + " ★ · " + top.area, resto: top.id, art: slideArt(top) },
+      { cls: "b3", kicker: "أسرع توصيل", title: fast.name, sub: fast.deliveryTime + " · توصيل " + money(fast.deliveryFee), resto: fast.id, art: slideArt(fast) },
+      { cls: "b4", kicker: "عروض النهارده", title: "شوف كل المطاعم", sub: list.length + " مطعم في إسكندرية", resto: "", art: "assets/cat3d/all.webp?v=2" }
     ];
   }
 
@@ -739,7 +787,7 @@
       return '<button class="banner ' + b.cls + '" data-banner="' + i + '"' + (b.resto ? ' data-resto="' + b.resto + '"' : "") + ">" +
         (b.art ? '<img class="banner-art" src="' + b.art + '" alt="" aria-hidden="true" loading="lazy" decoding="async">' : "") +
         '<span class="banner-body">' +
-          '<span class="banner-kicker">' + b.kicker + "</span>" +
+          (b.kicker ? '<span class="banner-kicker">' + b.kicker + "</span>" : "") +
           '<span class="banner-title">' + b.title + "</span>" +
           '<span class="banner-sub">' + b.sub + "</span>" +
         "</span>" +
@@ -785,12 +833,11 @@
     var ok = deliversTo(r);
     var fee = areaFeeFor(r);
     var fav = isFav(r.id);
-    var art3d = storeArt3d(r);
     var facts = [r.deliveryTime, (fee === 0 ? "توصيل مجاني" : "توصيل " + money(fee))];
     return '' +
       '<article class="rail-card store-card' + (open ? "" : " is-closed") + (ok ? "" : " no-area") + '" data-resto="' + r.id + '">' +
-        '<div class="store-cover' + (art3d ? "" : " is-photo") + '">' +
-          '<img src="' + (art3d || storeArt(r)) + '" alt="' + catEsc(r.name) + '" loading="lazy" decoding="async" width="600" height="340">' +
+        '<div class="store-cover' + (storeArtIsFlat(r) ? " is-photo" : "") + '">' +
+          '<img src="' + storeArt(r) + '" alt="' + catEsc(r.name) + '" loading="lazy" decoding="async" width="600" height="340">' +
           '<span class="store-rating">' + Number(r.rating).toFixed(1) + '<b>★</b></span>' +
           '<button class="store-fav' + (fav ? " on" : "") + '" type="button" data-fav="' + r.id +
             '" aria-pressed="' + (fav ? "true" : "false") +
@@ -867,7 +914,7 @@
     if (!r) return;
     state.openResto = id;
 
-    var heroArt = storeArt3d(r);
+    var heroArt = storeArt3d(r) || categoryArt3d(r);
     $("#restoCover").src = heroArt || r.cover;
     $("#restoCover").alt = r.name;
     var heroBox = $("#restoCover").closest(".resto-hero");
