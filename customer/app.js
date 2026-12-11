@@ -951,11 +951,12 @@
       g.dishes.push(d);
     });
 
+    var dishFallback = categoryArt3d(r) || CAT_ART.all;
     var menuHtml = groups.map(function (g) {
       return '' +
         '<div class="menu-group">' +
           '<div class="section-head"><h2>' + g.cat + '</h2><span class="count">' + g.dishes.length + " صنف</span></div>" +
-          '<div class="grid">' + g.dishes.map(dishCard).join("") + "</div>" +
+          '<div class="grid">' + g.dishes.map(function (d) { return dishCard(d, dishFallback); }).join("") + "</div>" +
         "</div>";
     }).join("");
 
@@ -964,17 +965,19 @@
       menuHtml = '<div class="menu-empty">' +
         '<div class="menu-empty-art">' + CAT_ICONS.all + "</div>" +
         "<p>لسه مفيش أصناف هنا</p>" +
-        '<span>المطعم لسه مضّفش قائمته. جرّب مطعم تاني أو ارجع بعدين.</span>' +
+        '<span>المطعم لسه مضّفش أصنافه. جرّب مطعم تاني أو ارجع بعدين.</span>' +
       "</div>";
     }
     $("#restoMenu").innerHTML = menuHtml;
   }
 
-  function dishCard(d) {
+  function dishCard(d, fallbackImg) {
+    /* صنف من غير صورة (زي اللي المطعم بيضيفه بنفسه): بنحط رسمة قسم المتجر بدل صورة مكسورة */
+    var pic = d.img || fallbackImg || CAT_ART.all;
     return '' +
       '<article class="card" data-dish="' + d.id + '" id="dish-' + d.id + '">' +
-        '<div class="card-media">' +
-          '<img src="' + d.img + '" alt="' + d.name + '" loading="lazy" width="300" height="220">' +
+        '<div class="card-media' + (d.img ? "" : " is-fallback") + '">' +
+          '<img src="' + pic + '" alt="' + d.name + '" loading="lazy" width="300" height="220" onerror="this.onerror=null;this.src=\'' + (fallbackImg || CAT_ART.all) + '\'">' +
           (d.tag ? '<span class="tag">' + d.tag + "</span>" : "") +
         "</div>" +
         '<div class="card-body">' +
