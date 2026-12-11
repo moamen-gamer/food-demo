@@ -167,6 +167,28 @@
     }).join("");
   }
 
+  function areaName(id) {
+    if (!id) return "";
+    var groups = window.ALEX_AREAS || [];
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      if (g.id === id) return g.name || "";
+      var list = g.areas || [];
+      for (var j = 0; j < list.length; j++) if (list[j].id === id) return list[j].name || "";
+    }
+    return id;
+  }
+
+  function timeAgo(iso) {
+    if (!iso) return "";
+    var mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (!isFinite(mins) || mins < 0) return "";
+    if (mins < 1) return "لسه طالع دلوقتي";
+    if (mins < 60) return "من " + mins + " دقيقة";
+    var h = Math.round(mins / 60);
+    return "من " + h + " ساعة";
+  }
+
   function orderCard(o, mine) {
     var acts = "";
     if (!mine) {
@@ -179,6 +201,15 @@
     } else if (o.status === "delivered") {
       acts = '<span class="c-done">اتسلّم</span>';
     }
+
+    // البول: من غير بيانات العميل — الاسم والموبايل والعنوان بيظهروا بعد الاستلام بس
+    var body = mine
+      ? '<div class="c-row"><strong>' + esc(o.customer_name) + "</strong> · <a href=\"tel:" + esc(o.customer_phone) + '">' + esc(o.customer_phone) + "</a></div>" +
+        '<div class="c-addr">' + esc(o.address) + "</div>" +
+        (o.notes ? '<div class="c-notes">ملاحظات: ' + esc(o.notes) + "</div>" : "")
+      : (areaName(o.area_id) ? '<div class="c-row">منطقة التوصيل: <strong>' + esc(areaName(o.area_id)) + "</strong></div>" : "") +
+        '<div class="c-row c-muted">' + esc(timeAgo(o.created_at)) + "</div>";
+
     return '' +
       '<li class="c-order' + (mine ? " mine" : "") + '">' +
         '<div class="c-o-head">' +
@@ -188,9 +219,7 @@
         '<div class="c-resto">' + esc(o.restaurant_name) + (o.restaurant_area ? ' · <span class="c-muted">' + esc(o.restaurant_area) + "</span>" : "") + "</div>" +
         (o.restaurant_phone ? '<div class="c-row"><a href="tel:' + esc(o.restaurant_phone) + '">اتصل بالمطعم</a></div>' : "") +
         '<ul class="c-items">' + itemsHtml(o.items) + "</ul>" +
-        '<div class="c-row"><strong>' + esc(o.customer_name) + "</strong> · <a href=\"tel:" + esc(o.customer_phone) + '">' + esc(o.customer_phone) + "</a></div>" +
-        '<div class="c-addr">' + esc(o.address) + "</div>" +
-        (o.notes ? '<div class="c-notes">ملاحظات: ' + esc(o.notes) + "</div>" : "") +
+        body +
         '<div class="c-total">الإجمالي ' + money(o.total) + "</div>" +
         '<div class="c-acts">' + acts + "</div>" +
       "</li>";
