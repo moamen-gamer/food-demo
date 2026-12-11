@@ -432,7 +432,7 @@
   function storeArt3d(r) {
     var dishes = (r && r.dishes) || [];
     for (var i = 0; i < dishes.length; i++) {
-      if (IMG3D[dishes[i].id]) return "assets/img3d/" + dishes[i].id + ".webp";
+      if (IMG3D[dishes[i].id]) return "assets/img3d/" + dishes[i].id + ".webp?v=2";
     }
     return "";
   }

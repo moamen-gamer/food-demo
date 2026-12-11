@@ -61,7 +61,7 @@
 
   function assetUrl(u) {
     var v = String(u == null ? "" : u).trim();
-    if (!v) return "../customer/assets/img3d/koshari-tahrir-koshari-med.webp";
+    if (!v) return "../customer/assets/img3d/koshari-tahrir-koshari-med.webp?v=2";
     if (/^(https?:|data:|blob:|\/\/|\.\.?\/|\/)/i.test(v)) return v;
     return "../customer/" + v;
   }

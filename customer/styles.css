@@ -1991,7 +1991,7 @@ body {
   font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 999px; flex: none;
 }
 .store-meta { font-size: 11px; margin: 2px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.store-facts { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--ink); margin: 0; }
+.store-facts { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--ink); margin: 0; background: none; border: 0; padding: 0; border-radius: 0; }
 .store-facts i { font-style: normal; color: #b9d3e2; font-weight: 700; }
 .store-note { margin: 6px 0 0; font-size: 10.5px; }
 
