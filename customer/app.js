@@ -659,19 +659,20 @@
         '<div class="resto-cover' + (storeArtIsFlat(r) ? " is-photo" : "") + '">' +
           '<img src="' + storeArt(r) + '" alt="' + r.name + '" loading="lazy" width="800" height="420">' +
           '<span class="resto-rating">' + Number(r.rating).toFixed(1) + " ★" + (r.reviewCount ? ' <span class="rating-count">(' + r.reviewCount + ')</span>' : '') + "</span>" +
-          (r.tag ? '<span class="resto-tag">' + r.tag + "</span>" : "") +
           '<button class="fav-btn' + (isFav(r.id) ? " on" : "") + '" type="button" data-fav="' + r.id +
             '" aria-pressed="' + (isFav(r.id) ? "true" : "false") +
             '" aria-label="' + (isFav(r.id) ? "شيل من المفضلة" : "ضيف للمفضلة") + '">' + favSvg(isFav(r.id)) + "</button>" +
         "</div>" +
         '<div class="resto-body">' +
-          '<h3 class="resto-name">' + r.name + "</h3>" +
-          '<p class="resto-cuisine">' + r.cuisineLabel + " · " + r.area + "</p>" +
-          '<div class="resto-meta">' +
-            "<span>" + r.deliveryTime + "</span>" +
-            "<span>توصيل " + (fee === 0 ? "مجاني" : money(fee)) + "</span>" +
-            (Number(r.minOrder || 0) > 0 ? "<span>أقل طلب " + money(r.minOrder) + "</span>" : "") +
+          '<div class="resto-head">' +
+            '<h3 class="resto-name">' + r.name + "</h3>" +
+            (r.tag ? '<span class="store-tag">' + catEsc(r.tag) + "</span>" : "") +
           "</div>" +
+          '<p class="resto-cuisine">' + r.cuisineLabel + " · " + r.area + "</p>" +
+          '<p class="store-facts resto-facts">' + [
+            r.deliveryTime,
+            (fee === 0 ? "توصيل مجاني" : "توصيل " + money(fee))
+          ].concat(Number(r.minOrder || 0) > 0 ? ["أقل " + money(r.minOrder)] : []).join("<i>·</i>") + "</p>" +
           (isOpenNow(r) ? "" : '<p class="closed-miss">' + closedNote(r) + "</p>") +
           (ok ? "" : '<p class="area-miss">مش بيوصّل لمنطقة ' + areaLabel() + "</p>") +
           (chips ? '<div class="dish-hits">' + chips + "</div>" : "") +
