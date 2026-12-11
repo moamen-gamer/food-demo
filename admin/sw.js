@@ -31,16 +31,22 @@ self.addEventListener("push", function (e) {
     icon: "icon-192.png",
     badge: "icon-192.png",
     tag: d.tag || "af-order",
-    renotify: true,
-    requireInteraction: true,
     dir: "rtl",
     lang: "ar",
+    silent: false,
     data: { url: d.url || "./" }
   };
   /* سطر أول: الإشعار وصل للجهاز فعلًا (قبل أي محاولة عرض) */
-  var arrived = diag("push_received", { tag: opts.tag, title: title, url: opts.data.url });
+  var arrived = diag("push_received", { tag: opts.tag, title: title, url: opts.data.url, permission: (self.Notification && self.Notification.permission) || "?" });
   var shown = self.registration.showNotification(title, opts)
-    .then(function () { return diag("shown", { tag: opts.tag, title: title }); })
+    .then(function () {
+      /* بنسأل كروم بعد العرض: هل الإشعار متخزن فعلًا عند الجهاز ولا اترمي؟ */
+      return self.registration.getNotifications({ tag: opts.tag }).then(function (list) {
+        return diag("shown", { tag: opts.tag, title: title, held: (list || []).length });
+      }).catch(function () {
+        return diag("shown", { tag: opts.tag, title: title, held: -1 });
+      });
+    })
     .catch(function (err) {
       return diag("show_failed", { tag: opts.tag, title: title, error: String((err && err.message) || err) });
     });
