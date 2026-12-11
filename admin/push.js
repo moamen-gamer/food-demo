@@ -41,7 +41,14 @@
   function api(path, opts) {
     opts = opts || {};
     var headers = { apikey: KEY, "Content-Type": "application/json" };
-    if (token()) headers.Authorization = "Bearer " + token();
+    /* هيدرات الطلب بتتدمج مش بتتبدّل: قبل كده كانت بتتبدّل، فـ«Prefer: resolution=merge-duplicates»
+       كان بيضيع والـupsert بيتحول لإدخال عادي → duplicate key على الـendpoint. */
+    if (opts.headers) {
+      for (var k in opts.headers) {
+        if (Object.prototype.hasOwnProperty.call(opts.headers, k)) headers[k] = opts.headers[k];
+      }
+    }
+    if (token() && !headers.Authorization) headers.Authorization = "Bearer " + token();
     return fetch(SB + path, Object.assign({}, opts, { headers: headers })).then(function (r) {
       return r.text().then(function (t) {
         var b = null;
@@ -65,10 +72,35 @@
       auth: j.keys && j.keys.auth,
       user_agent: navigator.userAgent.slice(0, 200)
     };
+    /* upsert على الـendpoint: الضغط التاني على الزر بيحدّث نفس الصف بدل ما يفشل
+       بـ«duplicate key value violates unique constraint push_subscriptions_endpoint_key».
+       ولو المتصفح غيّر مفاتيح الاشتراك (rotation) بنكتب المفاتيح الجديدة على نفس الصف. */
     return api("/rest/v1/push_subscriptions?on_conflict=endpoint", {
       method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
       body: JSON.stringify(row)
+    }).catch(function (e) {
+      /* احتياطي: لو الـupsert اترفض لأي سبب، بنحدّث صف الـendpoint نفسه مباشرة */
+      if (!/duplicate|conflict|409/i.test(String((e && e.message) || ""))) throw e;
+      return api("/rest/v1/push_subscriptions?endpoint=eq." + encodeURIComponent(row.endpoint), {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          restaurant_id: restaurantId,
+          p256dh: row.p256dh,
+          auth: row.auth,
+          user_agent: row.user_agent,
+          fail_count: 0
+        })
+      });
+    });
+  }
+
+  /* نتأكد إن الصف فعلًا موجود على السيرفر، مش بس إن المتصفح عمل اشتراك */
+  function verifySaved(endpoint) {
+    return api("/rest/v1/push_subscriptions?select=id,restaurant_id,last_ok_at&endpoint=eq." + encodeURIComponent(endpoint)).then(function (rows) {
+      if (!Array.isArray(rows) || !rows.length) throw new Error("الاشتراك ماتسجلش على السيرفر. اضغط الزر تاني.");
+      return rows[0];
     });
   }
 
@@ -187,8 +219,25 @@
     navigator.serviceWorker.getRegistration("./").then(function (reg) {
       if (!reg) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); return; }
       return reg.pushManager.getSubscription().then(function (sub) {
-        if (sub) { say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok"); showTest(true); diag("الاشتراك: محفوظ"); }
-        else { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); showTest(false); diag("الاشتراك: مش موجود"); }
+        if (!sub) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); showTest(false); diag("الاشتراك: مش موجود"); return; }
+        /* الحالة الحقيقية من السيرفر، مش من المتصفح بس: اشتراك محلي مش متسجل = مفيش إشعارات */
+        return myRestaurant().then(function (rid) {
+          if (!rid) { say("الحساب ده مش مربوط بمطعم لسه، فمفيش إشعارات.", "warn"); return; }
+          return api("/rest/v1/push_subscriptions?select=id,last_ok_at&restaurant_id=eq." + encodeURIComponent(rid)).then(function (rows) {
+            var list = Array.isArray(rows) ? rows : [];
+            var mine = null;
+            for (var i = 0; i < list.length; i++) { if (list[i] && list[i].id) mine = list[i]; }
+            if (mine) {
+              say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok");
+              showTest(true);
+              diag("الاشتراك: محفوظ على السيرفر" + (mine.last_ok_at ? " · آخر إرسال وصل" : " · لسه مجاش إرسال"));
+            } else {
+              say("الجهاز ده مش متسجل عندنا لسه. اضغط الزر عشان نربطه.", "warn");
+              showTest(false);
+              diag("الاشتراك: مش متسجل على السيرفر");
+            }
+          });
+        });
       });
     }).catch(function () { say("مش عارفين نقرأ حالة الإشعارات. جرّب الزر تاني.", "warn"); });
   }
@@ -226,15 +275,22 @@
           throw new Error("denied");
         }
         showHelp(false);
-        return reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: b64ToU8(VAPID_PUBLIC)
+        /* لو الجهاز عنده اشتراك قديم بنعيد استخدامه بدل ما نعمل واحد جديد؛
+           كده الضغط التاني بيحدّث الصف بدل ما يتعمل اشتراك مكرر */
+        return reg.pushManager.getSubscription().then(function (existing) {
+          if (existing) return existing;
+          return reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: b64ToU8(VAPID_PUBLIC)
+          });
         });
       });
     }).then(function (sub) {
       return myRestaurant().then(function (rid) {
         if (!rid) throw new Error("الحساب ده مش مربوط بمطعم لسه، فمفيش إشعارات.");
-        return saveSubscription(sub, rid);
+        return saveSubscription(sub, rid).then(function () {
+          return verifySaved(sub.endpoint);
+        });
       });
     }).then(function () {
       say("تم. الإشعارات شغالة على الجهاز ده وهتيجي حتى لو التطبيق مقفول.", "ok");
