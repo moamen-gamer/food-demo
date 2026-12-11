@@ -664,7 +664,7 @@
             '" aria-label="' + (isFav(r.id) ? "شيل من المفضلة" : "ضيف للمفضلة") + '">' + favSvg(isFav(r.id)) + "</button>" +
         "</div>" +
         '<div class="resto-body">' +
-          '<div class="resto-head">' +
+          '<div class="resto-card-head">' +
             '<h3 class="resto-name">' + r.name + "</h3>" +
             (r.tag ? '<span class="store-tag">' + catEsc(r.tag) + "</span>" : "") +
           "</div>" +
