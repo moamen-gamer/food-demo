@@ -776,23 +776,29 @@
     if (bannerTimer) { clearInterval(bannerTimer); bannerTimer = null; }
   }
 
+  /* كارت الشريط في الرئيسية: نفس كارت المتجر بس بعرض عمودين */
   function railCard(r) {
-    var railFee = areaFeeFor(r);
-    var railOk = deliversTo(r);
-    var badge = "";
-    if (!railOk) badge = '<span class="rail-badge off">مش بيوصّل</span>';
-    else if (r.tag) badge = '<span class="rail-badge">' + r.tag + "</span>";
-    else if (r.freeDeliveryOver) badge = '<span class="rail-badge soft">توصيل مجاني فوق ' + money(r.freeDeliveryOver) + "</span>";
-    return '<button class="rail-card" type="button" data-resto="' + r.id + '">' +
-      '<span class="rail-cover">' +
-        '<img src="' + r.cover + '" alt="' + r.name + '" loading="lazy" decoding="async" width="480" height="300">' +
-        '<span class="rail-rating">' + Number(r.rating).toFixed(1) + " ★" + (r.reviewCount ? ' <span class="rating-count">(' + r.reviewCount + ')</span>' : '') + "</span>" + badge +
-      "</span>" +
-      '<span class="rail-body">' +
-        '<span class="rail-name">' + r.name + "</span>" +
-        '<span class="rail-meta">' + r.deliveryTime + " · " + (railFee === 0 ? "مجاني" : money(railFee)) + "</span>" +
-        (Number(r.minOrder || 0) > 0 ? '<span class="rail-min">أقل طلب ' + money(r.minOrder) + "</span>" : "") +
-      "</span></button>";
+    var open = isOpenNow(r);
+    var ok = deliversTo(r);
+    var fee = areaFeeFor(r);
+    var fav = isFav(r.id);
+    var art3d = storeArt3d(r);
+    var facts = [r.deliveryTime, (fee === 0 ? "توصيل مجاني" : "توصيل " + money(fee))];
+    return '' +
+      '<article class="rail-card store-card' + (open ? "" : " is-closed") + (ok ? "" : " no-area") + '" data-resto="' + r.id + '">' +
+        '<div class="store-cover' + (art3d ? "" : " is-photo") + '">' +
+          '<img src="' + (art3d || storeArt(r)) + '" alt="' + catEsc(r.name) + '" loading="lazy" decoding="async" width="600" height="340">' +
+          '<span class="store-rating">' + Number(r.rating).toFixed(1) + '<b>★</b></span>' +
+          '<button class="store-fav' + (fav ? " on" : "") + '" type="button" data-fav="' + r.id +
+            '" aria-pressed="' + (fav ? "true" : "false") +
+            '" aria-label="' + (fav ? "شيل من المفضلة" : "ضيف للمفضلة") + '">' + favSvg(fav) + '</button>' +
+          (ok ? (open ? "" : '<span class="store-closed">مقفول دلوقتي</span>') : '<span class="store-closed">مش بيوصّل</span>') +
+        '</div>' +
+        '<div class="store-body">' +
+          '<h3 class="store-name">' + catEsc(r.name) + '</h3>' +
+          '<p class="store-facts">' + facts.join('<i>·</i>') + '</p>' +
+        '</div>' +
+      '</article>';
   }
 
   function renderRails() {
@@ -1768,6 +1774,8 @@
     });
     var railsEl = $("#rails");
     if (railsEl) railsEl.addEventListener("click", function (e) {
+      var favBtn = e.target.closest("[data-fav]");
+      if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; }
       var card = e.target.closest("[data-resto]");
       if (card) go("restaurant", card.dataset.resto);
     });
