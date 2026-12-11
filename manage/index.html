@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=19">
-<link rel="stylesheet" href="../admin/admin.css?v=55">
+<link rel="stylesheet" href="../admin/admin.css?v=56">
 </head>
 <body class="admin-body">
 
@@ -641,6 +641,28 @@
 </div>
 
 <!-- ===== نافذة الصنف ===== -->
+<!-- ===== بيانات حساب المالك (بتظهر مرة واحدة) ===== -->
+<div class="sheet-backdrop" id="credBackdrop" hidden>
+  <div class="sheet cred-sheet" role="dialog" aria-modal="true" aria-labelledby="credTitle">
+    <button class="sheet-close" id="credClose" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <h3 id="credTitle">بيانات حساب المالك</h3>
+    <p class="muted small">انسخهم وابعتهم لصاحب المطعم. الباسورد بيظهر هنا مرة واحدة بس، ولو ضاع اضغط «كلمة سر جديدة» جنب المطعم.</p>
+    <div class="cred-row">
+      <span class="cred-label">الإيميل</span>
+      <code class="cred-val" id="credEmail" dir="ltr"></code>
+      <button class="link-btn" type="button" data-copy="credEmail">نسخ</button>
+    </div>
+    <div class="cred-row">
+      <span class="cred-label">الباسورد</span>
+      <code class="cred-val" id="credPass" dir="ltr"></code>
+      <button class="link-btn" type="button" data-copy="credPass">نسخ</button>
+    </div>
+    <button class="btn btn-primary btn-block" id="credDone" type="button">تمام</button>
+  </div>
+</div>
+
 <div class="sheet-backdrop" id="dishBackdrop" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dishFormTitle">
     <button class="sheet-close" id="dishClose" aria-label="إغلاق">
@@ -711,9 +733,9 @@
 <script src="../restaurants.js?v=19"></script>
 <script src="../areas.js?v=22"></script>
 <script src="../admin/admin-config.js?v=18"></script>
-<script src="../admin/data-provider.js?v=44"></script>
+<script src="../admin/data-provider.js?v=45"></script>
 <script>window.AF_ADMIN_APP = true; window.AF_APP_ID = "admin";</script>
-<script src="../admin/admin.js?v=60"></script>
+<script src="../admin/admin.js?v=61"></script>
 <script src="update.js?v=1" defer></script>
 </body>
 </html>

@@ -323,6 +323,7 @@
       setOwnerEmail: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       createOwner: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       ownerUnlink: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
+      ownerCreateAuto: function () { return Promise.reject(new Error("إنشاء حساب المالك بيشتغل على السيرفر الحقيقي بس.")); },
       ownerResetPassword: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       myRestaurant: function () { return Promise.resolve(null); },
       resetMock: function () {
@@ -801,6 +802,12 @@
         return api("/rest/v1/rpc/panel_owner_reset_password", {
           method: "POST",
           body: JSON.stringify({ p_restaurant: restaurantId, p_password: password || null })
+        });
+      },
+      ownerCreateAuto: function (restaurantId) {
+        return api("/rest/v1/rpc/panel_owner_create_auto", {
+          method: "POST",
+          body: JSON.stringify({ p_restaurant: restaurantId })
         });
       },
       myRestaurant: function () {

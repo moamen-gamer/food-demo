@@ -315,6 +315,42 @@
     $("#olaSub").textContent = fresh.map(function (r) { return r.ownerEmail || r.name; }).slice(0, 2).join(" · ");
   }
 
+  /* ---- صندوق بيانات حساب المالك (بيظهر مرة واحدة) ---- */
+  function showCreds(email, password, title) {
+    var back = $("#credBackdrop");
+    if (!back) { window.prompt("بيانات حساب المالك:", email + " / " + password); return; }
+    $("#credTitle").textContent = title || "بيانات حساب المالك";
+    $("#credEmail").textContent = email || "";
+    $("#credPass").textContent = password || "";
+    back.hidden = false;
+  }
+
+  function hideCreds() {
+    var back = $("#credBackdrop");
+    if (back) back.hidden = true;
+    if ($("#credPass")) $("#credPass").textContent = "";
+  }
+
+  function bindCreds() {
+    var back = $("#credBackdrop");
+    if (!back || back.dataset.bound) return;
+    back.dataset.bound = "1";
+    if ($("#credClose")) $("#credClose").addEventListener("click", hideCreds);
+    if ($("#credDone")) $("#credDone").addEventListener("click", hideCreds);
+    back.addEventListener("click", function (e) { if (e.target === back) hideCreds(); });
+    $$("[data-copy]", back).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var el = $("#" + b.getAttribute("data-copy"));
+        var txt = el ? el.textContent : "";
+        if (!txt) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { toast("اتنسخ"); })
+            .catch(function () { toast("مقدرناش ننسخ، انسخه بإيدك"); });
+        } else { toast("انسخه بإيدك"); }
+      });
+    });
+  }
+
   function renderRestos() {
     var list = state.restos.slice().sort(function (a, b) {
       return (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.name).localeCompare(String(b.name), "ar");
@@ -352,6 +388,7 @@
             '<button class="link-btn" data-act="dishes">الأصناف</button>' +
             (isAdminRole() ? '<button class="link-btn" data-act="detail">تفاصيل</button>' : "") +
             (isAdminRole() ? '<button class="link-btn" data-act="edit">تعديل</button>' : "") +
+            (isAdminRole() && !r.ownerId ? '<button class="link-btn" data-act="newowner">إنشاء حساب المالك</button>' : "") +
             (isAdminRole() && r.ownerId ? '<button class="link-btn" data-act="pass">كلمة سر جديدة</button>' : "") +
             (isAdminRole() ? '<button class="link-btn danger" data-act="delete">حذف</button>' : "") +
           "</div>" +
@@ -2257,6 +2294,25 @@
         provider.deleteRestaurant(id).then(function () { toast("اتحذف المطعم"); loadAll(); })
           .catch(function (err) { toast("الحذف فشل: " + err.message); });
       }
+      if (action === "newowner") {
+        act.disabled = true;
+        act.textContent = "بنعمل الحساب…";
+        provider.ownerCreateAuto(id)
+          .then(function (res) {
+            act.disabled = false;
+            act.textContent = "إنشاء حساب المالك";
+            showCreds(res && res.email, res && res.password, "حساب مالك " + ((resto && resto.name) || ""));
+            toast("الحساب اتعمل واتربط بالمطعم");
+            return loadAll();
+          })
+          .catch(function (err) {
+            act.disabled = false;
+            act.textContent = "إنشاء حساب المالك";
+            var m = String((err && err.message) || "");
+            if (m.indexOf("OWNER_ALREADY_LINKED") > -1) m = "المطعم ده ليه حساب مالك بالفعل";
+            toast("مقدرناش نعمل الحساب: " + m);
+          });
+      }
       if (action === "pass") {
         if (!resto || !resto.ownerId) return;
         if (!window.confirm("نعمل كلمة سر جديدة لحساب " + resto.name + "؟ كلمة السر القديمة هتبطل تشتغل.")) return;
@@ -2264,8 +2320,7 @@
         provider.ownerResetPassword(id)
           .then(function (res) {
             act.disabled = false;
-            var pw = (res && res.password) || "";
-            window.prompt("كلمة السر الجديدة — انسخها وابعتها لصاحب المطعم:", pw);
+            showCreds((res && res.email) || resto.ownerEmail, (res && res.password) || "", "كلمة سر جديدة لـ " + resto.name);
             toast("اتعملت كلمة سر جديدة");
           })
           .catch(function (err) { act.disabled = false; toast("مقدرناش: " + err.message); });
@@ -2515,6 +2570,7 @@
 
   function wire() {
     bindTabs();
+    try { bindCreds(); } catch (e) { if (window.console) console.warn("creds:", e && e.message); }
     try { bindHome(); } catch (e) { if (window.console) console.warn("home:", e && e.message); }
     try { wireRest(); } catch (e) { if (window.console) console.warn("wire partial:", e && e.message); }
   }
