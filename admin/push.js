@@ -181,6 +181,7 @@
     }).then(function (res) {
       var sent = Number(res.sent || 0);
       var subs = Number(res.subs || 0);
+      logDiag("test_sent", { subs: subs, sent: sent, failed: Number(res.failed || 0), gone: Number(res.gone || 0) });
       if (sent > 0) say("اتبعت الإشعار لـ " + sent + " جهاز. لو مش ظاهر على الشاشة، بص على إعدادات الإشعارات في الموبايل.", "ok");
       else if (subs === 0) say("مفيش جهاز مسجل للمطعم ده. اضغط «تشغيل إشعارات الموبايل» من الموبايل الأول.", "warn");
       else say("الإرسال راح لـ " + subs + " جهاز بس جوجل رفضه. شيل الإشعارات وشغّلها تاني من الموبايل.", "warn");
@@ -229,6 +230,15 @@
             for (var i = 0; i < list.length; i++) {
               if (list[i] && list[i].endpoint === sub.endpoint) mine = list[i];
             }
+            logDiag("device_state", {
+              permission: Notification.permission,
+              endpoint: sub.endpoint,
+              registered: !!mine,
+              restaurant_id: rid,
+              rows: list.length,
+              standalone: !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches),
+              controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller)
+            });
             if (mine) {
               say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok");
               showTest(true);

@@ -1,5 +1,23 @@
 /* إشعارات تطبيق المطاعم: service worker
-   بيستقبل الإشعار من السيرفر ويظهره على شاشة الموبايل حتى لو التطبيق مقفول. */
+   بيستقبل الإشعار من السيرفر ويظهره على شاشة الموبايل حتى لو التطبيق مقفول.
+   وكل خطوة بتتسجل في قاعدة البيانات (push_diagnostics) عشان نعرف بالظبط
+   الإشعار وصل للجهاز ولا لأ، ولو وصل هل اتعرض ولا الجهاز رفضه. */
+
+var SB = "https://fpbekhovhyivnwioximc.supabase.co";
+var KEY = "sb_publishable_gIoGtSamiHU9qWJb__uWCQ_5BUY6XY1";
+
+function diag(kind, extra) {
+  var payload = { kind: kind, ua: navigator.userAgent || "", at: new Date().toISOString() };
+  if (extra) { for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) payload[k] = extra[k]; } }
+  try {
+    return fetch(SB + "/rest/v1/rpc/log_push_event", {
+      method: "POST",
+      headers: { apikey: KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p: payload }),
+      keepalive: true
+    }).catch(function () {});
+  } catch (e) { return Promise.resolve(); }
+}
 
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
@@ -19,12 +37,20 @@ self.addEventListener("push", function (e) {
     lang: "ar",
     data: { url: d.url || "./" }
   };
-  e.waitUntil(self.registration.showNotification(title, opts));
+  /* سطر أول: الإشعار وصل للجهاز فعلًا (قبل أي محاولة عرض) */
+  var arrived = diag("push_received", { tag: opts.tag, title: title, url: opts.data.url });
+  var shown = self.registration.showNotification(title, opts)
+    .then(function () { return diag("shown", { tag: opts.tag, title: title }); })
+    .catch(function (err) {
+      return diag("show_failed", { tag: opts.tag, title: title, error: String((err && err.message) || err) });
+    });
+  e.waitUntil(Promise.all([arrived, shown]));
 });
 
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();
   var target = (e.notification.data && e.notification.data.url) || "./";
+  e.waitUntil(diag("clicked", { url: target }));
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
     for (var i = 0; i < list.length; i++) {
       var c = list[i];
