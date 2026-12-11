@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Alex Food">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=40">
+<link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
 
@@ -366,18 +366,42 @@
 
   <!-- ===================== صفحة قسم ===================== -->
   <section class="view" id="view-category" hidden>
-    <div class="page-head">
+    <div class="cat-topbar">
       <button class="back-btn" id="catBack" type="button" aria-label="رجوع للرئيسية">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
       </button>
-      <h2 id="catPageTitle">القسم</h2>
+      <span class="cat-topbar-label">الأقسام</span>
     </div>
-    <p class="muted small" id="catPageCount"></p>
-    <div class="resto-list" id="catPageList"></div>
-    <div class="empty" id="catPageEmpty" hidden>
-      <span class="empty-ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3.2 1.9"/></svg>
-      </span>
+
+    <div class="cat-hero" id="catHero">
+      <div class="cat-hero-body">
+        <h2 class="cat-hero-title" id="catPageTitle">القسم</h2>
+        <p class="cat-hero-sub" id="catPageCount"></p>
+      </div>
+      <div class="cat-hero-art"><img id="catHeroArt" src="assets/cat/all.webp" alt="" width="96" height="96" loading="eager"></div>
+    </div>
+
+    <div class="cat-controls" id="catControls" hidden>
+      <div class="cat-chips" id="catChips" role="tablist" aria-label="ترتيب المتاجر">
+        <button class="cat-chip on" type="button" data-sort="near" role="tab" aria-selected="true">الأقرب</button>
+        <button class="cat-chip" type="button" data-sort="rating" role="tab" aria-selected="false">الأعلى تقييمًا</button>
+        <button class="cat-chip" type="button" data-sort="free" role="tab" aria-selected="false">توصيل مجاني</button>
+      </div>
+      <label class="cat-search">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input id="catSearch" type="search" autocomplete="off" placeholder="دوّر في القسم ده">
+      </label>
+    </div>
+
+    <div class="cat-skel" id="catSkel" hidden>
+      <div class="skel-card"><span class="skel-cover"></span><span class="skel-line w60"></span><span class="skel-line w40"></span></div>
+      <div class="skel-card"><span class="skel-cover"></span><span class="skel-line w60"></span><span class="skel-line w40"></span></div>
+    </div>
+
+    <div class="store-list" id="catPageList"></div>
+
+    <div class="cat-empty" id="catPageEmpty" hidden>
+      <span class="cat-empty-art"><img id="catEmptyArt" src="assets/cat/pharmacy.webp" alt="" width="92" height="92" loading="lazy"></span>
       <p id="catPageEmptyText">قريبًا</p>
       <button class="btn btn-outline" id="catPageAll" type="button">شوف كل المطاعم</button>
     </div>
@@ -635,7 +659,7 @@
 <script src="customer.js?v=46"></script>
 <script src="splash.js?v=1"></script>
 <script src="update.js?v=2" defer></script>
-<script src="app.js?v=53"></script>
+<script src="app.js?v=55"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:

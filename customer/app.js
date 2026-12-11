@@ -304,6 +304,15 @@
   }
 
   function go(view, param) {
+    if (view === "category" && parseHash().view !== "category") {
+      state.catSort = "near"; state.catQuery = "";
+      var cs = $("#catSearch"); if (cs) cs.value = "";
+      $$("#catChips .cat-chip").forEach(function (c) {
+        var on = c.dataset.sort === "near";
+        c.classList.toggle("on", on);
+        c.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    }
     var target = "#" + view + (param ? "/" + param : "");
     if (location.hash === target) render();
     else location.hash = target;
@@ -322,6 +331,11 @@
 
     var bar = document.querySelector(".tabbar");
     if (bar) bar.hidden = route.view === "welcome";
+    /* على شاشة الترحيب مفيش ترحيب باسم حد: بنسيب اللوجو بس */
+    var greet = $("#greetBtn");
+    if (greet) greet.hidden = route.view === "welcome";
+    var topbar = document.querySelector(".topbar");
+    if (topbar) topbar.classList.toggle("is-welcome", route.view === "welcome");
     var tabFor = (route.view === "checkout") ? "cart"
       : (route.view === "restaurant" || route.view === "category") ? "home"
       : route.view;
@@ -342,8 +356,6 @@
   }
 
   /* ---------------- صفحة قسم ---------------- */
-  var CATEGORY_ART = CAT_ART;
-
   function categoryById(id) {
     var c = CUISINES.filter(function (x) { return x.id === id; })[0];
     if (c) return c;
@@ -353,37 +365,122 @@
 
   function categoryStores(id) {
     if (id === "all") return RESTO.slice();
-    if (id === "offers") {
-      return RESTO.filter(function (r) { return Number(r.freeDeliveryOver || 0) > 0; });
-    }
+    if (id === "offers") return RESTO.filter(function (r) { return Number(r.freeDeliveryOver || 0) > 0; });
     return RESTO.filter(function (r) { return r.cuisine === id; });
+  }
+
+  function catEsc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function catSortList(list, sort) {
+    var out = list.slice();
+    if (sort === "rating") {
+      out.sort(function (a, b) { return (Number(b.rating) || 0) - (Number(a.rating) || 0); });
+    } else if (sort === "free") {
+      out = out.filter(function (r) { return Number(r.freeDeliveryOver || 0) > 0; });
+    } else {
+      out.sort(function (a, b) { return deliveryMinutes(a) - deliveryMinutes(b); });
+    }
+    return out;
+  }
+
+  function catFilterList(list, q) {
+    var nq = norm(q);
+    if (!nq) return list;
+    return list.filter(function (r) {
+      var hay = norm(r.name + " " + r.cuisineLabel + " " + r.area);
+      if (hay.indexOf(nq) > -1) return true;
+      return dishMatches(r, nq).length > 0;
+    });
+  }
+
+  function storeCard(r) {
+    var open = isOpenNow(r);
+    var ok = deliversTo(r);
+    var fee = areaFeeFor(r);
+    var fav = isFav(r.id);
+    return '' +
+      '<article class="store-card' + (open ? "" : " is-closed") + (ok ? "" : " no-area") + '" data-resto="' + r.id + '">' +
+        '<div class="store-cover">' +
+          '<img src="' + r.cover + '" alt="' + catEsc(r.name) + '" loading="lazy" width="800" height="420">' +
+          '<span class="store-rating">' + Number(r.rating).toFixed(1) + '<b>★</b></span>' +
+          '<button class="store-fav' + (fav ? " on" : "") + '" type="button" data-fav="' + r.id + '" aria-pressed="' + (fav ? "true" : "false") +
+            '" aria-label="' + (fav ? "شيل من المفضلة" : "ضيف للمفضلة") + '">' + favSvg(fav) + "</button>" +
+          (open ? "" : '<span class="store-closed">مقفول دلوقتي</span>') +
+          (r.tag ? '<span class="store-tag">' + catEsc(r.tag) + "</span>" : "") +
+        "</div>" +
+        '<div class="store-body">' +
+          '<h3 class="store-name">' + catEsc(r.name) + "</h3>" +
+          '<p class="store-meta">' + catEsc(r.cuisineLabel) + " · " + catEsc(r.area) + "</p>" +
+          '<div class="store-facts">' +
+            '<span class="store-fact"><b>' + r.deliveryTime + "</b>وقت التوصيل</span>" +
+            '<span class="store-fact"><b>' + (fee === 0 ? "مجاني" : money(fee)) + "</b>التوصيل</span>" +
+            (Number(r.minOrder || 0) > 0 ? '<span class="store-fact"><b>' + money(r.minOrder) + "</b>أقل طلب</span>" : "") +
+          "</div>" +
+          (ok ? "" : '<p class="store-note">مش بيوصّل للمنطقة اللي مختارة دلوقتي</p>') +
+        "</div>" +
+      "</article>";
   }
 
   function renderCategory(id) {
     var cat = categoryById(id);
     if (!cat) { location.hash = "#home"; return; }
+    var isOffers = id === "offers";
     var title = id === "all" ? "مطاعم" : cat.name;
     $("#catPageTitle").textContent = title;
-    var list = categoryStores(id);
-    $("#catPageList").innerHTML = list.map(function (r) { return restoCard({ resto: r, dishes: [] }); }).join("");
-    var countEl = $("#catPageCount");
-    if (countEl) {
-      countEl.textContent = list.length
-        ? (list.length === 1 ? (id === "offers" ? "عرض واحد متاح دلوقتي" : "متجر واحد متاح دلوقتي")
-                              : (id === "offers" ? list.length + " عروض متاحة دلوقتي" : list.length + " متاجر متاحة دلوقتي"))
-        : "";
-      countEl.hidden = !list.length;
+    var art = $("#catHeroArt");
+    if (art) art.src = CAT_ART[id] || CAT_ART.all;
+
+    var base = categoryStores(id);
+    var controls = $("#catControls");
+    var listEl = $("#catPageList");
+    var emptyEl = $("#catPageEmpty");
+    var skel = $("#catSkel");
+
+    if (!base.length) {
+      if (controls) controls.hidden = true;
+      if (listEl) listEl.innerHTML = "";
+      if (skel) skel.hidden = true;
+      $("#catPageCount").textContent = isOffers ? "مفيش عروض متاحة دلوقتي" : "لسه مفيش متاجر في القسم ده";
+      var eArt = $("#catEmptyArt");
+      if (eArt) eArt.src = CAT_ART[id] || CAT_ART.all;
+      var eTxt = $("#catPageEmptyText");
+      if (eTxt) {
+        eTxt.textContent = isOffers
+          ? "مفيش عروض دلوقتي — بنجهزلك عروض جديدة قريبًا."
+          : "لسه مفيش متاجر في قسم «" + title + "» — بنجهزوهم وهتلاقيهم هنا قريبًا.";
+      }
+      var allBtn = $("#catPageAll");
+      if (allBtn) allBtn.hidden = id === "all";
+      if (emptyEl) emptyEl.hidden = false;
+      renderGreeting();
+      return;
     }
-    var empty = $("#catPageEmpty");
-    var emptyText = $("#catPageEmptyText");
-    if (emptyText) {
-      emptyText.textContent = id === "offers"
-        ? "مفيش عروض دلوقتي — بنجهزلك عروض جديدة قريبًا."
-        : "لسه مفيش متاجر في قسم «" + title + "» — بنجهزوهم وهتلاقيهم هنا قريبًا.";
+
+    if (controls) controls.hidden = false;
+    var q = state.catQuery || "";
+    var shown = catSortList(catFilterList(base, q), state.catSort || "near");
+
+    $("#catPageCount").textContent = isOffers
+      ? (base.length === 1 ? "عرض واحد متاح دلوقتي" : base.length + " عروض متاحة دلوقتي")
+      : (base.length === 1 ? "متجر واحد متاح دلوقتي" : base.length + " متاجر متاحة دلوقتي");
+
+    if (listEl) listEl.innerHTML = shown.map(storeCard).join("");
+    if (skel) skel.hidden = true;
+
+    var none = !shown.length;
+    if (emptyEl) emptyEl.hidden = !none;
+    if (none) {
+      var t2 = $("#catPageEmptyText");
+      if (t2) t2.textContent = "مفيش متاجر تطابق البحث ده جوه القسم — جرّب كلمة تانية.";
+      var b2 = $("#catPageAll");
+      if (b2) b2.hidden = true;
+      var eArt2 = $("#catEmptyArt");
+      if (eArt2) eArt2.src = CAT_ART[id] || CAT_ART.all;
     }
-    var allBtn = $("#catPageAll");
-    if (allBtn) allBtn.hidden = id === "all";
-    if (empty) empty.hidden = list.length > 0;
     renderGreeting();
   }
 
@@ -1479,7 +1576,7 @@
       go("category", "all");
     });
 
-    // صفحة القسم: رجوع + فتح متجر + مفضلة + زرار «شوف كل المطاعم»
+    // صفحة القسم: رجوع + فتح متجر + مفضلة + ترتيب + بحث + «شوف كل المطاعم»
     var catBack = $("#catBack");
     if (catBack) catBack.addEventListener("click", function () { go("home"); });
     var catAllBtn = $("#catPageAll");
@@ -1487,9 +1584,26 @@
     var catList = $("#catPageList");
     if (catList) catList.addEventListener("click", function (e) {
       var favBtn = e.target.closest("[data-fav]");
-      if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); return; }
+      if (favBtn) { e.stopPropagation(); toggleFav(favBtn.dataset.fav); renderCategory(parseHash().param); return; }
       var card = e.target.closest("[data-resto]");
       if (card) go("restaurant", card.dataset.resto);
+    });
+    var catChips = $("#catChips");
+    if (catChips) catChips.addEventListener("click", function (e) {
+      var chip = e.target.closest("[data-sort]");
+      if (!chip) return;
+      state.catSort = chip.dataset.sort;
+      $$("#catChips .cat-chip").forEach(function (c) {
+        var on = c === chip;
+        c.classList.toggle("on", on);
+        c.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      renderCategory(parseHash().param);
+    });
+    var catSearch = $("#catSearch");
+    if (catSearch) catSearch.addEventListener("input", function () {
+      state.catQuery = catSearch.value;
+      renderCategory(parseHash().param);
     });
 
     $("#resetFilters").addEventListener("click", function () {

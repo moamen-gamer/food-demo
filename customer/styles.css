@@ -1814,3 +1814,129 @@ body {
 .btn-ghost { background: transparent; border: 0; color: var(--muted); font-weight: 800; }
 .welcome-sheet { padding: 6px 2px 10px; }
 .welcome-sheet .lead { font-size: 13px; line-height: 1.7; color: var(--muted); font-weight: 600; margin: 0 0 14px; }
+/* شريط علوي بشاشة الترحيب: لوجو بس من غير «أهلا بيك» */
+.topbar.is-welcome .brand { justify-content: center; }
+.topbar.is-welcome .brand-lockup { height: 30px; width: auto; }
+
+/* ===== صفحة القسم (تصميم) ===== */
+.cat-topbar { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
+.cat-topbar-label { font-size: 12px; font-weight: 800; color: var(--muted); }
+
+.cat-hero {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 16px 16px 18px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #e6f6fe 0%, #f4fcff 55%, #ffffff 100%);
+  border: 1px solid var(--brand-100);
+  box-shadow: 0 10px 26px rgba(2, 132, 199, 0.09);
+}
+.cat-hero-body { flex: 1; min-width: 0; }
+.cat-hero-title { font-size: 22px; font-weight: 900; color: var(--ink); margin: 0 0 6px; letter-spacing: -0.2px; }
+.cat-hero-sub { font-size: 12.5px; font-weight: 700; color: var(--brand-deep); margin: 0; }
+.cat-hero-art {
+  flex: none; width: 78px; height: 78px; border-radius: 50%;
+  background: #fff; border: 1px solid var(--brand-100);
+  display: grid; place-items: center;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.12), inset 0 0 0 6px #f4fcff;
+}
+.cat-hero-art img { width: 54px; height: 54px; object-fit: contain; }
+
+.cat-controls { margin: 14px 0 4px; }
+.cat-chips {
+  display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px;
+  scrollbar-width: none;
+}
+.cat-chips::-webkit-scrollbar { display: none; }
+.cat-chip {
+  flex: none; border: 1px solid var(--line); background: #fff; color: var(--muted);
+  font: inherit; font-size: 12.5px; font-weight: 800; border-radius: 999px;
+  padding: 8px 14px; cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+}
+.cat-chip.on {
+  background: var(--brand-deep); border-color: var(--brand-deep); color: #fff;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.25);
+}
+.cat-search {
+  display: flex; align-items: center; gap: 8px;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 9px 12px; color: var(--muted);
+}
+.cat-search input {
+  flex: 1; border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink);
+}
+.cat-search input::placeholder { color: #9db4c2; font-weight: 600; }
+
+.store-list { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+.store-card {
+  background: #fff; border: 1px solid var(--line); border-radius: 20px;
+  overflow: hidden; box-shadow: 0 8px 22px rgba(15, 42, 61, 0.07);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.store-card:active { transform: scale(0.994); box-shadow: 0 4px 14px rgba(15, 42, 61, 0.08); }
+.store-cover { position: relative; aspect-ratio: 16 / 9; background: var(--brand-soft); }
+.store-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.store-card.is-closed .store-cover img { filter: saturate(0.5) brightness(0.92); }
+.store-rating {
+  position: absolute; top: 10px; inset-inline-start: 10px;
+  display: inline-flex; align-items: center; gap: 3px;
+  background: rgba(255, 255, 255, 0.94); color: var(--ink);
+  font-size: 11.5px; font-weight: 900; padding: 5px 9px; border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(15, 42, 61, 0.12);
+}
+.store-rating b { color: #f59e0b; font-size: 11px; }
+.store-fav {
+  position: absolute; top: 8px; inset-inline-end: 8px;
+  width: 34px; height: 34px; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, 0.94); color: var(--muted);
+  display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 42, 61, 0.14);
+}
+.store-fav.on { color: #e11d48; }
+.store-tag {
+  position: absolute; bottom: 10px; inset-inline-start: 10px;
+  background: var(--brand-deep); color: #fff; font-size: 10.5px; font-weight: 800;
+  padding: 4px 9px; border-radius: 999px;
+}
+.store-closed {
+  position: absolute; bottom: 10px; inset-inline-end: 10px;
+  background: rgba(15, 42, 61, 0.82); color: #fff; font-size: 10.5px; font-weight: 800;
+  padding: 4px 9px; border-radius: 999px;
+}
+.store-body { padding: 12px 14px 14px; }
+.store-name { font-size: 17px; font-weight: 900; color: var(--ink); margin: 0 0 3px; }
+.store-meta { font-size: 11.5px; font-weight: 700; color: var(--muted); margin: 0 0 11px; }
+.store-facts {
+  display: flex; align-items: stretch; gap: 0;
+  background: #f7fcff; border: 1px solid #e8f5fc; border-radius: 13px;
+  padding: 9px 4px;
+}
+.store-fact {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 10px; font-weight: 700; color: var(--muted); text-align: center;
+  border-inline-start: 1px solid #e2f1f9;
+}
+.store-fact:first-child { border-inline-start: 0; }
+.store-fact b { font-size: 12.5px; font-weight: 900; color: var(--ink); }
+.store-note { font-size: 11px; font-weight: 800; color: #b45309; margin: 9px 0 0; }
+
+.cat-empty {
+  margin-top: 16px; padding: 26px 18px 22px; text-align: center;
+  background: #fff; border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: 0 8px 22px rgba(15, 42, 61, 0.06);
+}
+.cat-empty-art {
+  display: grid; place-items: center; width: 92px; height: 92px; margin: 0 auto 12px;
+  border-radius: 50%; background: linear-gradient(135deg, #eef9ff, #ffffff);
+  border: 1px solid var(--brand-100);
+}
+.cat-empty-art img { width: 58px; height: 58px; object-fit: contain; }
+.cat-empty p { font-size: 13px; font-weight: 700; color: var(--muted); line-height: 1.7; margin: 0 0 14px; }
+
+.cat-skel { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+.skel-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; padding-bottom: 14px; }
+.skel-cover { display: block; aspect-ratio: 16 / 9; background: linear-gradient(90deg, #eef7fc 25%, #f8fdff 37%, #eef7fc 63%); background-size: 400% 100%; animation: skel 1.4s ease infinite; }
+.skel-line { display: block; height: 11px; border-radius: 6px; margin: 10px 14px 0; background: linear-gradient(90deg, #eef7fc 25%, #f8fdff 37%, #eef7fc 63%); background-size: 400% 100%; animation: skel 1.4s ease infinite; }
+.skel-line.w60 { width: 60%; }
+.skel-line.w40 { width: 40%; }
+@keyframes skel { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
