@@ -429,12 +429,16 @@
   };
 
   /* صور الأصناف ثلاثية الأبعاد — بتتاخد كصورة المتجر لو موجودة */
-  function storeArt(r) {
+  function storeArt3d(r) {
     var dishes = (r && r.dishes) || [];
     for (var i = 0; i < dishes.length; i++) {
       if (IMG3D[dishes[i].id]) return "assets/img3d/" + dishes[i].id + ".webp";
     }
-    return (r && r.cover) || CAT_ART.all;
+    return "";
+  }
+
+  function storeArt(r) {
+    return storeArt3d(r) || (r && r.cover) || CAT_ART.all;
   }
 
   function storeCard(r) {
@@ -444,10 +448,11 @@
     var fav = isFav(r.id);
     var facts = [r.deliveryTime, (fee === 0 ? "توصيل مجاني" : "توصيل " + money(fee))];
     if (Number(r.minOrder || 0) > 0) facts.push("أقل " + money(r.minOrder));
+    var art3d = storeArt3d(r);
     return '' +
       '<article class="store-card' + (open ? "" : " is-closed") + (ok ? "" : " no-area") + '" data-resto="' + r.id + '">' +
-        '<div class="store-cover">' +
-          '<img src="' + storeArt(r) + '" alt="' + catEsc(r.name) + '" loading="lazy" width="600" height="340">' +
+        '<div class="store-cover' + (art3d ? "" : " is-photo") + '">' +
+          '<img src="' + (art3d || storeArt(r)) + '" alt="' + catEsc(r.name) + '" loading="lazy" width="600" height="340">' +
           '<span class="store-rating">' + Number(r.rating).toFixed(1) + '<b>★</b></span>' +
           '<button class="store-fav' + (fav ? " on" : "") + '" type="button" data-fav="' + r.id + '" aria-pressed="' + (fav ? "true" : "false") +
             '" aria-label="' + (fav ? "شيل من المفضلة" : "ضيف للمفضلة") + '">' + favSvg(fav) + "</button>" +

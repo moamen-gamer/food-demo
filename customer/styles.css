@@ -2006,6 +2006,29 @@ body {
 .store-name { font-size: 15px; }
 .store-meta { margin: 1px 0 5px; }
 
-/* الصورة نفسها بخلفية بيضا، فمن غير فلتر ظل على الصندوق — العمق من الكارت نفسه */
-.store-cover { background: #ffffff; box-shadow: inset 0 -10px 14px -14px rgba(3, 105, 161, 0.40); }
-.store-cover img { filter: none; transform: scale(1.06); }
+/* ===== صور الأصناف بقت شفافة: الشريط بتدرج من ألوان البراند والصنف بيطفو فوقه ===== */
+.store-cover {
+  height: 104px;
+  background: radial-gradient(118% 100% at 50% 0%, #e6f6ff 0%, #f3fbff 56%, #ffffff 100%);
+  box-shadow: inset 0 -12px 18px -16px rgba(3, 105, 161, 0.42);
+}
+.store-cover img {
+  padding: 6px 16px 4px;
+  object-fit: contain;
+  transform: none;
+  filter: drop-shadow(0 7px 9px rgba(3, 105, 161, 0.24));
+}
+.store-card.is-closed .store-cover img {
+  filter: saturate(0.5) brightness(0.96) drop-shadow(0 6px 8px rgba(3, 105, 161, 0.18));
+}
+.store-rating, .store-fav, .store-closed { z-index: 2; }
+
+/* متاجر لسه ملهاش صورة 3D: الغلاف بيغطي الشريط مع تظليل من ألوان البراند */
+.store-cover.is-photo {
+  background: linear-gradient(135deg, #d9efff 0%, #eef9ff 58%, #ffffff 100%);
+}
+.store-cover.is-photo img { padding: 0; object-fit: cover; filter: none; }
+.store-cover.is-photo::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.10) 0%, rgba(3, 105, 161, 0.18) 100%);
+}
