@@ -259,6 +259,9 @@
     if (!token()) { say("سجّل دخول الأول عشان نربط الإشعارات بمطعمك.", "warn"); return; }
     navigator.serviceWorker.getRegistration("./").then(function (reg) {
       if (!reg) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); return; }
+      /* نجبر المتصفح يتأكد إن الـservice worker آخر نسخة، وإلا ممكن يفضل شغال
+         بنسخة قديمة من غير معالج الإشعارات */
+      try { reg.update(); } catch (e) {}
       return reg.pushManager.getSubscription().then(function (sub) {
         if (!sub) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); showTest(false); diag("الاشتراك: مش موجود"); return; }
         /* الحالة الحقيقية من السيرفر، مش من المتصفح بس: اشتراك محلي مش متسجل = مفيش إشعارات */
