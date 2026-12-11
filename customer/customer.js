@@ -465,6 +465,124 @@
     if (emptyEl) emptyEl.hidden = !!html;
   }
 
+  /* ---------------- شاشة الترحيب (أول فتح) ---------------- */
+  var WELCOME_KEY = "af_welcomed_v1";
+
+  function welcomedAlready() {
+    try { return localStorage.getItem(WELCOME_KEY) === "1"; } catch (e) { return true; }
+  }
+
+  function markWelcomed() {
+    try { localStorage.setItem(WELCOME_KEY, "1"); } catch (e) {}
+  }
+
+  function welcomeNeeded() {
+    if (welcomedAlready()) return false;
+    var c = S.customer || {};
+    return !(String(c.name || "").trim() || String(c.phone || "").trim());
+  }
+
+  function maybeShowWelcome() {
+    if (location.hash === "#welcome") return;
+    if (welcomeNeeded()) { location.replace("#welcome"); return; }
+    markWelcomed();
+  }
+
+  function withSession(fn) {
+    if (S.token) return Promise.resolve(fn());
+    return deviceLogin().then(function () {
+      if (!S.token) throw new Error("NO_SESSION");
+      return fn();
+    });
+  }
+
+  function showSheet(which) {
+    var start = $("#wlStartSheet"), have = $("#wlHaveSheet"), main = $(".welcome");
+    if (main) main.hidden = !!which;
+    if (start) start.hidden = which !== "start";
+    if (have) have.hidden = which !== "have";
+    if (which === "start" && $("#wlName")) $("#wlName").focus();
+    if (which === "have" && $("#wlOldPhone")) $("#wlOldPhone").focus();
+  }
+
+  function wlErr(sel, msg) {
+    var el = $(sel);
+    if (!el) return;
+    el.textContent = msg || "";
+    el.hidden = !msg;
+  }
+
+  function welcomeRegister() {
+    var n = (($("#wlName") || {}).value || "").trim();
+    var p = (($("#wlPhone") || {}).value || "").replace(/[\s-]/g, "");
+    wlErr("#wlStartErr", "");
+    if (n.length < 2) { wlErr("#wlStartErr", "اكتب اسمك (حرفين على الأقل)"); return; }
+    if (!/^01[0125][0-9]{8}$/.test(p)) { wlErr("#wlStartErr", "اكتب رقم موبايل صحيح من 11 رقم يبدأ بـ 01"); return; }
+    var btn = $("#wlStartSave");
+    if (btn) { btn.disabled = true; btn.textContent = "بنعمل الحساب..."; }
+    withSession(function () {
+      return rpc("customer_update_profile", { p_token: S.token, p_name: n, p_phone: p });
+    }).then(function () {
+      return refresh();
+    }).then(function () {
+      markWelcomed();
+      if (window.AF && window.AF.toast) window.AF.toast("أهلا بيك يا " + n.split(/\s+/)[0]);
+      location.hash = "#home";
+    }).catch(function (e) {
+      var m = String((e && e.message) || "");
+      wlErr("#wlStartErr", m.indexOf("PHONE_INVALID") > -1
+        ? "الرقم ده مش صح، أو مستخدم على حساب تاني"
+        : "مقدرناش نعمل الحساب دلوقتي — جرّب تاني");
+    }).then(function () {
+      var b = $("#wlStartSave");
+      if (b) { b.disabled = false; b.textContent = "إنشاء الحساب"; }
+    });
+  }
+
+  function welcomeClaim() {
+    var p = (($("#wlOldPhone") || {}).value || "").replace(/[\s-]/g, "");
+    var code = (($("#wlCode") || {}).value || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    wlErr("#wlHaveErr", "");
+    if (!/^01[0125][0-9]{8}$/.test(p)) { wlErr("#wlHaveErr", "اكتب رقم الموبايل اللي طلبت بيه قبل كده"); return; }
+    if (!/^[A-F0-9]{8}$/.test(code)) { wlErr("#wlHaveErr", "كود الجهاز 8 حروف وأرقام، زي B6643C17"); return; }
+    var btn = $("#wlHaveSave");
+    if (btn) { btn.disabled = true; btn.textContent = "بننقل حسابك..."; }
+    withSession(function () {
+      return rpc("customer_claim_device", { p_code: code, p_phone: p, p_secret: deviceSecret() });
+    }).then(function (d) {
+      return refresh().then(function () { return d; });
+    }).then(function (d) {
+      markWelcomed();
+      if (window.AF && window.AF.toast) {
+        window.AF.toast("اتنقلت " + Number((d && d.orders) || 0) + " طلب على الجهاز ده");
+      }
+      location.hash = "#home";
+    }).catch(function (e) {
+      var m = String((e && e.message) || "");
+      wlErr("#wlHaveErr", m.indexOf("ACCOUNT_NOT_FOUND") > -1
+        ? "مفيش حساب بالرقم والكود دول — راجع الكود من «حسابي» على الموبايل القديم"
+        : m.indexOf("SAME_DEVICE") > -1
+          ? "ده نفس الجهاز — حسابك موجود هنا بالفعل"
+          : "مقدرناش ننقل الحساب دلوقتي — جرّب تاني");
+    }).then(function () {
+      var b = $("#wlHaveSave");
+      if (b) { b.disabled = false; b.textContent = "نقل حسابي على الجهاز ده"; }
+    });
+  }
+
+  function bindWelcome() {
+    var s1 = $("#wlStart"), s2 = $("#wlHave"), s3 = $("#wlSkip");
+    if (s1) s1.addEventListener("click", function () { showSheet("start"); });
+    if (s2) s2.addEventListener("click", function () { showSheet("have"); });
+    if (s3) s3.addEventListener("click", function () { markWelcomed(); location.hash = "#home"; });
+    var b1 = $("#wlStartBack"), b2 = $("#wlHaveBack");
+    if (b1) b1.addEventListener("click", function () { showSheet(null); });
+    if (b2) b2.addEventListener("click", function () { showSheet(null); });
+    var g1 = $("#wlStartSave"), g2 = $("#wlHaveSave");
+    if (g1) g1.addEventListener("click", welcomeRegister);
+    if (g2) g2.addEventListener("click", welcomeClaim);
+  }
+
   /* ---------------- حفظ الاسم والموبايل من الشيك أوت ---------------- */
   // نفس مسار «حفظ البيانات» في حسابي، عشان العميل ميكتبهمش كل طلب
   function saveCheckoutProfile(name, phone) {
@@ -827,13 +945,15 @@
 
   function start() {
     bind();
+    bindWelcome();
     var retryBtn = $("#loadErrRetry");
     if (retryBtn) retryBtn.addEventListener("click", function () { retryLoad(); });
     if (loadToken()) {
       render();
-      refresh().then(function () { if (!S.token || !S.deviceCode) return deviceLogin(); });
+      refresh().then(function () { if (!S.token || !S.deviceCode) return deviceLogin(); })
+        .then(function () { maybeShowWelcome(); });
     } else {
-      deviceLogin();
+      deviceLogin().then(function () { maybeShowWelcome(); });
     }
     // صفحة طلباتي بتتحدث لوحدها كل 30 ثانية وهي مفتوحة
     setInterval(function () {

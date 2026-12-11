@@ -10,7 +10,7 @@
   var RESTO = window.RESTAURANTS || [];
   var CUISINES = window.CUISINES || [{ id: "all", name: "الكل" }];
 
-  var VIEWS = ["home", "restaurant", "category", "cart", "checkout", "orders", "support", "account"];
+  var VIEWS = ["welcome", "home", "restaurant", "category", "cart", "checkout", "orders", "support", "account"];
   var STORE = { cart: "af_cart_v2", customer: "af_customer_v1", orders: "af_orders_v2", area: "af_area_v1", favs: "af_favs_v1" };
 
   /* ---------------- أدوات مساعدة ---------------- */
@@ -320,6 +320,8 @@
       if (sec) sec.hidden = v !== route.view;
     });
 
+    var bar = document.querySelector(".tabbar");
+    if (bar) bar.hidden = route.view === "welcome";
     var tabFor = (route.view === "checkout") ? "cart"
       : (route.view === "restaurant" || route.view === "category") ? "home"
       : route.view;

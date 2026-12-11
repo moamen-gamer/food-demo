@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Alex Food">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=39">
+<link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
 
@@ -81,6 +81,62 @@
     <span class="load-err-text" id="loadErrText"></span>
     <button class="load-err-btn" id="loadErrRetry" type="button">جرّب تاني</button>
   </div>
+
+  <!-- ===================== شاشة الترحيب (أول فتح) ===================== -->
+  <section class="view" id="view-welcome" hidden>
+    <div class="welcome">
+      <img class="welcome-logo" src="logo-lockup-on-light.png" alt="Alex Food" width="168" height="47">
+      <h1 class="welcome-title">سجّل حسابك في Alex Food</h1>
+      <p class="welcome-sub">حسابك على الجهاز ده بيمشي معاك — من غير باسورد ولا كود.</p>
+      <ul class="welcome-benefits">
+        <li><span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg></span><span>تابع طلبك خطوة بخطوة لحد باب البيت</span></li>
+        <li><span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9-9"/><path d="M4 17a5 5 0 0 1 5-5"/><circle cx="5" cy="19" r="1.6"/></svg></span><span>اطلب تاني بضغطة من «طلباتي»</span></li>
+        <li><span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.6 5.5 6 .9-4.4 4.2 1 6-5.2-2.9-5.2 2.9 1-6L3.4 9.4l6-.9L12 3Z"/></svg></span><span>نقاط على كل طلب تتخصم من طلبك الجاي</span></li>
+      </ul>
+
+      <button class="btn btn-primary btn-block welcome-btn" id="wlStart" type="button">تسجيل حساب جديد</button>
+      <button class="btn btn-outline btn-block welcome-btn" id="wlHave" type="button">عندي حساب</button>
+      <button class="btn btn-ghost btn-block welcome-btn" id="wlSkip" type="button">تخطي</button>
+    </div>
+
+    <!-- تسجيل حساب جديد -->
+    <div class="welcome-sheet" id="wlStartSheet" hidden>
+      <div class="page-head">
+        <button class="back-btn" id="wlStartBack" type="button" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <h2>تسجيل حساب جديد</h2>
+      </div>
+      <p class="lead">اكتب اسمك ورقم موبايلك، وحسابك بيتعمل على الجهاز ده على طول.</p>
+      <label class="field"><span>الاسم</span>
+        <input id="wlName" type="text" autocomplete="name" placeholder="اكتب اسمك">
+      </label>
+      <label class="field"><span>رقم الموبايل</span>
+        <input id="wlPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </label>
+      <p class="err-block" id="wlStartErr" hidden></p>
+      <button class="btn btn-primary btn-block" id="wlStartSave" type="button">إنشاء الحساب</button>
+    </div>
+
+    <!-- عندي حساب -->
+    <div class="welcome-sheet" id="wlHaveSheet" hidden>
+      <div class="page-head">
+        <button class="back-btn" id="wlHaveBack" type="button" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <h2>عندي حساب</h2>
+      </div>
+      <p class="lead">لو كنت طلبت قبل كده من موبايل تاني: اكتب رقمك وكود الجهاز اللي هتلاقيه في «حسابي» على الموبايل القديم، وطلباتك ونقاطك تتنقل على الجهاز ده.</p>
+      <label class="field"><span>رقم الموبايل</span>
+        <input id="wlOldPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </label>
+      <label class="field"><span>كود الجهاز</span>
+        <input id="wlCode" type="text" dir="ltr" autocapitalize="characters" maxlength="12" placeholder="مثال: B6643C17">
+      </label>
+      <p class="err-block" id="wlHaveErr" hidden></p>
+      <button class="btn btn-primary btn-block" id="wlHaveSave" type="button">نقل حسابي على الجهاز ده</button>
+    </div>
+  </section>
 
   <!-- ===================== الرئيسية: المطاعم ===================== -->
   <section class="view" id="view-home">
@@ -576,10 +632,10 @@
 <script src="restaurants.js?v=27"></script>
 <script src="data-loader.js?v=27"></script>
 <script src="areas.js?v=27"></script>
-<script src="customer.js?v=45"></script>
+<script src="customer.js?v=46"></script>
 <script src="splash.js?v=1"></script>
 <script src="update.js?v=2" defer></script>
-<script src="app.js?v=52"></script>
+<script src="app.js?v=53"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
