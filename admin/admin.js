@@ -13,7 +13,8 @@
                 orders: [], orderFilter: "new", orderRange: "today", orderQuery: "", dishCat: "", role: "admin", me: null,
                 knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null, statsPeriod: 'month', dishOptions: [],
                 reviews: [], revFilter: "", custQuery: "", restoStats: {}, monthComm: null,
-                activity: [], actRestaurant: "", actKind: "", actFrom: "", actTo: "", restoDetail: null, restoDetailId: "" };
+                activity: [], actRestaurant: "", actKind: "", actFrom: "", actTo: "", restoDetail: null, restoDetailId: "",
+                courierOn: null };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -167,11 +168,46 @@
     if (window.Notification && Notification.permission === "default") $("#notifyBtn").hidden = false;
     if (window.Notification && Notification.permission === "granted") { state.notifyOn = true; $("#notifyBtn").hidden = true; }
     applyRole();
+    loadCourierFlag();
     loadAll();
     startPolling();
   }
 
   function isAdminRole() { return state.role === "admin"; }
+
+  /* ---- سويتش خدمة المناديب ---- */
+  function applyCourierFlag() {
+    var on = state.courierOn === true;
+    var tab = $("#tabCourier");
+    if (tab) tab.hidden = !on;
+    var badge = $("#courierBadge");
+    if (badge && !on) { badge.hidden = true; badge.textContent = ""; }
+    var view = $("#courierView");
+    if (!on && view && !view.hidden) {
+      showSection("orders");
+      var ot = $("#tabOrders");
+      if (ot) {
+        $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x === ot); });
+      }
+      loadOrders();
+    }
+    var cb = $("#courierFlag");
+    if (cb) { cb.checked = on; }
+    var st = $("#courierFlagState");
+    if (st) {
+      st.textContent = on ? "شغّال" : "مقفول";
+      st.classList.toggle("on", on);
+      st.classList.toggle("off", !on);
+    }
+  }
+
+  function loadCourierFlag() {
+    if (!provider.flagEnabled) { state.courierOn = true; applyCourierFlag(); return Promise.resolve(); }
+    return provider.flagEnabled("courier_enabled").then(function (on) {
+      state.courierOn = on === true;
+      applyCourierFlag();
+    }).catch(function () { state.courierOn = false; applyCourierFlag(); });
+  }
   function myRestaurantId() {
     if (isAdminRole()) return "";
     var me = state.me || {};
@@ -1839,7 +1875,10 @@
       $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
       var t = b.dataset.tab;
       if (t === "orders") { showSection("orders"); loadOrders(); }
-      else if (t === "courier") { showSection("courier"); loadCourierBoard(); }
+      else if (t === "courier") {
+        if (state.courierOn !== true) { toast("خدمة طلب المندوب متوقفة دلوقتي"); return; }
+        showSection("courier"); loadCourierBoard();
+      }
       else if (t === "couriers") { showSection("couriers"); loadPanelCouriers(); }
       else if (t === "stats") { showSection("stats"); loadStats(); }
       else if (t === "customers") { showSection("customers"); loadCustomers(); }
@@ -2535,6 +2574,21 @@
     });
     if ($("#courierRefresh")) $("#courierRefresh").addEventListener("click", function () { loadCourierBoard(); });
     if ($("#couriersRefresh")) $("#couriersRefresh").addEventListener("click", function () { loadPanelCouriers(); });
+    if ($("#courierFlag")) $("#courierFlag").addEventListener("change", function () {
+      var cb = this;
+      var want = !!cb.checked;
+      cb.disabled = true;
+      provider.setFlag("courier_enabled", want).then(function (res) {
+        cb.disabled = false;
+        state.courierOn = !!(res && res.enabled);
+        applyCourierFlag();
+        toast(state.courierOn ? "طلب المندوب اتفعّل" : "طلب المندوب اتقفل");
+      }).catch(function (err) {
+        cb.disabled = false;
+        cb.checked = !want;
+        toast("مقدرناش نحفظ: " + err.message);
+      });
+    });
     if ($("#couriersList")) $("#couriersList").addEventListener("click", function (e) {
       var b = e.target.closest("[data-approve]");
       if (!b) return;

@@ -306,6 +306,9 @@
       courierBoard: function () {
         return Promise.resolve({ has_own_courier: false, eligible: [], waiting: [], assigned: [] });
       },
+      flagEnabled: function () { return Promise.resolve(true); },
+      panelFlag: function (name) { return Promise.resolve({ name: name, enabled: true }); },
+      setFlag: function () { return Promise.reject(new Error("السويتشات بتشتغل على السيرفر الحقيقي بس.")); },
       panelCouriers: function () { return Promise.resolve([]); },
       panelCourierApprove: function () { return Promise.reject(new Error("موافقة المناديب بتشتغل على السيرفر الحقيقي بس.")); },
       requestCourier: function () { return Promise.reject(new Error("طلب المندوب بيشتغل على السيرفر الحقيقي بس.")); },
@@ -736,6 +739,23 @@
           body: JSON.stringify({ owner_id: ownerId || null })
         }).then(function (rows) { return rows && rows[0] ? restoFromRow(rows[0]) : null; });
       },
+      /* ---- سويتشات المنصة ---- */
+      flagEnabled: function (name) {
+        return api("/rest/v1/rpc/flag_enabled", {
+          method: "POST",
+          body: JSON.stringify({ p_name: name })
+        }).then(function (v) { return v === true; }).catch(function () { return false; });
+      },
+      panelFlag: function (name) {
+        return api("/rest/v1/rpc/panel_flag", { method: "POST", body: JSON.stringify({ p_name: name }) });
+      },
+      setFlag: function (name, enabled) {
+        return api("/rest/v1/rpc/panel_set_flag", {
+          method: "POST",
+          body: JSON.stringify({ p_name: name, p_enabled: !!enabled })
+        });
+      },
+
       /* ---- المناديب (لوحة المنصة) ---- */
       panelCouriers: function () {
         return api("/rest/v1/rpc/panel_couriers", { method: "POST", body: "{}" });

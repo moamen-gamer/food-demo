@@ -386,7 +386,32 @@
   }
 
   /* ---------------- التشغيل ---------------- */
+  function showClosed() {
+    stopPolling();
+    $("#loginView").hidden = true;
+    $("#appView").hidden = true;
+    if ($("#pendingView")) $("#pendingView").hidden = true;
+    if ($("#closedView")) $("#closedView").hidden = false;
+  }
+
+  function courierEnabled() {
+    return fetch(SUPABASE_URL + "/rest/v1/rpc/flag_enabled", {
+      method: "POST",
+      headers: { "apikey": ANON, "Authorization": "Bearer " + ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_name: "courier_enabled" })
+    }).then(function (r) { return r.json(); })
+      .then(function (v) { return v === true; })
+      .catch(function () { return false; });
+  }
+
   function boot() {
+    courierEnabled().then(function (on) {
+      if (!on) { showClosed(); return; }
+      startApp();
+    });
+  }
+
+  function startApp() {
     var hp = hashParams();
     var hashErr = hp.error_description || hp.error || "";
     if (hashErr) {
