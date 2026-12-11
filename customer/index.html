@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#DFF3FE">
-<title>Alex Food — اطلب من مطاعم إسكندرية</title>
-<meta name="description" content="Alex Food: اطلب أكل من مطاعم إسكندرية أونلاين — منيو لكل مطعم، سلة، والطلب بيوصل لتطبيق المطعم على طول.">
+<title>سوق مصر — اطلب من مطاعم إسكندرية</title>
+<meta name="description" content="سوق مصر: اطلب أكل من مطاعم إسكندرية أونلاين — منيو لكل مطعم، سلة، والطلب بيوصل لتطبيق المطعم على طول.">
 
 <!-- ===== تطبيق ويب قابل للتثبيت (PWA) ===== -->
 <link rel="manifest" href="manifest.json">
@@ -15,17 +15,17 @@
 <link rel="apple-touch-icon" href="apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Alex Food">
+<meta name="apple-mobile-web-app-title" content="سوق مصر">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=54">
+<link rel="stylesheet" href="styles.css?v=55">
 </head>
 <body>
 
 <!-- ===== شاشة البداية: مرة واحدة في الجلسة ===== -->
 <div class="splash" id="splash" role="presentation" aria-hidden="true">
   <img class="sp-mark" src="assets/img/splash-mark.png" alt="" width="132" height="132" decoding="async">
-  <span class="sp-word">Alex Food</span>
+  <span class="sp-word">سوق مصر</span>
   <svg class="sp-waves" viewBox="0 0 200 40" aria-hidden="true" focusable="false">
     <path d="M4 15c14-9 28 9 42 0s28 9 42 0 28 9 42 0 28 9 42 0" fill="none" stroke="#0b79c9" stroke-width="3.2" stroke-linecap="round"/>
     <path d="M4 26c14-9 28 9 42 0s28 9 42 0 28 9 42 0 28 9 42 0" fill="none" stroke="#7cc6f0" stroke-width="2.6" stroke-linecap="round"/>
@@ -47,7 +47,7 @@
 <!-- ===== شريط علوي ===== -->
 <header class="topbar">
   <div class="brand">
-    <img class="brand-lockup" src="logo-lockup-on-light.png" alt="Alex Food" height="34" width="122">
+    <span class="lockup"><img class="lockup-pin" src="assets/pin-mark.png" alt=""><span class="lockup-txt"><b>سوق مصر</b><i>Egypt Mart</i></span></span>
     <button class="greet" id="greetBtn" type="button">
       <span class="greet-line"><span class="greet-hi">أهلا</span> <strong id="greetName">بيك</strong></span>
       <span class="greet-phone" id="greetPhone">سجّل رقمك وعنوانك</span>
@@ -85,8 +85,8 @@
   <!-- ===================== شاشة الترحيب (أول فتح) ===================== -->
   <section class="view" id="view-welcome" hidden>
     <div class="welcome">
-      <img class="welcome-logo" src="logo-lockup-on-light.png" alt="Alex Food" width="168" height="47">
-      <h1 class="welcome-title">سجّل حسابك في Alex Food</h1>
+      <span class="lockup lockup-lg"><img class="lockup-pin" src="assets/pin-mark.png" alt=""><span class="lockup-txt"><b>سوق مصر</b><i>Egypt Mart</i></span></span>
+      <h1 class="welcome-title">سجّل حسابك في سوق مصر</h1>
       <p class="welcome-sub">حسابك على الجهاز ده بيمشي معاك — من غير باسورد ولا كود.</p>
       <ul class="welcome-benefits">
         <li><span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg></span><span>تابع طلبك خطوة بخطوة لحد باب البيت</span></li>
@@ -429,7 +429,7 @@
       <span class="cc-ico wa" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Z"/></svg>
       </span>
-      <span class="cc-text"><strong>واتساب Alex Food</strong><span>أسرع طريقة للتواصل</span></span>
+      <span class="cc-text"><strong>واتساب سوق مصر</strong><span>أسرع طريقة للتواصل</span></span>
     </a>
 
     <a class="contact-card" id="supportPhone" href="#">
@@ -651,15 +651,15 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="config.js?v=23"></script>
-<script src="data-config.js?v=23"></script>
-<script src="restaurants.js?v=27"></script>
-<script src="data-loader.js?v=27"></script>
-<script src="areas.js?v=27"></script>
-<script src="customer.js?v=46"></script>
-<script src="splash.js?v=1"></script>
-<script src="update.js?v=2" defer></script>
-<script src="app.js?v=66"></script>
+<script src="config.js?v=24"></script>
+<script src="data-config.js?v=24"></script>
+<script src="restaurants.js?v=28"></script>
+<script src="data-loader.js?v=28"></script>
+<script src="areas.js?v=28"></script>
+<script src="customer.js?v=47"></script>
+<script src="splash.js?v=2"></script>
+<script src="update.js?v=3" defer></script>
+<script src="app.js?v=67"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:

@@ -1,8 +1,8 @@
 {
   "id": "/food-demo/customer/",
-  "name": "Alex Food",
-  "short_name": "Alex Food",
-  "description": "Alex Food: اطلب أكل من مطاعم إسكندرية — منيو لكل مطعم، سلة، والطلب على واتساب المطعم.",
+  "name": "سوق مصر",
+  "short_name": "سوق مصر",
+  "description": "سوق مصر: اطلب أكل من مطاعم إسكندرية — منيو لكل مطعم، سلة، والطلب على واتساب المطعم.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/food-demo/customer/",
