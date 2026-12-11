@@ -2005,3 +2005,7 @@ body {
 .store-body { padding: 8px 12px 10px; }
 .store-name { font-size: 15px; }
 .store-meta { margin: 1px 0 5px; }
+
+/* الصورة نفسها بخلفية بيضا، فمن غير فلتر ظل على الصندوق — العمق من الكارت نفسه */
+.store-cover { background: #ffffff; box-shadow: inset 0 -10px 14px -14px rgba(3, 105, 161, 0.40); }
+.store-cover img { filter: none; transform: scale(1.06); }
