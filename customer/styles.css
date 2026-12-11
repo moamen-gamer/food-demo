@@ -2126,8 +2126,8 @@ body {
 .lockup { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .lockup-pin { width: 26px; height: auto; flex: none; filter: drop-shadow(0 3px 5px rgba(3, 105, 161, 0.28)); }
 .lockup-txt { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
-.lockup-txt b { font-size: 19px; font-weight: 800; color: #0f2a3d; white-space: nowrap; }
-.lockup-txt i { font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: 0.14em; color: var(--brand); text-transform: none; }
+.lockup-txt b { font-size: 18px; font-weight: 800; color: #0f2a3d; white-space: nowrap; letter-spacing: -0.01em; }
+.lockup-txt i { font-style: normal; font-size: 11.5px; font-weight: 700; letter-spacing: 0; color: var(--brand); }
 .lockup-lg .lockup-pin { width: 46px; }
-.lockup-lg .lockup-txt b { font-size: 27px; }
-.lockup-lg .lockup-txt i { font-size: 12px; letter-spacing: 0.18em; }
+.lockup-lg .lockup-txt b { font-size: 30px; }
+.lockup-lg .lockup-txt i { font-size: 15px; }

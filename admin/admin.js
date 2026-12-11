@@ -1,5 +1,5 @@
 /* ==========================================================================
-   لوحة تحكم سوق مصر — منطق الواجهة
+   لوحة تحكم Egypt Mart — منطق الواجهة
    ========================================================================== */
 (function () {
   "use strict";
@@ -134,7 +134,7 @@
     /* تطبيق الإدارة: مايدخلهاش غير صاحب المنصة */
     if (window.AF_ADMIN_APP) {
       if (state.role !== "admin") {
-        rejectSession("التطبيق ده لصاحب المنصة بس. حساب المطعم يدخل من تطبيق «سوق مصر للمطاعم».");
+        rejectSession("التطبيق ده لصاحب المنصة بس. حساب المطعم يدخل من تطبيق «Egypt Mart للمطاعم».");
         return;
       }
       enterApp();
@@ -143,7 +143,7 @@
 
     /* تطبيق المطاعم: حساب المنصة مايدخلوش، ولازم الحساب يكون مربوط بمطعم */
     if (state.role === "admin") {
-      rejectSession("ده حساب صاحب المنصة. ادخل بيه من تطبيق «سوق مصر للإدارة»، أو سجّل بحساب مطعمك.");
+      rejectSession("ده حساب صاحب المنصة. ادخل بيه من تطبيق «Egypt Mart للإدارة»، أو سجّل بحساب مطعمك.");
       return;
     }
     var me = state.me || {};
@@ -1413,8 +1413,8 @@
         : "فيه " + n + " طلبات جديدة مستنية موافقتك";
     }
     document.title = n
-      ? "(" + n + ") طلب جديد - لوحة سوق مصر"
-      : "لوحة تحكم سوق مصر";
+      ? "(" + n + ") طلب جديد - لوحة Egypt Mart"
+      : "لوحة تحكم Egypt Mart";
   }
 
   function alertNewOrders(list) {
@@ -1426,7 +1426,7 @@
     try { if (navigator.vibrate) navigator.vibrate([180, 90, 180]); } catch (e) {}
     if (state.notifyOn && window.Notification && Notification.permission === "granted") {
       try {
-        var notif = new Notification("طلب جديد على سوق مصر", {
+        var notif = new Notification("طلب جديد على Egypt Mart", {
           body: label + " — " + money(first.total),
           tag: "af-order-" + first.id,
           requireInteraction: true

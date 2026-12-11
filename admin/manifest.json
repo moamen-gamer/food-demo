@@ -1,7 +1,7 @@
 {
   "id": "/food-demo/admin/",
-  "name": "سوق مصر للمطاعم",
-  "short_name": "سوق مصر مطاعم",
+  "name": "Egypt Mart للمطاعم",
+  "short_name": "Egypt Mart مطاعم",
   "description": "لوحة المطاعم: الأوردرات بتيجي بصوت، وتقبل أو ترفض، وتشوف حسابك.",
   "lang": "ar",
   "dir": "rtl",

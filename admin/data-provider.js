@@ -280,7 +280,7 @@
       },
       setCommissionRate: function () { return Promise.resolve({ ok: true }); },
       panelSettings: function () {
-        return Promise.resolve({ brand_name: "سوق مصر", brand_tagline: "اطلب من مطاعم إسكندرية", support_phone: "01000000000", whatsapp_number: "201000000000", support_email: "", working_hours: "", address: "", default_delivery_fee: 15, default_min_order: 50, default_commission_rate: 10, updated_at: "" });
+        return Promise.resolve({ brand_name: "Egypt Mart", brand_tagline: "اطلب من مطاعم إسكندرية", support_phone: "01000000000", whatsapp_number: "201000000000", support_email: "", working_hours: "", address: "", default_delivery_fee: 15, default_min_order: 50, default_commission_rate: 10, updated_at: "" });
       },
       saveSettings: function (patch) { return Promise.resolve(patch); },
       panelAreaStatus: function () { return Promise.resolve([]); },
