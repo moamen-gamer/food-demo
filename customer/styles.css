@@ -1994,3 +1994,14 @@ body {
 .store-facts { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--ink); margin: 0; }
 .store-facts i { font-style: normal; color: #b9d3e2; font-weight: 700; }
 .store-note { margin: 6px 0 0; font-size: 10.5px; }
+
+/* ===== ضبط أخير لكارت المتجر: صورة تملأ الشريط بلا حواف + ارتفاع أقل ===== */
+.store-cover {
+  height: 104px;
+  background: #ffffff;
+  box-shadow: inset 0 -12px 18px -16px rgba(3, 105, 161, 0.45);
+}
+.store-cover img { padding: 0; object-fit: contain; transform: scale(1.12); filter: drop-shadow(0 10px 12px rgba(3, 105, 161, 0.20)); }
+.store-body { padding: 8px 12px 10px; }
+.store-name { font-size: 15px; }
+.store-meta { margin: 1px 0 5px; }
