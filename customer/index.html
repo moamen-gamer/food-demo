@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="سوق مصر">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=59">
+<link rel="stylesheet" href="styles.css?v=60">
 </head>
 <body>
 
@@ -27,8 +27,8 @@
   <img class="sp-mark" src="assets/img/splash-mark.png" alt="" width="132" height="132" decoding="async">
   <span class="sp-word notranslate" lang="en" dir="ltr" translate="no">Egypt Mart</span>
   <svg class="sp-waves" viewBox="0 0 200 40" aria-hidden="true" focusable="false">
-    <g fill="#0b79c9"><path d="M13 34 37 14 62 34Z M69 34 100 5 131 34Z M138 34 163 14 187 34Z"/></g>
-    <g fill="#7cc6f0"><path d="M37 14 62 34H48Z M100 5 131 34H114Z M163 14 187 34H174Z"/></g>
+    <path d="M29 32 55 10 81 32 M68 32 100 3 132 32 M119 32 145 10 171 32" fill="none" stroke="#0b79c9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m55 10 6 13 20 9m19-29 8 17 24 12m13-22 6 13 20 9" fill="none" stroke="#7cc6f0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
 </div>
 
@@ -636,10 +636,10 @@
 <script src="restaurants.js?v=30"></script>
 <script src="data-loader.js?v=30"></script>
 <script src="areas.js?v=30"></script>
-<script src="customer.js?v=51"></script>
+<script src="customer.js?v=52"></script>
 <script src="splash.js?v=4"></script>
 <script src="update.js?v=5" defer></script>
-<script src="app.js?v=70"></script>
+<script src="app.js?v=71"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
@@ -649,7 +649,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v73";
+    var CACHE = "alexfood-shell-v74";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {
