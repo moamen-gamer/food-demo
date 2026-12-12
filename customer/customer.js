@@ -605,7 +605,7 @@
     $("#custAddrForm").hidden = signedIn ? $("#custAddrForm").hidden : true;
     $("#accName").textContent = signedIn ? (S.customer.name || "عميل") : (S.loadErr ? "حسابك مش ظاهر" : "زائر");
     $("#accPhone").textContent = signedIn
-      ? (S.customer.phone ? phonePretty(S.customer.phone) : "حسابك على الجهاز ده")
+      ? "حسابك على الجهاز ده"
       : (S.loadErr ? "جرّب تحمّل الصفحة تاني" : "لسه مسجلتش بياناتك");
     var def = defaultAddress();
     $("#accAddress").textContent = signedIn && def ? (def.area_name + " · " + def.details) : "";
