@@ -83,7 +83,7 @@ body{
 
 /* ===== screens ===== */
 .screen{position:fixed;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;
-  gap:10px;padding:22px;text-align:center;background:linear-gradient(180deg,rgba(8,32,46,.55),rgba(8,32,46,.8))}
+  gap:10px;padding:22px;text-align:center;background:linear-gradient(180deg,rgba(8,32,46,.30),rgba(8,32,46,.58))}
 .screen.on{display:flex}
 .card{background:#fff;border-radius:22px;padding:18px 16px;max-width:420px;width:100%;
   box-shadow:0 18px 50px rgba(8,32,46,.45)}
@@ -375,8 +375,11 @@ function drawPrism(o){
   }
   var t1=proj(o.x-o.r,topY,o.z),t2=proj(o.x+o.r,topY,o.z),t3=proj(o.x,topY,o.z+o.r),t4=proj(o.x,topY,o.z-o.r);
   if(t1&&t2&&t3&&t4&&cam.y>topY){
-    ctx.beginPath();ctx.ellipse(t1.x,(t1.y+t3.y)/2,(t2.x-t1.x)/2,Math.abs(t3.y-t1.y)/2,0,0,6.284);
-    ctx.fillStyle=shade(o.c,0.95,dz);ctx.fill();
+    var rx=Math.abs(t2.x-t1.x)/2, ry2=Math.abs(t3.y-t1.y)/2;
+    if(rx>0.5&&ry2>0.5&&isFinite(rx)&&isFinite(ry2)){
+      ctx.beginPath();ctx.ellipse(t1.x,(t1.y+t3.y)/2,rx,ry2,0,0,6.284);
+      ctx.fillStyle=shade(o.c,0.95,dz);ctx.fill();
+    }
   }
 }
 function drawDome(o){
@@ -1150,7 +1153,7 @@ function update(dt){
     if(playing){G.score+=150;G.time=Math.min(120,G.time+5);banner('معلم إسكندرية','وصلت: '+WD.W.landmark.name);}
   }
   /* items */
-  for(var i=0;i<items.length;i++){
+  for(var i=0;i<items.length&&playing;i++){
     var it=items[i];
     if(it.done)continue;
     if(it.z<G.z-14){it.done=true;continue;}
@@ -1285,8 +1288,7 @@ function frame(ts){
     if(fps<44&&!LOWQ){LOWQ=true;E.setOutline(false);}
     fpsAcc=0;fpsN=0;fpsChecked=0;
   }
-  update(dt);
-  drawAll();
+  try{update(dt);drawAll();}catch(err){window.__ERR=String(err&&err.message||err);}
   requestAnimationFrame(frame);
 }
 
