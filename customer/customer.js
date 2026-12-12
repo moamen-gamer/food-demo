@@ -29,7 +29,8 @@
     loadErr: "",
     pickedAddrId: null,
     addrTouched: false,
-    hiddenOrders: {}
+    hiddenOrders: {},
+    support: []
   };
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -123,6 +124,7 @@
       S.orders = data.orders || [];
       render();
       loadHidden();
+      loadSupport();
       if (window.AF && window.AF.syncFavs) window.AF.syncFavs();
     }).catch(function (e) {
       var m = String((e && e.message) || "");
@@ -148,6 +150,50 @@
       S.hiddenOrders = map;
       renderOrders();
     }).catch(function () {});
+  }
+
+  /* ---------------- الدعم الفني (شات) ---------------- */
+  function loadSupport() {
+    if (!S.token) { S.support = []; renderSupport(); return Promise.resolve(); }
+    return rpc("customer_support_list", { p_token: S.token }).then(function (d) {
+      S.support = Array.isArray(d) ? d : [];
+      renderSupport();
+    }).catch(function () {});
+  }
+
+  function renderSupport() {
+    var host = $("#supThread");
+    if (!host) return;
+    var list = S.support || [];
+    var empty = $("#supEmpty");
+    if (empty) empty.hidden = list.length > 0;
+    host.innerHTML = list.map(function (m) {
+      var mine = m.sender !== "shop";
+      var when = "";
+      try {
+        when = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(m.created_at));
+      } catch (e) { when = ""; }
+      return '<div class="sup-msg ' + (mine ? "me" : "shop") + '">' +
+        '<div class="sup-bubble">' + esc(m.body) + "</div>" +
+        '<div class="sup-time">' + esc(when) + "</div></div>";
+    }).join("");
+    host.scrollTop = host.scrollHeight;
+  }
+
+  function sendSupport() {
+    var ta = $("#supInput");
+    if (!ta) return;
+    var body = String(ta.value || "").trim();
+    if (!body) return;
+    if (!S.token) { window.AF && window.AF.toast("ادخل بحسابك الأول عشان تكلم الدعم"); return; }
+    var btn = $("#supSend");
+    if (btn) btn.disabled = true;
+    rpc("customer_support_send", { p_token: S.token, p_body: body }).then(function () {
+      ta.value = "";
+      return loadSupport();
+    }).catch(function () {
+      window.AF && window.AF.toast("مقدرناش نبعت الرسالة دلوقتي — جرّب تاني");
+    }).finally(function () { if (btn) btn.disabled = false; });
   }
 
   /* ---------------- حساب الجهاز ---------------- */
@@ -907,6 +953,8 @@
       var submit = e.target.closest("[data-rev-submit]");
       if (submit) submitReview(submit.dataset.revSubmit);
     });
+    var supForm = $("#supForm");
+    if (supForm) supForm.addEventListener("submit", function (e) { e.preventDefault(); sendSupport(); });
     if (ordersList) ordersList.addEventListener("input", function (e) {
       if (e.target.classList && e.target.classList.contains("rev-text")) S.ratingText = e.target.value;
     });
