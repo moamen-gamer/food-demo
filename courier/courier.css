@@ -152,3 +152,64 @@
 .c-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 .c-acts .btn { flex: 1 1 auto; }
 .c-done { font-size: 12px; font-weight: 800; color: #1f7a45; }
+
+/* ===== كارت الطلب (تصميم طلب رقم + خط زمني + زر التسليم) ===== */
+.c-order {
+  background: #fff;
+  border: 1px solid #d8e9f5;
+  border-radius: 18px;
+  padding: 14px;
+  gap: 10px;
+  box-shadow: 0 8px 22px rgba(3, 105, 161, 0.10);
+}
+.c-order.mine { border-color: #cfe8f7; background: #fff; }
+.c-o-top { display: flex; align-items: flex-start; gap: 8px; }
+.c-o-titles { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.c-o-num { font-size: 12.5px; font-weight: 800; color: #5b7d90; }
+.c-resto { font-size: 18px; font-weight: 900; color: #0b3b56; line-height: 1.3; }
+.c-chip { flex: none; font-size: 11px; font-weight: 900; padding: 5px 10px; border-radius: 999px; background: #eef6fb; color: #0369a1; }
+.c-chip.ok, .c-chip.done { background: #e3f7ea; color: #1f7a45; }
+.c-chip.way { background: #e6f6fe; color: #0369a1; }
+.c-o-when { font-size: 12px; color: #7b93a4; }
+.c-total { font-size: 14px; font-weight: 900; color: #0b3b56; }
+.c-total b { font-size: 16.5px; }
+.c-fee { font-size: 11.5px; font-weight: 800; color: #1f7a45; }
+
+/* الخط الزمني */
+.c-tl { display: grid; grid-template-columns: repeat(4, 1fr); margin: 8px 0 2px; }
+.c-tl-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
+.c-tl-step::before { content: ""; position: absolute; top: 8px; left: 50%; width: 100%; height: 3px; background: #e2eef6; }
+.c-tl-step:first-child::before { display: none; }
+.c-tl-step.is-done::before, .c-tl-step.is-now::before { background: #38bdf8; }
+.c-tl-dot { position: relative; z-index: 1; width: 17px; height: 17px; border-radius: 50%; background: #e2eef6; box-shadow: 0 0 0 3px #fff; }
+.c-tl-step.is-done .c-tl-dot { background: #0369a1; }
+.c-tl-step.is-now .c-tl-dot { background: #38bdf8; box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.22), 0 0 0 3px #fff; }
+.c-tl-label { font-size: 11px; font-weight: 800; color: #8aa4b5; }
+.c-tl-step.is-done .c-tl-label { color: #0b3b56; }
+.c-tl-step.is-now .c-tl-label { color: #0369a1; font-weight: 900; }
+.c-tl-time { font-size: 10px; color: #9db3c1; min-height: 12px; }
+
+/* زر التسليم */
+.c-deliver { padding: 14px; font-size: 15.5px; font-weight: 900; border-radius: 14px; box-shadow: 0 8px 18px rgba(56, 189, 248, 0.35); }
+.c-deliver:disabled { background: #e8f1f7; color: #9db3c1; border-color: #dbe9f2; box-shadow: none; }
+.c-hint { margin: 0; font-size: 11px; color: #8aa4b5; text-align: center; }
+.c-act-row { display: flex; gap: 8px; }
+.c-act-row .btn { flex: 1 1 0; }
+.c-delivered {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  background: #e9faf0; border: 1px solid #bfe8cf; color: #1f7a45;
+  font-weight: 900; font-size: 14px; border-radius: 14px; padding: 12px;
+}
+.c-check { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #1f7a45; color: #fff; font-size: 12px; }
+.c-cust { display: flex; flex-direction: column; gap: 4px; background: #f7fbfe; border: 1px solid #e3f0f8; border-radius: 12px; padding: 10px; }
+.c-pool-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: #5b7d90; }
+
+.courier-body [hidden] { display: none !important; }
+.c-o-num {color:#0b3b56;font-size:15px}
+.c-resto {color:#0369a1}
+.c-tl-time {color:#526f81}
+.c-acts {flex-direction:column}
+
+@font-face { font-family:Cairo; src:url("../customer/assets/fonts/cairo-arabic.woff2") format("woff2"); font-weight:200 1000; font-display:swap; unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC; }
+@font-face { font-family:Cairo; src:url("../customer/assets/fonts/cairo-latin.woff2") format("woff2"); font-weight:200 1000; font-display:swap; unicode-range:U+0000-00FF; }
+.courier-body {font-family:Cairo,system-ui,sans-serif}
