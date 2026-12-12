@@ -205,38 +205,102 @@
     return "من " + h + " ساعة";
   }
 
+  function fmtTime(iso) {
+    if (!iso) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+    } catch (e) { return ""; }
+  }
+
+  function fmtWhen(iso) {
+    if (!iso) return "";
+    try {
+      return new Intl.DateTimeFormat("ar-EG", { timeZone: "Africa/Cairo", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+    } catch (e) { return ""; }
+  }
+
+  var STEPS = [
+    { key: "created_at", label: "اتعمل الطلب" },
+    { key: "accepted_at", label: "وافق المطعم" },
+    { key: "on_the_way_at", label: "في الطريق" },
+    { key: "delivered_at", label: "اتسلم" }
+  ];
+
+  function statusIndex(o) {
+    if (o.status === "delivered") return 3;
+    if (o.status === "on_the_way") return 2;
+    if (o.status === "accepted") return 1;
+    return 0;
+  }
+
+  function timeline(o) {
+    var cur = statusIndex(o);
+    var done = o.status === "delivered" ? 4 : cur;
+    return '<div class="c-tl">' + STEPS.map(function (st, i) {
+      var cls = i < done ? "is-done" : (i === done && o.status !== "canceled" && o.status !== "rejected" ? "is-now" : "is-wait");
+      return '<div class="c-tl-step ' + cls + '">' +
+        '<span class="c-tl-dot"></span>' +
+        '<span class="c-tl-label">' + st.label + "</span>" +
+        '<span class="c-tl-time">' + esc(fmtTime(o[st.key])) + "</span>" +
+        "</div>";
+    }).join("") + "</div>";
+  }
+
+  function statusChip(o) {
+    if (o.status === "delivered") return '<span class="c-chip done">اتسلّم</span>';
+    if (o.status === "on_the_way") return '<span class="c-chip way">في الطريق</span>';
+    if (o.status === "canceled") return '<span class="c-chip">اتلغى</span>';
+    if (o.status === "rejected") return '<span class="c-chip">مرفوض</span>';
+    if (o.status === "accepted") return '<span class="c-chip ok">اتقبل</span>';
+    return '<span class="c-chip">جديد</span>';
+  }
+
   function orderCard(o, mine) {
     var acts = "";
     if (!mine) {
-      acts = '<button class="btn btn-primary btn-block" type="button" data-claim="' + esc(o.id) + '">استلم الطلب</button>';
-    } else if (o.status === "accepted") {
-      acts = '<button class="btn btn-primary" type="button" data-adv="picked_up" data-id="' + esc(o.id) + '">استلمت من المطعم</button>' +
-             '<button class="btn btn-outline danger" type="button" data-adv="release" data-id="' + esc(o.id) + '">سيب الطلب</button>';
-    } else if (o.status === "on_the_way") {
-      acts = '<button class="btn btn-primary" type="button" data-adv="delivered" data-id="' + esc(o.id) + '">سلّمت الطلب</button>';
+      acts = '<button class="btn btn-primary btn-block" type="button" data-claim="' + esc(o.id) + '">استلام الطلب</button>';
     } else if (o.status === "delivered") {
-      acts = '<span class="c-done">اتسلّم</span>';
+      acts = '<div class="c-delivered"><span class="c-check">✓</span> اتسلّم' +
+             (o.delivered_at ? ' · <b>' + esc(fmtTime(o.delivered_at)) + "</b>" : "") + "</div>";
+    } else if (o.status === "on_the_way") {
+      acts = '<button class="btn btn-primary btn-block c-deliver" type="button" data-adv="delivered" data-id="' + esc(o.id) + '">تم التسليم</button>';
+    } else if (o.status === "accepted") {
+      acts = '<button class="btn btn-primary btn-block c-deliver" type="button" disabled>تم التسليم</button>' +
+             '<p class="c-hint">يتفعّل لما تدوس «استلمت من المطعم» وتكون في الطريق</p>' +
+             '<div class="c-act-row">' +
+               '<button class="btn btn-primary" type="button" data-adv="picked_up" data-id="' + esc(o.id) + '">استلمت من المطعم</button>' +
+               '<button class="btn btn-outline danger" type="button" data-adv="release" data-id="' + esc(o.id) + '">سيب الطلب</button>' +
+             "</div>";
     }
 
-    // البول: من غير بيانات العميل — الاسم والموبايل والعنوان بيظهروا بعد الاستلام بس
-    var body = mine
-      ? '<div class="c-row"><strong>' + esc(o.customer_name) + "</strong> · <a href=\"tel:" + esc(o.customer_phone) + '">' + esc(o.customer_phone) + "</a></div>" +
-        '<div class="c-addr">' + esc(o.address) + "</div>" +
-        (o.notes ? '<div class="c-notes">ملاحظات: ' + esc(o.notes) + "</div>" : "")
-      : (areaName(o.area_id) ? '<div class="c-row">منطقة التوصيل: <strong>' + esc(areaName(o.area_id)) + "</strong></div>" : "") +
-        '<div class="c-row c-muted">' + esc(timeAgo(o.created_at)) + "</div>";
+    var contact = mine
+      ? '<div class="c-cust">' +
+          '<div class="c-row"><strong>' + esc(o.customer_name) + '</strong> · <a href="tel:' + esc(o.customer_phone) + '">' + esc(o.customer_phone) + "</a></div>" +
+          '<div class="c-addr">' + esc(o.address) + "</div>" +
+          (o.notes ? '<div class="c-notes">ملاحظات: ' + esc(o.notes) + "</div>" : "") +
+        "</div>"
+      : '<div class="c-pool-meta">' +
+          (areaName(o.area_id) ? "<span>منطقة التوصيل: <strong>" + esc(areaName(o.area_id)) + "</strong></span>" : "") +
+          "<span>" + esc(timeAgo(o.created_at)) + "</span>" +
+        "</div>";
 
     return '' +
       '<li class="c-order' + (mine ? " mine" : "") + '">' +
-        '<div class="c-o-head">' +
-          '<span class="c-code">#' + esc(o.code || String(o.id).slice(0, 6)) + '</span>' +
-          '<span class="c-fee">توصيل ' + money(o.delivery_fee) + '</span>' +
-        '</div>' +
-        '<div class="c-resto">' + esc(o.restaurant_name) + (o.restaurant_area ? ' · <span class="c-muted">' + esc(o.restaurant_area) + "</span>" : "") + "</div>" +
-        (o.restaurant_phone ? '<div class="c-row"><a href="tel:' + esc(o.restaurant_phone) + '">اتصل بالمطعم</a></div>' : "") +
+        '<div class="c-o-top">' +
+          '<div class="c-o-titles">' +
+            '<div class="c-o-num">طلب رقم ' + esc(o.code || String(o.id).slice(0, 6)) + "</div>" +
+            '<div class="c-resto">' + esc(o.restaurant_name) +
+              (o.restaurant_area ? ' <span class="c-muted">· ' + esc(o.restaurant_area) + "</span>" : "") + "</div>" +
+          "</div>" +
+          statusChip(o) +
+        "</div>" +
+        '<div class="c-o-when">' + esc(fmtWhen(o.created_at)) + "</div>" +
         '<ul class="c-items">' + itemsHtml(o.items) + "</ul>" +
-        body +
-        '<div class="c-total">الإجمالي ' + money(o.total) + "</div>" +
+        '<div class="c-total">الإجمالي: <b>' + money(o.total) + "</b>" +
+          (o.delivery_fee ? ' <span class="c-fee">· توصيل ' + money(o.delivery_fee) + "</span>" : "") + "</div>" +
+        timeline(o) +
+        contact +
+        (mine && o.restaurant_phone ? '<div class="c-row"><a href="tel:' + esc(o.restaurant_phone) + '">اتصل بالمطعم</a></div>' : "") +
         '<div class="c-acts">' + acts + "</div>" +
       "</li>";
   }
@@ -557,6 +621,7 @@
         loadFeed(true);
       });
   });
+
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
