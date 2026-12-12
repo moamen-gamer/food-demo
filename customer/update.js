@@ -1,15 +1,14 @@
 /* ==========================================================================
    تنبيه "فيه نسخة جديدة من التطبيق"
-   - بيشتغل بس لما الصفحة تتفتح من التطبيق بمعامل نسخة (?appv=1.0.0.9 أو ?v=1.0.0.9)
-   - بيقارن نسخة التطبيق بالنسخة اللي في version.json
-   - الإخفاء بيتخزن لكل نسخة، فمش بيرجع يظهر تاني بعد ما المستخدم يقفله
-   - الزيارة العادية من المتصفح من غير المعامل: مش بيظهر خالص
+   - بيظهر جوه التطبيق المثبّت بس (standalone) — في المتصفح العادي مش بيظهر خالص
+   - بيقارن نسخة التطبيق (?v=) بالنسخة المنشورة في version.json
+   - لو النسخة المنشورة مش أحدث: البار بيتشال حتى لو كان ظاهر قبل كده
+   - الضغط على «نزّل التحديث» أو الإغلاق بيخفي البار ويفتكر الإخفاء لنفس النسخة
    ========================================================================== */
 (function () {
   "use strict";
 
   var VERSION_FILE = "version.json";
-  /* كل تطبيق على نفس الأوريجن، فالإخفاء لازم يبقى منفصل لكل واحد */
   var APP_PATH = (function () {
     var p = location.pathname || "/";
     return p.replace(/[^\/]*$/, "") || "/";
@@ -23,9 +22,20 @@
     } catch (e) { return ""; }
   }
 
-  /* العقد مع فريق التطبيق: الرابط بييجي ?v=1.0.1.0 (نسخة التطبيق بأربع أرقام) */
-  var appVersion = param("v") || param("appv") || "";
-  if (!appVersion) return;
+  function isInstalled() {
+    try {
+      if (navigator.standalone === true) return true;
+      if (/^android-app:\/\//i.test(document.referrer || "")) return true;
+      var mm = window.matchMedia;
+      if (!mm) return false;
+      return mm("(display-mode: standalone)").matches ||
+             mm("(display-mode: fullscreen)").matches ||
+             mm("(display-mode: minimal-ui)").matches;
+    } catch (e) { return false; }
+  }
+
+  function bar() { return document.getElementById("appUpdate"); }
+  function hide() { var b = bar(); if (b) b.hidden = true; }
 
   function parts(v) {
     return String(v || "").split(/[^0-9]+/).filter(function (x) { return x !== ""; }).map(Number);
@@ -47,17 +57,26 @@
     try { localStorage.setItem(DISMISS_KEY, v); } catch (e) {}
   }
 
+  var appVersion = param("v") || param("appv") || "";
+  if (!isInstalled() || !appVersion) { hide(); return; }
+
   function show(info, siteVersion) {
-    var bar = document.getElementById("appUpdate");
-    if (!bar) return;
-    var link = bar.querySelector("[data-update-link]");
+    var b = bar();
+    if (!b) return;
+    var link = b.querySelector("[data-update-link]");
     var apk = info.url || info.apkUrl || "";
-    if (link && apk) link.href = apk;
-    bar.hidden = false;
-    var close = bar.querySelector("[data-update-close]");
+    if (link) {
+      if (apk) link.href = apk;
+      link.addEventListener("click", function () {
+        hide();
+        remember(siteVersion);
+      });
+    }
+    b.hidden = false;
+    var close = b.querySelector("[data-update-close]");
     if (close) {
       close.addEventListener("click", function () {
-        bar.hidden = true;
+        hide();
         remember(siteVersion);
       });
     }
@@ -69,8 +88,8 @@
       if (!info) return;
       var siteVersion = info.version || info.appVersion || "";
       if (!siteVersion) return;
-      if (dismissed(siteVersion)) return;
-      if (!newer(siteVersion, appVersion)) return;
+      if (!newer(siteVersion, appVersion)) { hide(); return; }
+      if (dismissed(siteVersion)) { hide(); return; }
       show(info, siteVersion);
     })
     .catch(function () {});
