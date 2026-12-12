@@ -67,3 +67,13 @@ self.addEventListener("notificationclick", function (e) {
     return self.clients.openWindow(target);
   }));
 });
+
+/* The page owns the authenticated restaurant session. Ask open pages to sync;
+   if none are open, the next launch syncs with the current browser subscription. */
+self.addEventListener("pushsubscriptionchange", function (e) {
+  e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(function (list) {
+    list.filter(function (c) { return c.url.startsWith(self.registration.scope); })
+      .forEach(function (c) { c.postMessage({type: "af-push-subscription-changed"}); });
+    return diag("subscription_changed");
+  }));
+});
