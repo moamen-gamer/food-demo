@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="سوق مصر">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=60">
+<link rel="stylesheet" href="styles.css?v=61">
 </head>
 <body>
 
@@ -413,7 +413,19 @@
   <!-- ===================== الدعم الفني ===================== -->
   <section class="view" id="view-support" hidden>
     <div class="page-head"><h2>الدعم الفني</h2></div>
-    <p class="lead">لو في أي مشكلة في الطلب أو حابب تستفسر، كلّمنا على طول.</p>
+    <div class="sup-card">
+      <div class="sup-hero">
+        <div class="sup-hero-t">👋 معاك فريق سوق مصر</div>
+        <p>اكتب سؤالك أو مشكلتك وهنرد عليك هنا.</p>
+      </div>
+      <div class="sup-thread" id="supThread">
+        <p class="sup-empty" id="supEmpty">اكتب رسالتك، وفريق سوق مصر هيرد عليك هنا.</p>
+      </div>
+      <form class="sup-composer" id="supForm">
+        <button class="btn btn-primary sup-send" type="submit" id="supSend">إرسال</button>
+        <textarea id="supInput" rows="1" placeholder="اكتب رسالتك هنا..."></textarea>
+      </form>
+    </div>
 
     <a class="contact-card" id="supportWa" href="#" target="_blank" rel="noopener">
       <span class="cc-ico wa" aria-hidden="true">
@@ -629,7 +641,7 @@
 <script src="restaurants.js?v=30"></script>
 <script src="data-loader.js?v=30"></script>
 <script src="areas.js?v=30"></script>
-<script src="customer.js?v=52"></script>
+<script src="customer.js?v=53"></script>
 <script src="splash.js?v=4"></script>
 <script src="update.js?v=5" defer></script>
 <script src="app.js?v=72"></script>
@@ -642,7 +654,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v75";
+    var CACHE = "alexfood-shell-v76";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {
