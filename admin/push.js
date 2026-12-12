@@ -244,63 +244,51 @@
     el.textContent = parts.join(" · ");
   }
 
-  function refresh() {
-    diag();
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      say("المتصفح ده مش بيدعم إشعارات الموبايل. افتح التطبيق من كروم على أندرويد.", "warn");
-      return;
-    }
-    if (Notification.permission === "denied") {
-      say("الإشعارات مقفولة لموقع اللوحة في كروم. سمّحها من إعدادات كروم بالخطوات اللي تحت، وبعدين اضغط الزر تاني.", "warn");
-      showHelp(true);
-      return;
-    }
-    showHelp(false);
-    if (!token()) { say("سجّل دخول الأول عشان نربط الإشعارات بمطعمك.", "warn"); return; }
-    navigator.serviceWorker.getRegistration("./").then(function (reg) {
-      if (!reg) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); return; }
-      /* نجبر المتصفح يتأكد إن الـservice worker آخر نسخة، وإلا ممكن يفضل شغال
-         بنسخة قديمة من غير معالج الإشعارات */
-      try { reg.update(); } catch (e) {}
-      return reg.pushManager.getSubscription().then(function (sub) {
-        if (!sub) { say("الإشعارات متوقفة. اضغط الزر عشان تشغّلها.", ""); showTest(false); diag("الاشتراك: مش موجود"); return; }
-        /* الحالة الحقيقية من السيرفر، مش من المتصفح بس: اشتراك محلي مش متسجل = مفيش إشعارات */
-        return myRestaurant().then(function (rid) {
-          if (!rid) { say("الحساب ده مش مربوط بمطعم لسه، فمفيش إشعارات.", "warn"); return; }
-          return api("/rest/v1/push_subscriptions?select=id,endpoint,last_ok_at&restaurant_id=eq." + encodeURIComponent(rid)).then(function (rows) {
-            var list = Array.isArray(rows) ? rows : [];
-            var mine = null;
-            for (var i = 0; i < list.length; i++) {
-              if (list[i] && list[i].endpoint === sub.endpoint) mine = list[i];
-            }
-            logDiag("device_state", {
-              permission: Notification.permission,
-              endpoint: sub.endpoint,
-              registered: !!mine,
-              restaurant_id: rid,
-              rows: list.length,
-              standalone: !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches),
-              controlled: !!(navigator.serviceWorker && navigator.serviceWorker.controller)
-            });
-            if (mine) {
-              say("الإشعارات شغالة على الجهاز ده. هتلاقي إشعار على الشاشة مع كل طلب جديد.", "ok");
-              showTest(true);
-              diag("الاشتراك: محفوظ على السيرفر" + (mine.last_ok_at ? " · آخر إرسال وصل" : " · لسه مجاش إرسال"));
-            } else {
-              say("الجهاز ده مش متسجل عندنا لسه. اضغط الزر عشان نربطه.", "warn");
-              showTest(false);
-              diag("الاشتراك: مش متسجل على السيرفر");
-            }
-          });
-        });
+  var syncInFlight;
+  function browserSubscription(reg) {
+    return reg.pushManager.getSubscription().then(function (sub) {
+      return sub || reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC)});
+    });
+  }
+
+  function syncSubscription(reason) {
+    if (syncInFlight) return syncInFlight;
+    syncInFlight = myRestaurant().then(function (rid) {
+      if (!rid) throw new Error("الحساب ده مش مربوط بمطعم لسه، أو محتاج تسجل دخول تاني.");
+      return navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function () {
+        return navigator.serviceWorker.ready;
+      }).then(function (reg) {
+        return browserSubscription(reg);
+      }).then(function (sub) {
+        return saveSubscription(sub, rid).then(function () { return verifySaved(sub.endpoint); });
+      }).then(function (saved) {
+        if (saved.restaurant_id !== rid) throw new Error("الاشتراك مش مربوط بالمطعم الحالي.");
+        logDiag("device_state", {permission: Notification.permission, registered: true,
+          restaurant_id: rid, rows: 1, reason: reason, build: "web-subscription-sync-11"});
+        say("الإشعارات شغالة على الجهاز ده.", "ok");
+        showTest(true);
+        diag("الاشتراك: محفوظ على السيرفر" + (saved.last_ok_at ? " · آخر إرسال وصل" : ""));
       });
-    }).catch(function () { say("مش عارفين نقرأ حالة الإشعارات. جرّب الزر تاني.", "warn"); });
+    });
+    syncInFlight = syncInFlight.finally(function () { syncInFlight = null; });
+    return syncInFlight;
+  }
+
+  function refresh(reason) {
+    diag();
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
+    if (!token() || Notification.permission !== "granted") return;
+    return syncSubscription(reason).catch(function () {
+      showTest(false);
+      say("مقدرناش نحفظ اشتراك الإشعارات. اضغط الزر عشان تحاول تاني.", "warn");
+      logDiag("subscription_sync_failed", {reason: reason, build: "web-subscription-sync-11"});
+    });
   }
 
   function enable() {
     var btn = $("#pushBtn");
     if (btn) btn.disabled = true;
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
       say("المتصفح ده مش بيدعم إشعارات الموبايل. افتح التطبيق من كروم على أندرويد.", "warn");
       if (btn) btn.disabled = false;
       return;
@@ -318,25 +306,7 @@
         throw new Error(perm === "denied" ? "denied" : "pending");
       }
       showHelp(false);
-      return navigator.serviceWorker.register("sw.js", { scope: "./" })
-        .then(function () { return navigator.serviceWorker.ready; })
-        .then(function (reg) {
-          return reg.pushManager.getSubscription().then(function (existing) {
-            if (existing) return existing;
-            return reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC)});
-          });
-        });
-    }).then(function (sub) {
-      return myRestaurant().then(function (rid) {
-        if (!rid) throw new Error("الحساب ده مش مربوط بمطعم لسه، فمفيش إشعارات.");
-        return saveSubscription(sub, rid).then(function () {
-          return verifySaved(sub.endpoint);
-        });
-      });
-    }).then(function () {
-      say("تم. الإشعارات شغالة على الجهاز ده وهتيجي حتى لو التطبيق مقفول.", "ok");
-      showTest(true);
-      diag("الاشتراك: محفوظ");
+      return syncSubscription("button");
     }).catch(function (e) {
       var m = String((e && e.message) || "");
       if (m === "denied" || m === "pending") return;
@@ -356,9 +326,13 @@
     if ($("#pushSelfTest")) $("#pushSelfTest").addEventListener("click", selfTest);
     if ($("#pushCopy")) $("#pushCopy").addEventListener("click", copyOrigin);
     showHelp(false);
-    refresh();
+    refresh("launch");
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") refresh("resume");
+    });
+    window.addEventListener("online", function () { refresh("online"); });
     navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function (ev) {
-      if (ev.data && ev.data.type === "af-open-order") location.href = "./";
+      if (ev.data && ev.data.type === "af-push-subscription-changed") refresh("subscriptionchange");
     });
   }
 
