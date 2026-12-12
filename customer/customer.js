@@ -28,8 +28,7 @@
     deviceCode: "",
     loadErr: "",
     pickedAddrId: null,
-    addrTouched: false,
-    points: { balance: 0, history: [], rules: {} }
+    addrTouched: false
   };
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -122,7 +121,6 @@
       S.addresses = data.addresses || [];
       S.orders = data.orders || [];
       render();
-      loadPoints();
       if (window.AF && window.AF.syncFavs) window.AF.syncFavs();
     }).catch(function (e) {
       var m = String((e && e.message) || "");
@@ -137,46 +135,6 @@
       setLoadErr("مش قادرين نحمّل حسابك دلوقتي — النت قطع أو السيرفر مش بيرد. بياناتك زي ما هي، جرّب تاني.");
       render();
     });
-  }
-
-  /* ---------------- نقاط الولاء ---------------- */
-  function loadPoints() {
-    if (!S.token) { S.points = { balance: 0, history: [], rules: {} }; renderPoints(); return Promise.resolve(); }
-    return rpc("customer_points", { p_token: S.token }).then(function (d) {
-      S.points = {
-        balance: Number((d && d.balance) || 0),
-        history: (d && d.history) || [],
-        rules: (d && d.rules) || {}
-      };
-      renderPoints();
-      if (window.AF && window.AF.refreshCheckoutPoints) window.AF.refreshCheckoutPoints();
-    }).catch(function () {});
-  }
-
-  function renderPoints() {
-    var bal = S.points.balance || 0;
-    var balEl = $("#pointsBal");
-    if (!balEl) return;
-    balEl.textContent = bal;
-    var worth = $("#pointsWorth");
-    if (worth) {
-      worth.textContent = bal >= 5
-        ? "تقدر تخصم لحد " + bal + " ج.م من طلبك الجاي (بحد أقصى نص قيمة الطلب)."
-        : (bal > 0 ? "محتاج 5 نقاط على الأقل عشان تستخدمهم في طلبك." : "أول طلب يتسلّم هيجيبلك نقاط.");
-    }
-    var hist = (S.points.history || []).slice(0, 8);
-    var list = $("#pointsList");
-    if (list) {
-      list.innerHTML = hist.map(function (h) {
-        var when = "";
-        try { when = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short" }).format(new Date(h.created_at)); } catch (e) { when = ""; }
-        var plus = Number(h.delta) > 0;
-        return '<li><span>' + esc(h.note || "") + (when ? ' <b>' + esc(when) + "</b>" : "") + "</span>" +
-          '<span class="' + (plus ? "pts-plus" : "pts-minus") + '">' + (plus ? "+" : "") + h.delta + " نقطة</span></li>";
-      }).join("");
-    }
-    var empty = $("#pointsEmpty");
-    if (empty) empty.hidden = hist.length > 0;
   }
 
   /* ---------------- حساب الجهاز ---------------- */
@@ -987,8 +945,6 @@
     retryLoad: retryLoad,
     customerId: function () { return S.customer ? S.customer.id : null; },
     pickedAddressId: function () { return S.pickedAddrId || null; },
-    points: function () { return { balance: S.points.balance || 0, signedIn: !!S.customer }; },
-    refreshPoints: loadPoints,
     account: function () { return S.customer ? { name: S.customer.name, phone: S.customer.phone } : null; },
     isSignedIn: function () { return !!S.customer; }
   };
