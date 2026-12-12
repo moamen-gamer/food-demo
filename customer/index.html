@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="سوق مصر">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=57">
+<link rel="stylesheet" href="styles.css?v=58">
 </head>
 <body>
 
@@ -27,8 +27,8 @@
   <img class="sp-mark" src="assets/img/splash-mark.png" alt="" width="132" height="132" decoding="async">
   <span class="sp-word notranslate" lang="en" dir="ltr" translate="no">Egypt Mart</span>
   <svg class="sp-waves" viewBox="0 0 200 40" aria-hidden="true" focusable="false">
-    <path d="M29 32 55 10 81 32 M68 32 100 3 132 32 M119 32 145 10 171 32" fill="none" stroke="#0b79c9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="m55 10 6 13 20 9m19-29 8 17 24 12m13-22 6 13 20 9" fill="none" stroke="#7cc6f0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#0b79c9"><path d="M13 34 37 14 62 34Z M69 34 100 5 131 34Z M138 34 163 14 187 34Z"/></g>
+    <g fill="#7cc6f0"><path d="M37 14 62 34H48Z M100 5 131 34H114Z M163 14 187 34H174Z"/></g>
   </svg>
 </div>
 
@@ -87,7 +87,6 @@
       <ul class="welcome-benefits">
         <li><span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg></span><span>تابع طلبك خطوة بخطوة لحد باب البيت</span></li>
         <li><span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9-9"/><path d="M4 17a5 5 0 0 1 5-5"/><circle cx="5" cy="19" r="1.6"/></svg></span><span>اطلب تاني بضغطة من «طلباتي»</span></li>
-        <li><span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.6 5.5 6 .9-4.4 4.2 1 6-5.2-2.9-5.2 2.9 1-6L3.4 9.4l6-.9L12 3Z"/></svg></span><span>نقاط على كل طلب تتخصم من طلبك الجاي</span></li>
       </ul>
 
       <button class="btn btn-primary btn-block welcome-btn" id="wlStart" type="button">تسجيل حساب جديد</button>
@@ -122,7 +121,7 @@
         </button>
         <h2>عندي حساب</h2>
       </div>
-      <p class="lead">لو كنت طلبت قبل كده من موبايل تاني: اكتب رقمك وكود الجهاز اللي هتلاقيه في «حسابي» على الموبايل القديم، وطلباتك ونقاطك تتنقل على الجهاز ده.</p>
+      <p class="lead">لو كنت طلبت قبل كده من موبايل تاني: اكتب رقمك وكود الجهاز اللي هتلاقيه في «حسابي» على الموبايل القديم، وطلباتك تتنقل على الجهاز ده.</p>
       <label class="field"><span>رقم الموبايل</span>
         <input id="wlOldPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
       </label>
@@ -335,11 +334,6 @@
         <ul class="sum-items" id="checkoutItems"></ul>
         <div class="sum-row"><span>المجموع</span><span id="coSubtotal">0 ج.م</span></div>
         <div class="sum-row"><span>التوصيل</span><span id="coDelivery">0 ج.م</span></div>
-        <label class="chk points-chk" id="coPointsRow" hidden>
-          <input type="checkbox" id="usePointsChk">
-          <span id="usePointsLabel">استخدم نقاطي</span>
-        </label>
-        <div class="sum-row discount" id="coDiscountRow" hidden><span>خصم نقاط</span><span id="coDiscount">0 ج.م</span></div>
         <div class="sum-row total"><span>الإجمالي</span><span id="coTotal">0 ج.م</span></div>
       </div>
 
@@ -499,19 +493,9 @@
     </div>
 
     <div id="custSignedIn" hidden>
-      <div class="card-box points-box" id="pointsCard">
-        <div class="points-head">
-          <h3 class="box-title">نقاطي</h3>
-          <span class="points-bal"><strong id="pointsBal">0</strong> نقطة</span>
-        </div>
-        <p class="box-sub">كل ١٠ جنيه في طلب اتسلّم = نقطة، وكل نقطة = جنيه خصم على طلبك الجاي، بحد أقصى نص قيمة الطلب.</p>
-        <p class="points-worth" id="pointsWorth">يعني تقدر تخصم لحد 0 ج.م من طلبك الجاي.</p>
-        <ul class="points-list" id="pointsList"></ul>
-        <p class="muted small" id="pointsEmpty" hidden>لسه مفيش نقاط — أول طلب يتسلّم وهتلاقي نقاطك هنا.</p>
-      </div>
       <div class="card-box device-box">
         <h3 class="box-title">كود الجهاز</h3>
-        <p class="box-sub">حسابك مربوط بالموبايل ده. لو غيّرت الموبايل أو مسحت التطبيق، قول الكود ده للمطعم وهما ينقلوا طلباتك ونقاطك على الجهاز الجديد.</p>
+        <p class="box-sub">حسابك مربوط بالموبايل ده. لو غيّرت الموبايل أو مسحت التطبيق، قول الكود ده للمطعم وهما ينقلوا طلباتك على الجهاز الجديد.</p>
         <p class="device-code" id="custDeviceCode">…</p>
       </div>
       <div class="card-box" id="custProfile">
@@ -652,10 +636,10 @@
 <script src="restaurants.js?v=30"></script>
 <script src="data-loader.js?v=30"></script>
 <script src="areas.js?v=30"></script>
-<script src="customer.js?v=49"></script>
+<script src="customer.js?v=50"></script>
 <script src="splash.js?v=4"></script>
 <script src="update.js?v=5" defer></script>
-<script src="app.js?v=69"></script>
+<script src="app.js?v=70"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
@@ -665,7 +649,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v70";
+    var CACHE = "alexfood-shell-v72";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {
