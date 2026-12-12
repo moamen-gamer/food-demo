@@ -667,8 +667,7 @@
   function renderGreeting() {
     // لو فيه حساب مسجل، الاسم والرقم في الهيدر من الحساب مش من البروفايل القديم
     var acc = (window.CUSTOMER_UI && window.CUSTOMER_UI.account) ? window.CUSTOMER_UI.account() : null;
-    var c = acc ? { name: acc.name, phone: acc.phone } : (state.customer || {});
-    if (c.phone) c.phone = String(c.phone).replace(/^\+20/, "0");
+    var c = acc ? { name: acc.name } : { name: (state.customer || {}).name };
     var full = String(c.name || "").trim();
     var first = full ? full.split(/\s+/)[0] : "";
     var nameEl = $("#greetName"), phoneEl = $("#greetPhone"), hiEl = $(".greet-hi");
@@ -676,11 +675,12 @@
       /* مسجّل باسمه: «أهلا بيك مؤمن» بدل «أهلا بيك / سجّل رقمك وعنوانك» */
       if (hiEl) hiEl.textContent = "أهلا بيك";
       if (nameEl) nameEl.textContent = first;
-      if (phoneEl) phoneEl.textContent = c.phone ? c.phone : "حسابك على الجهاز ده";
+      /* مفيش رقم موبايل في الهيدر */
+      if (phoneEl) { phoneEl.textContent = "حسابك على الجهاز ده"; phoneEl.hidden = false; }
     } else {
       if (hiEl) hiEl.textContent = "أهلا";
       if (nameEl) nameEl.textContent = "بيك";
-      if (phoneEl) phoneEl.textContent = c.phone ? c.phone : "سجّل رقمك وعنوانك";
+      if (phoneEl) { phoneEl.textContent = "سجّل رقمك وعنوانك"; phoneEl.hidden = false; }
     }
   }
 
