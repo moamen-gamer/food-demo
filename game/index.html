@@ -245,7 +245,7 @@ function resize(){
   lightGrad=ctx.createLinearGradient(0,horizon-H*0.2,0,H);
   lightGrad.addColorStop(0,'rgba(255,240,205,0.18)');
   lightGrad.addColorStop(0.42,'rgba(255,236,206,0.03)');
-  lightGrad.addColorStop(1,'rgba(24,42,58,0.20)');
+  lightGrad.addColorStop(1,'rgba(24,42,58,0.13)');
 }
 
 /* ---------- colour ---------- */
@@ -256,7 +256,7 @@ function rgb(c){return 'rgb('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+')';}
 var FOG=[228,222,204];
 function shade(base,k,dz){
   var c=[base[0]*k,base[1]*k,base[2]*k];
-  var t=Math.min(1,Math.max(0,(dz-24)/115))*0.86;
+  var t=Math.min(1,Math.max(0,(dz-45)/120))*0.62;
   if(t>0)c=mix(c,FOG,t);
   return rgb(c);
 }
@@ -332,7 +332,7 @@ function shadowAt(p,r){
   ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*0.36,0,0,6.284);ctx.fill();ctx.restore();
 }
 
-var FS={top:1.0,px:0.86,nx:0.78,pz:0.92,nz:0.70};
+var FS={top:1.02,px:0.90,nx:0.82,pz:0.94,nz:0.74};
 function drawBox(o){
   var w=o.w/2,d=o.d/2,h=o.h;
   var x0=o.x-w,x1=o.x+w,z0=o.z-d,z1=o.z+d,y0=o.y,y1=o.y+h;
@@ -730,7 +730,7 @@ function genStreet(z0,len,cent,prof){
     z+=bl+rnd(1,4);
   }
   /* street furniture along the route */
-  var n=Math.floor(len/9);
+  var n=Math.floor(len/7);
   for(var i=0;i<n;i++){
     var zz=z0+6+i*(len/n)+rnd(-2,2);
     var side=Math.random()<0.5?-1:1;
@@ -765,10 +765,10 @@ function genFork(z,cent){
   E.B(cent,0.55,z,2.2,0.25,16.4,'#4f8a5b');
   palm(cent,z-4,0.8);palm(cent,z+4,0.8);
   /* street name boards beside each lane */
-  E.PRISM(cent-5.2,0,z+3,0.12,6.2,5,'#3d4f5c');
-  E.B(cent-5.2,5.9,z+3,3.2,1.5,0.22,'#0369a1');
-  E.PRISM(cent+5.2,0,z+3,0.12,6.2,5,'#3d4f5c');
-  E.B(cent+5.2,5.9,z+3,3.2,1.5,0.22,'#0f6b3a');
+  E.PRISM(cent-5.6,0,z+3,0.12,6.4,5,'#3d4f5c');
+  E.B(cent-5.6,6.4,z+3,2.4,1.05,0.22,'#0369a1');
+  E.PRISM(cent+5.6,0,z+3,0.12,6.4,5,'#3d4f5c');
+  E.B(cent+5.6,6.4,z+3,2.4,1.05,0.22,'#0f6b3a');
 }
 
 /* ---------- district advance ---------- */
