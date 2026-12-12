@@ -259,7 +259,7 @@ function shade(base,k,dz){
 }
 
 /* ---------- camera ---------- */
-var cam={x:0,y:6.0,z:0};
+var cam={x:0,y:7.6,z:0};
 function proj(x,y,z){
   var dz=z-cam.z, s=f/dz;
   return {x:CX+(x-cam.x)*s, y:CY-(y-cam.y)*s, z:dz};
@@ -1088,7 +1088,7 @@ function startRun(){
   G.phase='play';G.t=0;G.time=90;G.score=0;G.orders=0;G.hearts=3;G.streets=0;
   G.u=0;G.targetU=0;G.z=0;G.px=0;G.lean=0;G.combo=1;G.shake=0;G.blank=0;G.speed=17;G.elapsed=0;
   plan.nextZ=34;plan.mode='street';plan.forkZ=0;curFork=null;
-  E.cam.z=-15;E.cam.x=0;E.cam.y=6.0;
+  E.cam.z=-15;E.cam.x=0;E.cam.y=7.6;
   $('startScreen').classList.remove('on');$('overScreen').classList.remove('on');
   hearts();ensureGen();
   banner('حواري إسكندرية','يلا نوصّل');
@@ -1138,7 +1138,7 @@ function update(dt){
   /* camera */
   E.cam.z=G.z-15;
   E.cam.x+=(G.px-E.cam.x)*Math.min(1,dt*6);
-  E.cam.y=6.0;
+  E.cam.y=7.6;
 
   ensureGen();
 
