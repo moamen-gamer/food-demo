@@ -274,6 +274,8 @@
         c.setAttribute("aria-selected", on ? "true" : "false");
       });
     }
+    /* فتح «طلباتي» أو الجرس = الطلبات اتشافِت */
+    if (view === "orders") markOrdersSeen();
     var target = "#" + view + (param ? "/" + param : "");
     if (location.hash === target) render();
     else location.hash = target;
@@ -1076,9 +1078,37 @@
     renderCart();
   }
 
+  /* ---------------- جرس الإشعارات: نقطة بتظهر للمتغيّر بس ---------------- */
+  var SEEN_KEY = "af_seen_orders_v1";
+  function seenMap() {
+    try { return JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function saveSeen(m) {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function orderKey(o) { return String(o && (o.id || o.number) || ""); }
+  function unseenOrders() {
+    var seen = seenMap();
+    return (state.orders || []).filter(function (o) {
+      var k = orderKey(o);
+      if (!k) return false;
+      return seen[k] !== String(o.status || "");
+    });
+  }
+  /* اتفتحت القايمة: كل اللي موجود بقى متشاف */
+  function markOrdersSeen() {
+    var seen = seenMap();
+    (state.orders || []).forEach(function (o) {
+      var k = orderKey(o);
+      if (k) seen[k] = String(o.status || "");
+    });
+    saveSeen(seen);
+    updateBadges();
+  }
+
   function updateBadges() {
     var dot = $("#bellDot");
-    if (dot) dot.hidden = !(state.orders && state.orders.length);
+    if (dot) dot.hidden = unseenOrders().length === 0;
     var n = cartCount();
     ["#cartBadge", "#tabCartBadge"].forEach(function (sel) {
       var el = $(sel);
