@@ -28,7 +28,8 @@
     deviceCode: "",
     loadErr: "",
     pickedAddrId: null,
-    addrTouched: false
+    addrTouched: false,
+    hiddenOrders: {}
   };
 
   function $(s, r) { return (r || document).querySelector(s); }
@@ -121,6 +122,7 @@
       S.addresses = data.addresses || [];
       S.orders = data.orders || [];
       render();
+      loadHidden();
       if (window.AF && window.AF.syncFavs) window.AF.syncFavs();
     }).catch(function (e) {
       var m = String((e && e.message) || "");
@@ -135,6 +137,17 @@
       setLoadErr("مش قادرين نحمّل حسابك دلوقتي — النت قطع أو السيرفر مش بيرد. بياناتك زي ما هي، جرّب تاني.");
       render();
     });
+  }
+
+  /* ---------------- طلبات اتشالت من قايمة العميل ---------------- */
+  function loadHidden() {
+    if (!S.token) { S.hiddenOrders = {}; return Promise.resolve(); }
+    return rpc("customer_hidden_ids", { p_token: S.token }).then(function (d) {
+      var map = {};
+      (Array.isArray(d) ? d : []).forEach(function (id) { map[id] = 1; });
+      S.hiddenOrders = map;
+      renderOrders();
+    }).catch(function () {});
   }
 
   /* ---------------- حساب الجهاز ---------------- */
@@ -376,6 +389,9 @@
           ? '<button class="btn btn-outline btn-sm cancel-order-btn" data-cancel-order="' + esc(o.id) + '" type="button">إلغاء الطلب</button>'
           : "") +
         '<button class="btn btn-outline btn-sm reorder-btn" data-reorder="' + esc(o.id) + '" type="button">أعد الطلب</button>' +
+        (o.status === "canceled" || o.status === "rejected"
+          ? '<button class="btn btn-outline btn-sm hide-order-btn" data-hide-order="' + esc(o.id) + '" type="button">مسح</button>'
+          : "") +
         reviewBlock(o) +
       "</li>";
   }
@@ -398,7 +414,7 @@
     var listEl = $("#ordersList");
     var emptyEl = $("#ordersEmpty");
     if (!listEl) return;
-    var remote = S.customer ? S.orders : [];
+    var remote = S.customer ? S.orders.filter(function (o) { return !S.hiddenOrders[o.id]; }) : [];
     var html;
     if (S.customer) {
       // داخل بحساب: اللي بيظهر هو اللي في النظام بس، وأي كارت قديم مش موجود في النظام بيتشال
@@ -854,6 +870,25 @@
               ? "ادخل بحسابك الأول عشان تقدر تلغي الطلب."
               : "مقدرناش نلغي الطلب دلوقتي");
           window.AF && window.AF.toast(msg);
+        });
+        return;
+      }
+      var hideBtn = e.target.closest("[data-hide-order]");
+      if (hideBtn) {
+        var hid = hideBtn.dataset.hideOrder;
+        if (!window.confirm("تمسح الطلب ده من قايمة طلباتك؟ الطلب نفسه بيفضل محفوظ عند المطعم.")) return;
+        hideBtn.disabled = true;
+        rpc("customer_hide_order", { p_token: S.token, p_order_id: hid }).then(function () {
+          S.hiddenOrders[hid] = 1;
+          S.orders = S.orders.filter(function (x) { return x.id !== hid; });
+          renderOrders();
+          window.AF && window.AF.toast("الطلب اتمسح من قايمتك");
+        }).catch(function (err) {
+          hideBtn.disabled = false;
+          var hm = String((err && err.message) || "");
+          window.AF && window.AF.toast(hm.indexOf("CANNOT_HIDE") >= 0
+            ? "الطلب ده مش ملغي أو مرفوض — مش هينفع يتمسح"
+            : (hm.indexOf("SESSION_INVALID") >= 0 ? "ادخل بحسابك الأول عشان تمسح الطلب" : "مقدرناش نمسح الطلب دلوقتي"));
         });
         return;
       }
