@@ -1462,6 +1462,8 @@ body {
 }
 .pick-chip:active { transform: scale(.97); }
 .reorder-btn { margin-top: 10px; }
+.hide-order-btn { margin-top: 10px; margin-inline-start: 6px; color: #a54747; background: transparent; border: 0; font-weight: 700; }
+.hide-order-btn:active { background: #fdeeee; }
 
 /* ===== زرار «+ إضافة عنوان» على شكل لينك (زي الشاشة المرجعية) ===== */
 .addr-add {
