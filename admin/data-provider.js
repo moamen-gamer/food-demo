@@ -650,6 +650,15 @@
       panelCustomers: function () {
         return api("/rest/v1/rpc/panel_customers", { method: "POST", body: "{}" });
       },
+      supportThreads: function () {
+        return api("/rest/v1/rpc/panel_support_threads", { method: "POST", body: "{}" });
+      },
+      supportThread: function (cid) {
+        return api("/rest/v1/rpc/panel_support_thread", { method: "POST", body: JSON.stringify({ p_customer_id: cid }) });
+      },
+      supportReply: function (cid, body) {
+        return api("/rest/v1/rpc/panel_support_reply", { method: "POST", body: JSON.stringify({ p_customer_id: cid, p_body: body }) });
+      },
       panelCustomerFind: function (q) {
         return api("/rest/v1/rpc/panel_customer_find", { method: "POST", body: JSON.stringify({ p_query: q }) });
       },
