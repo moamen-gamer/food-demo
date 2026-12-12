@@ -1584,7 +1584,6 @@
 
     $("#supportAddress").textContent = liveAreas.join("، ");
     $("#faqAreas").textContent = liveAreas.join("، ");
-    $("#supportWa").href = buildWaLink(C.whatsappNumber, "مرحبًا " + C.brandName + "، عندي سؤال بخصوص طلب.");
     $("#aboutBrand").textContent = C.brandName;
     $("#areasList").innerHTML = liveAreas.map(function (a) { return "<li>" + a + "</li>"; }).join("");
 
