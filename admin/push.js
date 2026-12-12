@@ -305,41 +305,27 @@
       if (btn) btn.disabled = false;
       return;
     }
-    /* الإذن مرفوض قبل كده: مفيش نافذة هتظهر، فبنقول الخطوات على طول */
-    if (Notification.permission === "denied") {
-      say("الإشعارات مقفولة لموقع اللوحة في كروم. سمّحها من إعدادات كروم بالخطوات اللي تحت، وبعدين اضغط الزر تاني.", "warn");
-      showHelp(true);
-      if (btn) btn.disabled = false;
-      return;
-    }
-    navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function () {
-      /* بنستنى الـworker يبقى شغال فعلًا قبل ما نشترك، وإلا الاشتراك بيرمي */
-      return navigator.serviceWorker.ready;
-    }).then(function (reg) {
-      /* الطلب جوه ضغطة الزرار نفسها، عشان كروم ما يرفضهوش تلقائيًا */
-      return Notification.requestPermission().then(function (perm) {
-        if (perm === "default") {
-          /* النافذة مظهرتش خالص: بيحصل جوه التطبيق المثبّت */
-          say("كروم مسألش عن الإشعارات. افتح اللوحة في كروم واسمح بالإشعارات من علامة القفل، وبعدين ارجع اضغط الزر تاني.", "warn");
-          showHelp(true);
-          throw new Error("pending");
-        }
-        if (perm !== "granted") {
-          say("من غير إذن الإشعارات مش هنقدر نوصلك. سمّحها من إعدادات كروم بالخطوات اللي تحت.", "warn");
-          showHelp(true);
-          throw new Error("denied");
-        }
-        showHelp(false);
-        /* لو الجهاز عنده اشتراك قديم بنعيد استخدامه بدل ما نعمل واحد جديد؛
-           كده الضغط التاني بيحدّث الصف بدل ما يتعمل اشتراك مكرر */
-        return reg.pushManager.getSubscription().then(function (existing) {
-          if (existing) return existing;
-          return reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: b64ToU8(VAPID_PUBLIC)
+    var before = Notification.permission;
+    var request;
+    try {
+      request = before === "granted" ? Promise.resolve(before) : Notification.requestPermission();
+    } catch (e) { request = Promise.reject(e); }
+    Promise.resolve(request).then(function (perm) {
+      logDiag("permission_result", { before: before, permission: perm, build: "web-direct-tap-10" });
+      if (perm !== "granted") {
+        say(perm === "denied" ? "الإشعارات مقفولة. لو فاتح تطبيق المطاعم، اسمح بالإشعارات من إعدادات أندرويد للتطبيق وافتحه تاني." : "الإذن لسه مش متاح. افتح تطبيق المطاعم واضغط تشغيل الإشعارات تاني.", "warn");
+        showHelp(true);
+        throw new Error(perm === "denied" ? "denied" : "pending");
+      }
+      showHelp(false);
+      return navigator.serviceWorker.register("sw.js", { scope: "./" })
+        .then(function () { return navigator.serviceWorker.ready; })
+        .then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (existing) {
+            if (existing) return existing;
+            return reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC)});
           });
         });
-      });
     }).then(function (sub) {
       return myRestaurant().then(function (rid) {
         if (!rid) throw new Error("الحساب ده مش مربوط بمطعم لسه، فمفيش إشعارات.");
