@@ -992,10 +992,10 @@ var NAMES={traffic:['شارع شكور','حارة المظلة','شارع الن
 function makeProfile(kind){
   kind=kind||WD.pick(['traffic','orders','dead','tip']);
   var name=WD.pick(NAMES[kind]);
-  if(kind==='traffic')return{kind:kind,name:name,len:95,orders:5,traffic:10,tags:[['زحمة','warn'],['قصير','']]};
-  if(kind==='orders')return{kind:kind,name:name,len:165,orders:14,traffic:6,tags:[['أوردرات كتير','good'],['طويل','']]};
-  if(kind==='dead')return{kind:kind,name:name,len:70,orders:2,traffic:7,tags:[['مسدود','warn'],['وقت ضايع','warn']]};
-  return{kind:kind,name:name,len:125,orders:7,traffic:7,tags:[['بقشيش ٦٠','tip'],['متوسط','']]};
+  if(kind==='traffic')return{kind:kind,name:name,len:95,orders:5,traffic:5,tags:[['زحمة','warn'],['قصير','']]};
+  if(kind==='orders')return{kind:kind,name:name,len:165,orders:14,traffic:5,tags:[['أوردرات كتير','good'],['طويل','']]};
+  if(kind==='dead')return{kind:kind,name:name,len:70,orders:2,traffic:5,tags:[['مسدود','warn'],['وقت ضايع','warn']]};
+  return{kind:kind,name:name,len:125,orders:7,traffic:5,tags:[['بقشيش ٦٠','tip'],['متوسط','']]};
 }
 
 /* ---------- generation ---------- */
@@ -1162,7 +1162,7 @@ function update(dt){
     if(it.type==='order'&&dx<1.9&&dz<1.9){it.done=true;collect(it);}
     else if(it.type==='tip'&&dx<2.1&&dz<2.1){it.done=true;collect(it);}
     else if(it.type==='wall'){if(dz<2.2){it.done=true;hitWall();}}
-    else if(it.type!=='order'&&it.type!=='tip'&&dx<it.r+0.85&&dz<1.9){it.done=true;crash(it);}
+    else if(it.type!=='order'&&it.type!=='tip'&&dx<it.r+0.55&&dz<1.7){it.done=true;crash(it);}
   }
   /* cleanup */
   if(items.length>150)items=items.filter(function(o){return !o.done&&o.z>G.z-30;});
