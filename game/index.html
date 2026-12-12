@@ -228,7 +228,7 @@ function resize(){
   H=Math.max(320,Math.round(cv.clientHeight));
   cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  f=W*0.95; CX=W*0.5; CY=H*0.42;
+  f=W*1.15; CX=W*0.5; CY=H*0.40;
   skyGrad=ctx.createLinearGradient(0,0,0,CY+40);
   skyGrad.addColorStop(0,'#1d6ba6');
   skyGrad.addColorStop(0.34,'#5cb2d8');
@@ -259,7 +259,7 @@ function shade(base,k,dz){
 }
 
 /* ---------- camera ---------- */
-var cam={x:0,y:8.5,z:0};
+var cam={x:0,y:6.0,z:0};
 function proj(x,y,z){
   var dz=z-cam.z, s=f/dz;
   return {x:CX+(x-cam.x)*s, y:CY-(y-cam.y)*s, z:dz};
@@ -1088,7 +1088,7 @@ function startRun(){
   G.phase='play';G.t=0;G.time=90;G.score=0;G.orders=0;G.hearts=3;G.streets=0;
   G.u=0;G.targetU=0;G.z=0;G.px=0;G.lean=0;G.combo=1;G.shake=0;G.blank=0;G.speed=17;G.elapsed=0;
   plan.nextZ=34;plan.mode='street';plan.forkZ=0;curFork=null;
-  E.cam.z=-12;E.cam.x=0;E.cam.y=8.5;
+  E.cam.z=-15;E.cam.x=0;E.cam.y=6.0;
   $('startScreen').classList.remove('on');$('overScreen').classList.remove('on');
   hearts();ensureGen();
   banner('حواري إسكندرية','يلا نوصّل');
@@ -1136,9 +1136,9 @@ function update(dt){
   G.lean+=((G.targetU-G.u)*2.2-G.lean)*Math.min(1,dt*8);
 
   /* camera */
-  E.cam.z=G.z-12;
+  E.cam.z=G.z-15;
   E.cam.x+=(G.px-E.cam.x)*Math.min(1,dt*6);
-  E.cam.y=8.5;
+  E.cam.y=6.0;
 
   ensureGen();
 
@@ -1233,16 +1233,16 @@ function drawAll(){
     if(p)E.shadowAt(p,Math.max(4,(it.r||1)*E.f/Math.max(2,it.z-E.cam.z)*1.1));
   }
   p=E.proj(G.px,0.02,G.z);
-  if(p)E.shadowAt(p,E.f/12*1.15);
+  if(p)E.shadowAt(p,E.f/15*1.15);
   /* objects */
   var list=[],o=E.objs;
   for(i=0;i<o.length;i++){
-    if(o[i].z<E.cam.z-12||o[i].z>E.cam.z+(LOWQ?105:140))continue;
+    if(o[i].z<E.cam.z+4||o[i].z>E.cam.z+(LOWQ?105:140))continue;
     list.push(o[i]);
   }
   for(i=0;i<items.length;i++){
     var it2=items[i];
-    if(it2.done||it2.z<E.cam.z-4||it2.z>E.cam.z+150)continue;
+    if(it2.done||it2.z<E.cam.z+4||it2.z>E.cam.z+150)continue;
     if(it2.type==='wall'){
       MD.TB(list,it2.x,0,it2.z,ROAD_HALF*2,5.4,1.4,'#b9a98c');
       MD.TB(list,it2.x,0,it2.z+0.9,ROAD_HALF*2,0.6,0.4,'#a2927a');
