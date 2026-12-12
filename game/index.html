@@ -1238,7 +1238,6 @@ function drawAll(){
   var list=[],o=E.objs;
   for(i=0;i<o.length;i++){
     if(o[i].z<E.cam.z+4||o[i].z>E.cam.z+(LOWQ?105:140))continue;
-    if(o[i].d&&(o[i].z-o[i].d/2)<E.cam.z+5)continue;
     list.push(o[i]);
   }
   for(i=0;i<items.length;i++){
