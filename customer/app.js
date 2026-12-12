@@ -1566,8 +1566,6 @@
     if (promoEl) promoEl.textContent = RESTO.length + " مطاعم في إسكندرية — توصيل للبيت";
     var addrEl = $("#addressValue");
     if (addrEl) addrEl.textContent = "البيت · " + C.address;
-    $("#supportPhoneNum").textContent = C.phoneNumber;
-    $("#supportPhone").href = "tel:" + String(C.phoneNumber).replace(/[^\d+]/g, "");
     var mailCard = $("#supportMail");
     if (mailCard) {
       var mail = String(C.supportEmail || "").trim();
