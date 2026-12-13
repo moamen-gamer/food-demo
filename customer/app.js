@@ -787,13 +787,17 @@
     bannerIdx = i;
     /* بنحرّك الشريط نفسه أفقيًا بس — scrollIntoView كان بيسحب الصفحة لفوق
        مع كل تبديل بانر (block:"nearest") فالصفحة كانت بترجع لأولها لوحدها */
-    var left = slide.offsetLeft - Math.max(0, (track.clientWidth - slide.offsetWidth) / 2);
-    if (left < 0) left = 0;
-    if (typeof track.scrollTo === "function") {
-      try { track.scrollTo({ left: left, behavior: "smooth" }); }
-      catch (e) { track.scrollLeft = left; }
-    } else {
-      track.scrollLeft = left;
+    /* بتحسب الفرق بين مركز الشريحة ومركز الشريط من الـ rects، فبتشتغل
+       في الاتجاهين (الصفحة عربي/RTL وscrollLeft فيها بالسالب) */
+    var tr = track.getBoundingClientRect(), sr = slide.getBoundingClientRect();
+    var delta = (sr.left + sr.width / 2) - (tr.left + tr.width / 2);
+    if (delta) {
+      if (typeof track.scrollBy === "function") {
+        try { track.scrollBy({ left: delta, behavior: "smooth" }); }
+        catch (e) { track.scrollLeft += delta; }
+      } else {
+        track.scrollLeft += delta;
+      }
     }
     $$("#bannerDots .banner-dot").forEach(function (d, k) { d.classList.toggle("on", k === i); });
   }
