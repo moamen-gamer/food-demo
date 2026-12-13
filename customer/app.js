@@ -328,7 +328,8 @@
   }
 
   function categoryStores(id) {
-    if (id === "all") return RESTO.slice();
+    /* قسم «مطاعم» مش بيعرض المخبوزات — ليها قسمها لوحده */
+    if (id === "all") return RESTO.filter(function (r) { return r.cuisine !== "bakery"; });
     if (id === "offers") return RESTO.filter(function (r) { return Number(r.freeDeliveryOver || 0) > 0; });
     return RESTO.filter(function (r) { return r.cuisine === id; });
   }
