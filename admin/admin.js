@@ -2072,9 +2072,9 @@
 
   /* ---------------- لغة المتجر: الكلمة على حسب نوع المحل ---------------- */
   var STORE_WORD = {
-    restaurant: { app: "سوق مصر للمطاعم", manyDef: "المطاعم", many: "مطاعم", oneDef: "المطعم", oneK: "مطعمك", oneB: "بمطعم", one: "مطعم" },
-    pharmacy:   { app: "سوق مصر للصيدليات", manyDef: "الصيدليات", many: "صيدليات", oneDef: "الصيدلية", oneK: "صيدليتك", oneB: "بصيدلية", one: "صيدلية" },
-    other:      { app: "سوق مصر للمتاجر", manyDef: "المتاجر", many: "متاجر", oneDef: "المتجر", oneK: "متجرك", oneB: "بمتجر", one: "متجر" }
+    restaurant: { app: "سوق مصر للمطاعم", manyDef: "المطاعم", many: "مطاعم", oneDef: "المطعم", oneNew: "مطعم جديد", oneK: "مطعمك", oneB: "بمطعم", one: "مطعم" },
+    pharmacy:   { app: "سوق مصر للصيدليات", manyDef: "الصيدليات", many: "صيدليات", oneDef: "الصيدلية", oneNew: "صيدلية جديدة", oneK: "صيدليتك", oneB: "بصيدلية", one: "صيدلية" },
+    other:      { app: "سوق مصر للمتاجر", manyDef: "المتاجر", many: "متاجر", oneDef: "المتجر", oneNew: "متجر جديد", oneK: "متجرك", oneB: "بمتجر", one: "متجر" }
   };
 
   function storeKind() {
@@ -2095,6 +2095,7 @@
       ["المطاعم", w.manyDef],
       ["مطاعم", w.many],
       ["المطعم", w.oneDef],
+      ["مطعم جديد", w.oneNew],
       ["مطعمك", w.oneK],
       ["بمطعم", w.oneB],
       ["مطعم", w.one]
@@ -2112,7 +2113,7 @@
     while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach(function (n) {
       var t = n.nodeValue;
-      if (!t || t.indexOf("مطعم") === -1) return;
+      if (!t || (t.indexOf("مطعم") === -1 && t.indexOf("مطاعم") === -1)) return;
       var out = t;
       pairs.forEach(function (p) { out = out.split(p[0]).join(p[1]); });
       if (out !== t) n.nodeValue = out;
@@ -2905,6 +2906,7 @@
 
   function wire() {
     bindTabs();
+    relabelStore($("#loginView"), "other");
     try { bindCreds(); } catch (e) { if (window.console) console.warn("creds:", e && e.message); }
     try { bindAccount(); } catch (e) { if (window.console) console.warn("account:", e && e.message); }
     try { bindHome(); } catch (e) { if (window.console) console.warn("home:", e && e.message); }
