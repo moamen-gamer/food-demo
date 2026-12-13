@@ -330,6 +330,8 @@
       ownerCreateAuto: function () { return Promise.reject(new Error("إنشاء حساب المالك بيشتغل على السيرفر الحقيقي بس.")); },
       ownerResetPassword: function () { return Promise.reject(new Error("مش متاح في الوضع التجريبي.")); },
       myRestaurant: function () { return Promise.resolve(null); },
+      rxFeed: function () { return Promise.resolve([]); },
+      rxSetStatus: function () { return Promise.resolve(null); },
       resetMock: function () {
         try { localStorage.removeItem(MOCK_KEY); } catch (e) {}
         return Promise.resolve();
@@ -870,6 +872,15 @@
       myRestaurant: function () {
         return api("/rest/v1/rpc/owner_my_restaurant", { method: "POST", body: "{}" })
           .then(function (res) { return res || null; });
+      },
+
+      /* صندوق الروشتات: قراءة الطلبات وتحديد إنها اترد عليها */
+      rxFeed: function (limit) {
+        return api("/rest/v1/rpc/rx_feed", { method: "POST", body: JSON.stringify({ p_limit: limit || 50 }) })
+          .then(function (res) { return res || []; });
+      },
+      rxSetStatus: function (id, status) {
+        return api("/rest/v1/rpc/rx_set_status", { method: "POST", body: JSON.stringify({ p_id: id, p_status: status || "handled" }) });
       },
 
       uploadImage: function (file) {
