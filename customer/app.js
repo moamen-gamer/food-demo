@@ -785,7 +785,16 @@
     var slide = track.children[i];
     if (!slide) return;
     bannerIdx = i;
-    if (slide.scrollIntoView) slide.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    /* بنحرّك الشريط نفسه أفقيًا بس — scrollIntoView كان بيسحب الصفحة لفوق
+       مع كل تبديل بانر (block:"nearest") فالصفحة كانت بترجع لأولها لوحدها */
+    var left = slide.offsetLeft - Math.max(0, (track.clientWidth - slide.offsetWidth) / 2);
+    if (left < 0) left = 0;
+    if (typeof track.scrollTo === "function") {
+      try { track.scrollTo({ left: left, behavior: "smooth" }); }
+      catch (e) { track.scrollLeft = left; }
+    } else {
+      track.scrollLeft = left;
+    }
     $$("#bannerDots .banner-dot").forEach(function (d, k) { d.classList.toggle("on", k === i); });
   }
 
