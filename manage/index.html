@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="../styles.css?v=22">
-<link rel="stylesheet" href="../admin/admin.css?v=60">
+<link rel="stylesheet" href="../admin/admin.css?v=61">
 </head>
 <body class="admin-body">
 
@@ -71,6 +71,7 @@
 
     <nav class="admin-tabs" id="adminTabs">
       <button class="tab-btn active" id="tabOrders" data-tab="orders">الطلبات <span class="tab-badge" id="ordersBadge" hidden>0</span></button>
+      <button class="tab-btn" id="tabRx" data-tab="rx" hidden>الروشتات</button>
       <button class="tab-btn" id="tabStats" data-tab="stats">الأرقام</button>
       <button class="tab-btn" id="tabCustomers" data-tab="customers">العملاء</button>
       <button class="tab-btn" id="tabComm" data-tab="comm">الحساب</button>
@@ -207,6 +208,21 @@
     </div>
 
     <!-- قائمة المطاعم -->
+    <!-- الروشتات -->
+    <section id="rxView" hidden>
+      <div class="admin-head">
+        <h2>الروشتات</h2>
+        <div class="head-actions">
+          <span class="muted rx-count" id="rxCount"></span>
+          <button class="link-btn" id="rxRefresh" type="button">تحديث</button>
+        </div>
+      </div>
+      <p class="muted">طلبات الروشتة اللي العملاء بعتوها من قسم «صيدليات» — الأدوية أو صورة الروشتة ورقم الموبايل.</p>
+      <ul class="rx-list" id="rxList"></ul>
+      <p class="muted" id="rxEmpty" hidden>مفيش طلبات روشتة دلوقتي.</p>
+      <div class="rx-photo-overlay" id="rxPhotoOverlay" hidden><img id="rxPhotoImg" alt="الروشتة"></div>
+    </section>
+
     <section id="restoListView">
       <div class="admin-head">
         <h2>المطاعم</h2>
@@ -824,9 +840,9 @@
 <script src="../restaurants.js?v=22"></script>
 <script src="../areas.js?v=25"></script>
 <script src="../admin/admin-config.js?v=21"></script>
-<script src="../admin/data-provider.js?v=53"></script>
+<script src="../admin/data-provider.js?v=54"></script>
 <script>window.AF_ADMIN_APP = true; window.AF_APP_ID = "admin";</script>
-<script src="../admin/admin.js?v=67"></script>
+<script src="../admin/admin.js?v=68"></script>
 <script>
 (function () {
   var btn = document.getElementById("tabSupport");
