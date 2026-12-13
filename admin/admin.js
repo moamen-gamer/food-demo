@@ -307,6 +307,8 @@
         state.restos = res[0] || [];
         state.dishes = res[1] || [];
         applyRxTab();
+        relabelStore();
+        watchStoreWords();
         renderRestos();
         updateRoleNote();
         renderOwnerShop();
@@ -2065,6 +2067,73 @@
         $("#rxPhotoImg").src = "";
       });
     }
+  }
+
+
+  /* ---------------- لغة المتجر: الكلمة على حسب نوع المحل ---------------- */
+  var STORE_WORD = {
+    restaurant: { app: "سوق مصر للمطاعم", manyDef: "المطاعم", many: "مطاعم", oneDef: "المطعم", oneK: "مطعمك", oneB: "بمطعم", one: "مطعم" },
+    pharmacy:   { app: "سوق مصر للصيدليات", manyDef: "الصيدليات", many: "صيدليات", oneDef: "الصيدلية", oneK: "صيدليتك", oneB: "بصيدلية", one: "صيدلية" },
+    other:      { app: "سوق مصر للمتاجر", manyDef: "المتاجر", many: "متاجر", oneDef: "المتجر", oneK: "متجرك", oneB: "بمتجر", one: "متجر" }
+  };
+
+  function storeKind() {
+    if (isAdminRole()) return "other";
+    var me = state.me || {};
+    if (!me.id) return "other";
+    var mine = (state.restos || []).filter(function (r) { return r.ownerId && r.ownerId === me.id; })[0];
+    var c = String((mine && mine.cuisine) || "");
+    if (c === "pharmacy") return "pharmacy";
+    if (!c || c === "supermarket" || c === "cleaning" || c === "detergents") return "other";
+    return "restaurant";
+  }
+
+  function storeWordPairs(kind) {
+    var w = STORE_WORD[kind] || STORE_WORD.other;
+    return [
+      ["سوق مصر للمطاعم", w.app],
+      ["المطاعم", w.manyDef],
+      ["مطاعم", w.many],
+      ["المطعم", w.oneDef],
+      ["مطعمك", w.oneK],
+      ["بمطعم", w.oneB],
+      ["مطعم", w.one]
+    ];
+  }
+
+  function relabelStore(root, kind) {
+    var k = kind || storeKind();
+    if (k === "restaurant") return;
+    var pairs = storeWordPairs(k);
+    var host = root || $("#appView");
+    if (!host) return;
+    var walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (n) {
+      var t = n.nodeValue;
+      if (!t || t.indexOf("مطعم") === -1) return;
+      var out = t;
+      pairs.forEach(function (p) { out = out.split(p[0]).join(p[1]); });
+      if (out !== t) n.nodeValue = out;
+    });
+    if (!root && document.title.indexOf("مطعم") > -1) {
+      var d = document.title;
+      pairs.forEach(function (p) { d = d.split(p[0]).join(p[1]); });
+      document.title = d;
+    }
+  }
+
+  var relabelTimer = null;
+  function watchStoreWords() {
+    var host = $("#appView");
+    if (!host || host.dataset.watchW) return;
+    host.dataset.watchW = "1";
+    var obs = new MutationObserver(function () {
+      if (relabelTimer) return;
+      relabelTimer = setTimeout(function () { relabelTimer = null; relabelStore(); }, 120);
+    });
+    obs.observe(host, { childList: true, subtree: true, characterData: true });
   }
 
   /* ---------------- الأحداث ---------------- */
