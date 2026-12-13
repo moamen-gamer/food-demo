@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="سوق مصر">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=61">
+<link rel="stylesheet" href="styles.css?v=62">
 </head>
 <body>
 
@@ -209,6 +209,23 @@
   </section>
 
   <!-- ===================== السلة ===================== -->
+
+  <section class="view" id="view-donate" hidden>
+    <div class="cat-topbar">
+      <button class="back-btn" id="donateBack" type="button" aria-label="رجوع للرئيسية">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <span class="cat-topbar-label">تبرع</span>
+    </div>
+
+    <div class="don-hero">
+      <span class="don-badge" id="donStatus">قريبًا</span>
+      <div class="don-hero-art"><img src="assets/cat/donate.webp" alt="" width="128" height="128" loading="eager"></div>
+      <h2 class="don-title">التبرع هيفتح قريبًا</h2>
+      <p class="don-sub">بنجهز خانة التبرع: تبرعك هيوصل لجمعية خيرية، وهتعرف اسمها والفلوس بتتصرف في إيه، وتاخد إيصال بكل تبرع.</p>
+    </div>
+  </section>
+
   <section class="view" id="view-cart" hidden>
     <div class="page-head">
       <h2>السلة</h2>
@@ -631,13 +648,13 @@
 
 <script src="config.js?v=26"></script>
 <script src="data-config.js?v=26"></script>
-<script src="restaurants.js?v=30"></script>
+<script src="restaurants.js?v=31"></script>
 <script src="data-loader.js?v=30"></script>
 <script src="areas.js?v=30"></script>
 <script src="customer.js?v=53"></script>
 <script src="splash.js?v=4"></script>
 <script src="update.js?v=6" defer></script>
-<script src="app.js?v=74"></script>
+<script src="app.js?v=75"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
@@ -647,7 +664,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v81";
+    var CACHE = "alexfood-shell-v82";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {
