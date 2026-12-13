@@ -10,7 +10,7 @@
   var RESTO = window.RESTAURANTS || [];
   var CUISINES = window.CUISINES || [{ id: "all", name: "الكل" }];
 
-  var VIEWS = ["welcome", "home", "restaurant", "category", "cart", "checkout", "orders", "support", "donate", "account"];
+  var VIEWS = ["welcome", "home", "restaurant", "category", "cart", "checkout", "orders", "support", "donate", "rx", "account"];
   var STORE = { cart: "af_cart_v2", customer: "af_customer_v1", orders: "af_orders_v2", area: "af_area_v1", favs: "af_favs_v1" };
 
   /* ---------------- أدوات مساعدة ---------------- */
@@ -300,7 +300,7 @@
     var topbar = document.querySelector(".topbar");
     if (topbar) topbar.classList.toggle("is-welcome", route.view === "welcome");
     var tabFor = (route.view === "checkout") ? "cart"
-      : (route.view === "restaurant" || route.view === "category" || route.view === "donate") ? "home"
+      : (route.view === "restaurant" || route.view === "category" || route.view === "donate" || route.view === "rx") ? "home"
       : route.view;
     $$(".tab").forEach(function (t) {
       if (t.dataset.tab === tabFor) t.setAttribute("aria-current", "page");
@@ -314,6 +314,7 @@
     if (route.view === "checkout") renderCheckout();
     if (route.view === "orders") renderOrders();
     if (route.view === "donate") renderDonate();
+    if (route.view === "rx") renderRx();
     if (route.view === "account") renderAccount();
 
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -487,10 +488,97 @@
     renderGreeting();
   }
 
+  /* ---------------- روشتة الصيدلية ---------------- */
+  var rxState = { image: "" };
+
+  function renderRx() {
+    var note = $("#rxNote");
+    if (note) { note.hidden = true; note.textContent = ""; }
+    var c = state.customer || {};
+    var phone = $("#rxPhone");
+    if (phone && c.phone) phone.value = c.phone;
+    var wrap = $("#rxPhoneWrap");
+    if (wrap) wrap.hidden = !!c.phone;
+    renderGreeting();
+  }
+
+  function rxCompress(file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var max = 1000, w = img.width, h = img.height;
+          if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
+          else if (h >= w && h > max) { w = Math.round(w * max / h); h = max; }
+          var cv = document.createElement("canvas");
+          cv.width = w; cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+          try { resolve(cv.toDataURL("image/jpeg", 0.72)); } catch (e) { reject(e); }
+        };
+        img.onerror = reject;
+        img.src = fr.result;
+      };
+      fr.onerror = reject;
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function rxSend() {
+    var cfg = window.DATA_CONFIG || {};
+    var btn = $("#rxSend"), note = $("#rxNote");
+    var txtEl = $("#rxText"), phoneEl = $("#rxPhone");
+    var text = ((txtEl && txtEl.value) || "").trim();
+    var c = state.customer || {};
+    var phone = (c.phone || (phoneEl && phoneEl.value) || "").trim();
+    if (!text && !rxState.image) { toast("اكتب اسم الدوا أو ارفع صورة الروشتة"); return; }
+    if (!phone || phone.replace(/[^0-9]/g, "").length < 10) {
+      toast("محتاجين رقم موبايلك عشان الصيدلية تكلمك");
+      if (phoneEl) phoneEl.focus();
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = "بنبعت…"; }
+    var url = String(cfg.supabaseUrl || "").replace(/\/+$/, "") + "/rest/v1/rx_requests";
+    fetch(url, {
+      method: "POST",
+      headers: {
+        "apikey": cfg.supabaseAnonKey,
+        "Authorization": "Bearer " + cfg.supabaseAnonKey,
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        customer_name: c.name || "",
+        customer_phone: phone,
+        area_id: state.area || "",
+        note: text,
+        image_data: rxState.image || null,
+        status: "new"
+      })
+    }).then(function (res) {
+      if (!res.ok) return res.text().then(function (t) { throw new Error(t); });
+      return true;
+    }).then(function () {
+      rxState = { image: "" };
+      if (txtEl) txtEl.value = "";
+      var f = $("#rxFile"); if (f) f.value = "";
+      var prev = $("#rxPreview"); if (prev) { prev.hidden = true; prev.removeAttribute("src"); }
+      var fn = $("#rxFileName"); if (fn) fn.textContent = "";
+      if (note) { note.hidden = false; note.textContent = "وصلت للصيدلية — هيتواصلوا معاك على " + phone + "."; }
+      toast("اتبعتت للصيدلية");
+    }).catch(function () {
+      if (note) { note.hidden = false; note.textContent = "معرفناش نبعت الطلب. جرّب تاني بعد شوية."; }
+    }).then(function () {
+      if (btn) { btn.disabled = false; btn.textContent = "ابعت للصيدلية"; }
+    });
+  }
+
   function renderCategory(id) {
     var cat = categoryById(id);
     if (!cat) { location.hash = "#home"; return; }
     var isOffers = id === "offers";
+    var rxEntryEl = $("#rxEntry");
+    if (rxEntryEl) rxEntryEl.hidden = id !== "pharmacy";
     var title = id === "all" ? "مطاعم" : cat.name;
     $("#catPageTitle").textContent = title;
     var art = $("#catHeroArt");
@@ -847,6 +935,8 @@
     if (!wrap) return;
     var list = RESTO.slice();
     var sections = [
+      /* المتاجر الفاتحة دلوقتي — لو مفيش ولا واحد القسم بيتشال لوحده */
+      { id: "open", title: "متاح دلوقتي", items: list.filter(function (r) { return isOpenNow(r); }) },
       { id: "favs", title: "المفضلة", items: list.filter(function (r) { return isFav(r.id); }) },
       { id: "popular", title: "الأكثر طلباً", items: list.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }) },
       { id: "fast", title: "توصيل سريع", items: list.slice().sort(function (a, b) { return deliveryMinutes(a) - deliveryMinutes(b); }) },
@@ -1714,6 +1804,24 @@
     // صفحة القسم: رجوع + فتح متجر + مفضلة + ترتيب + بحث + «شوف كل المطاعم»
     var catBack = $("#catBack");
     if (catBack) catBack.addEventListener("click", function () { go("home"); });
+    var rxEntryBtn = $("#rxEntry");
+    if (rxEntryBtn) rxEntryBtn.addEventListener("click", function () { go("rx"); });
+    var rxBack = $("#rxBack");
+    if (rxBack) rxBack.addEventListener("click", function () { go("category", "pharmacy"); });
+    var rxPick = $("#rxPick"), rxFileEl = $("#rxFile");
+    if (rxPick && rxFileEl) rxPick.addEventListener("click", function () { rxFileEl.click(); });
+    if (rxFileEl) rxFileEl.addEventListener("change", function () {
+      var f = rxFileEl.files && rxFileEl.files[0];
+      if (!f) return;
+      var fn = $("#rxFileName"); if (fn) fn.textContent = f.name || "صورة";
+      rxCompress(f).then(function (data) {
+        rxState.image = data;
+        var prev = $("#rxPreview");
+        if (prev) { prev.src = data; prev.hidden = false; }
+      }).catch(function () { toast("مقدرناش نقرا الصورة، جرّب صورة تانية"); });
+    });
+    var rxSendBtn = $("#rxSend");
+    if (rxSendBtn) rxSendBtn.addEventListener("click", rxSend);
     var donBack = $("#donateBack");
     if (donBack) donBack.addEventListener("click", function () { go("home"); });
     var donSupport = $("#donateSupport");
