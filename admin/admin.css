@@ -1310,3 +1310,25 @@ select.order-search { appearance: none; background-image: none; }
 .lockup-lg .lockup-pin { width: 46px; }
 .lockup-lg .lockup-txt b { font-size: 30px; }
 .lockup-lg .lockup-txt i { font-size: 15px; }
+
+/* ===== الروشتات (طلبات قسم صيدليات) ===== */
+.rx-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.rx-item { background: #fff; border: 1px solid #e8edf4; border-radius: 16px; padding: 12px 14px; box-shadow: 0 6px 16px rgba(20, 40, 80, .06); }
+.rx-item.done { background: #f7fbf8; border-color: #dbeade; }
+.rx-top { display: flex; align-items: center; gap: 8px; }
+.rx-who { font-weight: 700; font-size: 15px; color: #16233a; }
+.rx-chip { margin-inline-start: auto; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+.rx-chip.new { background: #fff3e0; color: #b25c00; }
+.rx-chip.ok { background: #e7f6ec; color: #1b7a3d; }
+.rx-note { margin: 8px 0 10px; font-size: 15px; line-height: 1.6; color: #22314d; white-space: pre-wrap; }
+.rx-thumb { display: block; padding: 0; border: 1px solid #e2e9f2; background: #f6f9fd; border-radius: 12px; overflow: hidden; width: 100%; max-width: 200px; margin: 0 0 10px; cursor: zoom-in; }
+.rx-thumb img { display: block; width: 100%; height: auto; }
+.rx-foot { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #5b6b85; }
+.rx-phone { color: #1266d6; font-weight: 700; text-decoration: none; direction: ltr; }
+.rx-time { margin-inline-start: auto; }
+.rx-actions { display: flex; gap: 8px; margin-top: 10px; }
+.rx-actions .btn { flex: 1; text-align: center; }
+.rx-count { font-size: 13px; }
+.rx-photo-overlay { position: fixed; inset: 0; background: rgba(8, 16, 28, .86); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.rx-photo-overlay[hidden] { display: none; }
+.rx-photo-overlay img { max-width: 100%; max-height: 100%; border-radius: 12px; }
