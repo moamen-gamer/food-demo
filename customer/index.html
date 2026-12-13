@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="سوق مصر">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=62">
+<link rel="stylesheet" href="styles.css?v=63">
 </head>
 <body>
 
@@ -210,6 +210,39 @@
 
   <!-- ===================== السلة ===================== -->
 
+  <section class="view" id="view-rx" hidden>
+    <div class="cat-topbar">
+      <button class="back-btn" id="rxBack" type="button" aria-label="رجوع للصيدليات">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <span class="cat-topbar-label">روشتة</span>
+    </div>
+
+    <div class="rx-hero">
+      <h2 class="rx-title">اكتب الأدوية أو ارفع الروشتة</h2>
+      <p class="rx-sub">ابعتلنا أسماء الأدوية أو صورة الروشتة، والصيدلية هترد عليك بالمتاح والسعر.</p>
+    </div>
+
+    <div class="rx-card">
+      <textarea class="rx-text" id="rxText" rows="4" placeholder="مثال: بنادول ٥٠٠، فيتامين سي، شراب كحة للأطفال"></textarea>
+
+      <div class="rx-photo-row">
+        <input id="rxFile" type="file" accept="image/*" hidden>
+        <button class="btn btn-outline rx-pick" id="rxPick" type="button">📷 ارفع صورة الروشتة</button>
+        <span class="rx-file-name" id="rxFileName"></span>
+      </div>
+      <img class="rx-preview" id="rxPreview" alt="" hidden>
+
+      <label class="rx-phone-wrap" id="rxPhoneWrap">
+        <span>رقم موبايلك</span>
+        <input id="rxPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </label>
+
+      <button class="btn btn-primary rx-send" id="rxSend" type="button">ابعت للصيدلية</button>
+      <p class="rx-note" id="rxNote" hidden></p>
+    </div>
+  </section>
+
   <section class="view" id="view-donate" hidden>
     <div class="cat-topbar">
       <button class="back-btn" id="donateBack" type="button" aria-label="رجوع للرئيسية">
@@ -387,6 +420,15 @@
       </div>
       <div class="cat-hero-art"><img id="catHeroArt" src="assets/cat/all.webp" alt="" width="96" height="96" loading="eager"></div>
     </div>
+
+    <button class="rx-entry" id="rxEntry" type="button" hidden>
+      <span class="rx-entry-ico">💊</span>
+      <span class="rx-entry-body">
+        <b>عندك روشتة؟</b>
+        <i>اكتب الأدوية أو ارفع صورة الروشتة والصيدلية ترد عليك</i>
+      </span>
+      <span class="rx-entry-go">›</span>
+    </button>
 
     <div class="cat-controls" id="catControls" hidden>
       <div class="cat-chips" id="catChips" role="tablist" aria-label="ترتيب المتاجر">
@@ -654,7 +696,7 @@
 <script src="customer.js?v=53"></script>
 <script src="splash.js?v=4"></script>
 <script src="update.js?v=6" defer></script>
-<script src="app.js?v=80"></script>
+<script src="app.js?v=81"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
@@ -664,7 +706,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v87";
+    var CACHE = "alexfood-shell-v88";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {
