@@ -709,7 +709,7 @@
     herbs: "assets/cat/herbs.webp",
     butcher: "assets/cat/butcher.webp",
     bakery: "assets/cat/bakery.svg",
-    donate: "assets/cat/donate.svg",
+    donate: "assets/cat/donate.svg?v=2",
     offers: "assets/cat/offers.webp"
   };
 
