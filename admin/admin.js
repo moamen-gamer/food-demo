@@ -14,7 +14,7 @@
                 knownOrders: {}, pollTimer: null, notifyOn: false, stats: null, customers: null, comm: null, commPeriod: 'month', settings: null, statsPeriod: 'month', dishOptions: [],
                 reviews: [], revFilter: "", custQuery: "", restoStats: {}, monthComm: null,
                 activity: [], actRestaurant: "", actKind: "", actFrom: "", actTo: "", restoDetail: null, restoDetailId: "",
-                courierOn: null };
+                courierOn: null, rx: [] };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -281,6 +281,7 @@
       b.classList.toggle("active", b.dataset.tab === "orders" && startSec === "orders");
     });
     showSection(startSec);
+    applyRxTab();
     if (startSec === "orders") loadOrders();
     loadCourierBoard(true);
     updateRoleNote();
@@ -305,6 +306,7 @@
       .then(function (res) {
         state.restos = res[0] || [];
         state.dishes = res[1] || [];
+        applyRxTab();
         renderRestos();
         updateRoleNote();
         renderOwnerShop();
@@ -1450,6 +1452,7 @@
         if (newCount() > 0 && Date.now() - lastBeepAt > (state.repeatMs || 60000)) beep(2);
       });
       if ($("#courierView") && !$("#courierView").hidden) loadCourierBoard(true);
+      if ($("#rxView") && !$("#rxView").hidden) loadRx(true);
     }, state.pollMs || 15000);
   }
 
@@ -1914,6 +1917,7 @@
     if (!isAdminRole() && name === "settings" && $("#myAccountView")) $("#myAccountView").hidden = false;
     $("#restoListView").hidden = name !== "restos";
     $("#restoFormView").hidden = name !== "restoForm";
+    if ($("#rxView")) $("#rxView").hidden = name !== "rx";
     $("#dishesView").hidden = name !== "dishes";
     window.scrollTo({ top: 0, behavior: "auto" });
   }
@@ -1944,6 +1948,125 @@
     }).catch(function (e) { toast("مقدرناش نجيب السجل: " + e.message); });
   }
 
+
+  /* ---------------- الروشتات (طلبات قسم صيدليات) ---------------- */
+  function rxAllowed() {
+    if (isAdminRole()) return true;
+    var me = state.me || {};
+    if (!me.id) return false;
+    return (state.restos || []).some(function (r) {
+      return r.ownerId && r.ownerId === me.id && r.cuisine === "pharmacy";
+    });
+  }
+
+  function applyRxTab() {
+    var b = $("#tabRx");
+    if (!b) return;
+    b.hidden = !rxAllowed();
+  }
+
+  function rxAgo(iso) {
+    if (!iso) return "";
+    var t = new Date(iso).getTime();
+    if (!t) return "";
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "دلوقتي";
+    if (m < 60) return "من " + m + " دقيقة";
+    var h = Math.round(m / 60);
+    if (h < 24) return "من " + h + " ساعة";
+    var d = Math.round(h / 24);
+    if (d === 1) return "امبارح";
+    if (d < 7) return "من " + d + " يوم";
+    return dateShort(iso);
+  }
+
+  function rxCard(r) {
+    var done = r.status === "handled";
+    var phone = String(r.customer_phone || "");
+    var wa = phone.replace(/[^0-9]/g, "");
+    if (wa.charAt(0) === "0") wa = "20" + wa.slice(1);
+    var who = r.customer_name || phone || "عميل";
+    var img = r.image_data
+      ? '<button class="rx-thumb" type="button" data-rx-photo="' + esc(r.id) + '" aria-label="صورة الروشتة"><img src="' + r.image_data + '" alt="الروشتة"></button>'
+      : "";
+    return '<li class="rx-item' + (done ? " done" : "") + '" data-id="' + esc(r.id) + '">' +
+      '<div class="rx-top"><span class="rx-who">' + esc(who) + '</span>' +
+        '<span class="rx-chip ' + (done ? "ok" : "new") + '">' + (done ? "تم الرد" : "جديد") + "</span></div>" +
+      '<p class="rx-note">' + esc(r.note || "—") + "</p>" + img +
+      '<div class="rx-foot"><a class="rx-phone" href="tel:' + esc(phone) + '">' + esc(phone) + "</a>" +
+        '<span class="rx-time">' + esc(rxAgo(r.created_at)) + "</span></div>" +
+      '<div class="rx-actions">' +
+        '<a class="btn btn-sm btn-outline" href="tel:' + esc(phone) + '">اتصال</a>' +
+        (wa ? '<a class="btn btn-sm btn-outline" href="https://wa.me/' + wa + '" target="_blank" rel="noopener">واتساب</a>' : "") +
+        '<button class="btn btn-sm btn-primary" type="button" data-rx-done="' + esc(r.id) + '"' +
+          (done ? " disabled" : "") + ">تم الرد</button>" +
+      "</div></li>";
+  }
+
+  function renderRx() {
+    var list = $("#rxList");
+    if (!list) return;
+    var rows = state.rx || [];
+    list.innerHTML = rows.map(rxCard).join("");
+    if ($("#rxEmpty")) $("#rxEmpty").hidden = rows.length > 0;
+    if ($("#rxCount")) $("#rxCount").textContent = rows.length ? rows.length + " طلب" : "";
+  }
+
+  function loadRx(silent) {
+    if (!rxAllowed()) return Promise.resolve();
+    return provider.rxFeed(50).then(function (rows) {
+      state.rx = rows || [];
+      renderRx();
+    }).catch(function (e) {
+      if (!silent) toast("مشكلة في تحميل الروشتات: " + e.message);
+    });
+  }
+
+  function rxMarkDone(id, btn) {
+    if (btn) btn.disabled = true;
+    provider.rxSetStatus(id, "handled").then(function () {
+      toast("اتعلّم إنه اترد عليه");
+      return loadRx(true);
+    }).catch(function (e) {
+      if (btn) btn.disabled = false;
+      toast("مقدرناش نحدّث الطلب: " + e.message);
+    });
+  }
+
+  function rxPhotoOpen(id) {
+    var r = (state.rx || []).filter(function (x) { return String(x.id) === String(id); })[0];
+    var ov = $("#rxPhotoOverlay");
+    if (!r || !r.image_data || !ov) return;
+    $("#rxPhotoImg").src = r.image_data;
+    ov.hidden = false;
+  }
+
+  function bindRx() {
+    var list = $("#rxList");
+    if (list && !list.dataset.bound) {
+      list.dataset.bound = "1";
+      list.addEventListener("click", function (e) {
+        var done = e.target.closest("[data-rx-done]");
+        if (done) { rxMarkDone(done.dataset.rxDone, done); return; }
+        var ph = e.target.closest("[data-rx-photo]");
+        if (ph) rxPhotoOpen(ph.dataset.rxPhoto);
+      });
+    }
+    var rf = $("#rxRefresh");
+    if (rf && !rf.dataset.bound) {
+      rf.dataset.bound = "1";
+      rf.addEventListener("click", function () { loadRx(false); });
+    }
+    var ov = $("#rxPhotoOverlay");
+    if (ov && !ov.dataset.bound) {
+      ov.dataset.bound = "1";
+      ov.addEventListener("click", function () {
+        ov.hidden = true;
+        $("#rxPhotoImg").src = "";
+      });
+    }
+  }
+
   /* ---------------- الأحداث ---------------- */
   function bindTabs() {
     var nav = $("#adminTabs");
@@ -1955,6 +2078,7 @@
       $$("#adminTabs .tab-btn").forEach(function (x) { x.classList.toggle("active", x === b); });
       var t = b.dataset.tab;
       if (t === "orders") { showSection("orders"); loadOrders(); }
+      else if (t === "rx") { showSection("rx"); bindRx(); loadRx(false); }
       else if (t === "courier") {
         if (state.courierOn !== true) { toast("خدمة طلب المندوب متوقفة دلوقتي"); return; }
         showSection("courier"); loadCourierBoard();
