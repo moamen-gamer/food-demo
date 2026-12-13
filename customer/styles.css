@@ -2210,3 +2210,53 @@ body {
 }
 
 /* deploy-retry trigger: 20261213T204746Z */
+
+/* ---------------- متاح دلوقتي + روشتة الصيدلية ---------------- */
+.rx-entry {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 12px 14px; margin: 0 0 12px;
+  border: 1px solid #cfe8f7; border-radius: 20px;
+  background: linear-gradient(135deg, #e9f7ff 0%, #f7fcff 65%, #ffffff 100%);
+  box-shadow: 0 8px 20px rgba(2, 132, 199, .10);
+  font: inherit; text-align: start; color: #0e3c53; cursor: pointer;
+}
+.rx-entry:active { transform: scale(.99); }
+.rx-entry-ico { font-size: 22px; line-height: 1; }
+.rx-entry-body { display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; }
+.rx-entry-body b { font-size: 14px; font-weight: 800; }
+.rx-entry-body i { font-size: 12px; font-style: normal; color: #5b7889; line-height: 1.6; }
+.rx-entry-go { color: var(--brand); font-size: 20px; font-weight: 800; }
+
+.rx-hero {
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: linear-gradient(150deg, #e6f6fe 0%, #f6fcff 60%, #ffffff 100%);
+  border: 1px solid var(--brand-100);
+  box-shadow: 0 10px 26px rgba(2, 132, 199, .09);
+  margin-bottom: 12px;
+}
+.rx-title { font-size: 18px; font-weight: 800; margin: 0 0 6px; color: var(--ink); }
+.rx-sub { font-size: 13px; line-height: 1.75; color: #4a6a7d; margin: 0; }
+
+.rx-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+  padding: 14px; box-shadow: 0 6px 16px rgba(20, 110, 160, .06);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.rx-text {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 96px;
+  padding: 12px; border-radius: 14px; border: 1px solid #d7e9f4;
+  font: inherit; font-size: 14px; line-height: 1.7; color: var(--ink); background: #f9fdff;
+}
+.rx-text:focus { outline: 2px solid #9fd8f5; outline-offset: 1px; }
+.rx-photo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rx-pick { padding: 10px 14px; font-size: 13px; }
+.rx-file-name { font-size: 12px; color: #6b8494; }
+.rx-preview { width: 100%; max-height: 220px; object-fit: contain; border-radius: 14px; border: 1px solid #e4f1f9; background: #f7fbfe; }
+.rx-phone-wrap { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800; color: var(--ink); }
+.rx-phone-wrap input {
+  padding: 12px; border-radius: 14px; border: 1px solid #d7e9f4;
+  font: inherit; font-size: 15px; background: #f9fdff; color: var(--ink);
+}
+.rx-send { width: 100%; }
+.rx-note { margin: 0; font-size: 13px; line-height: 1.7; color: #0b6b3a; background: #eafaf1; border: 1px solid #bfe9d2; padding: 10px 12px; border-radius: 12px; }
