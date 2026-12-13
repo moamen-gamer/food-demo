@@ -1327,7 +1327,7 @@ select.order-search { appearance: none; background-image: none; }
 .rx-phone { color: #1266d6; font-weight: 700; text-decoration: none; direction: ltr; }
 .rx-time { margin-inline-start: auto; }
 .rx-actions { display: flex; gap: 8px; margin-top: 10px; }
-.rx-actions .btn { flex: 1; text-align: center; }
+.rx-actions .btn { flex: 1; text-align: center; white-space: nowrap; }
 .rx-count { font-size: 13px; }
 .rx-photo-overlay { position: fixed; inset: 0; background: rgba(8, 16, 28, .86); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .rx-photo-overlay[hidden] { display: none; }
