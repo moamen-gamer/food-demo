@@ -436,9 +436,11 @@
   }
 
   /* رسمة قسم المتجر (شفافة) — خضار لمحل خضار، لحمة للجزارة، شاورما للساندويتش */
+  /* أقسام ليها رسمة 3D في cat3d — الباقي بيرجع لصورة القسم العادية */
+  var CAT_ART_3D = { all: 1, veg: 1, supermarket: 1, sandwich: 1, grill: 1, pizza: 1, burger: 1, pharmacy: 1, cleaning: 1, herbs: 1, butcher: 1, offers: 1 };
   function categoryArt3d(r) {
     var c = (r && r.cuisine) || "";
-    return CAT_ART[c] ? "assets/cat3d/" + c + ".webp?v=2" : "";
+    return (CAT_ART[c] && CAT_ART_3D[c]) ? "assets/cat3d/" + c + ".webp?v=2" : "";
   }
 
   function storeArtIsFlat(r) {
@@ -480,7 +482,7 @@
   /* ---------------- صفحة التبرع (قيد التجهيز) ---------------- */
   function renderDonate() {
     var badge = $("#donStatus");
-    if (badge) badge.textContent = "قيد التجهيز";
+    if (badge) badge.textContent = "قريبًا";
     renderGreeting();
   }
 
