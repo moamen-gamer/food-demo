@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="سوق مصر">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-<link rel="stylesheet" href="styles.css?v=63">
+<link rel="stylesheet" href="styles.css?v=64">
 </head>
 <body>
 
@@ -220,7 +220,7 @@
 
     <div class="rx-hero">
       <h2 class="rx-title">اكتب الأدوية أو ارفع الروشتة</h2>
-      <p class="rx-sub">ابعتلنا أسماء الأدوية أو صورة الروشتة، والصيدلية هترد عليك بالمتاح والسعر.</p>
+      <p class="rx-sub">هنا تقدر تكتب أسماء الأدوية أو ترفع صورة الروشتة، وأول ما تنضم صيدلية للقسم هنفعّل الإرسال.</p>
     </div>
 
     <div class="rx-card">
@@ -238,7 +238,8 @@
         <input id="rxPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
       </label>
 
-      <button class="btn btn-primary rx-send" id="rxSend" type="button">ابعت للصيدلية</button>
+      <p class="rx-closed" id="rxClosed">الإرسال مقفول دلوقتي: مفيش صيدلية مسجلة في سوق مصر لسه. أول ما تنضم صيدلية هنفعّل الإرسال هنا.</p>
+      <button class="btn btn-primary rx-send" id="rxSend" type="button" disabled>ابعت للصيدلية</button>
       <p class="rx-note" id="rxNote" hidden></p>
     </div>
   </section>
@@ -255,7 +256,7 @@
       <span class="don-badge" id="donStatus">قريبًا</span>
       <div class="don-hero-art"><img src="assets/cat/donate.svg?v=2" alt="" width="128" height="128" loading="eager"></div>
       <h2 class="don-title">التبرع هيفتح قريبًا</h2>
-      <p class="don-sub">بنجهز خانة التبرع: تبرعك هيوصل لجمعية خيرية، وهتعرف اسمها والفلوس بتتصرف في إيه، وتاخد إيصال بكل تبرع.</p>
+      <p class="don-sub">بنجهز خانة التبرع. لسه بنختار الجهة اللي التبرعات هتوصلها، وأول ما تتحدد هنكتب هنا هي مين والفلوس بتتصرف في إيه.</p>
     </div>
   </section>
 
@@ -696,7 +697,7 @@
 <script src="customer.js?v=53"></script>
 <script src="splash.js?v=4"></script>
 <script src="update.js?v=6" defer></script>
-<script src="app.js?v=81"></script>
+<script src="app.js?v=82"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
      كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
@@ -706,7 +707,7 @@
     if (!("serviceWorker" in navigator)) return;
 
     var SW_URL = "sw-v10.js";
-    var CACHE = "alexfood-shell-v88";
+    var CACHE = "alexfood-shell-v89";
     var RELOAD_KEY = "sw-rescue-v10";
 
     function clearOldCaches() {
