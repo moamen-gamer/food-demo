@@ -490,6 +490,9 @@
 
   /* ---------------- روشتة الصيدلية ---------------- */
   var rxState = { image: "" };
+  /* الإرسال مقفول لحد ما تنضم صيدلية حقيقية — مفيش صيدلية مسجلة على المنصة لسه */
+  var RX_SEND_OPEN = false;
+  var RX_CLOSED_TEXT = "الإرسال مقفول دلوقتي: مفيش صيدلية مسجلة في سوق مصر لسه. أول ما تنضم صيدلية هنفعّل الإرسال هنا.";
 
   function renderRx() {
     var note = $("#rxNote");
@@ -527,6 +530,11 @@
   function rxSend() {
     var cfg = window.DATA_CONFIG || {};
     var btn = $("#rxSend"), note = $("#rxNote");
+    if (RX_SEND_OPEN !== true) {
+      if (note) { note.hidden = false; note.textContent = RX_CLOSED_TEXT; }
+      toast("الإرسال لسه مقفول — مفيش صيدلية مسجلة لحد دلوقتي");
+      return;
+    }
     var txtEl = $("#rxText"), phoneEl = $("#rxPhone");
     var text = ((txtEl && txtEl.value) || "").trim();
     var c = state.customer || {};
@@ -934,14 +942,16 @@
     var wrap = $("#rails");
     if (!wrap) return;
     var list = RESTO.slice();
+    /* المخبوزات التجريبية تفضل في قسم مخبوزات بس، مش في شرايط الرئيسية */
+    var railList = list.filter(function (r) { return r.id !== "bakery-shamy"; });
     var sections = [
       /* المتاجر الفاتحة دلوقتي — لو مفيش ولا واحد القسم بيتشال لوحده */
       { id: "open", title: "متاح دلوقتي", items: list.filter(function (r) { return isOpenNow(r); }) },
       { id: "favs", title: "المفضلة", items: list.filter(function (r) { return isFav(r.id); }) },
-      { id: "popular", title: "الأكثر طلباً", items: list.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }) },
-      { id: "fast", title: "توصيل سريع", items: list.slice().sort(function (a, b) { return deliveryMinutes(a) - deliveryMinutes(b); }) },
-      { id: "new", title: "جديد", items: list.slice().sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")) || (b.sortOrder || 0) - (a.sortOrder || 0); }) },
-      { id: "offers", title: "عروض وتوصيل مجاني", items: list.filter(function (r) { return r.freeDeliveryOver; }).sort(function (a, b) { return (a.freeDeliveryOver || 0) - (b.freeDeliveryOver || 0); }) }
+      { id: "popular", title: "الأكثر طلباً", items: railList.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); }) },
+      { id: "fast", title: "توصيل سريع", items: railList.slice().sort(function (a, b) { return deliveryMinutes(a) - deliveryMinutes(b); }) },
+      { id: "new", title: "جديد", items: railList.slice().sort(function (a, b) { return String(b.createdAt || "").localeCompare(String(a.createdAt || "")) || (b.sortOrder || 0) - (a.sortOrder || 0); }) },
+      { id: "offers", title: "عروض وتوصيل مجاني", items: railList.filter(function (r) { return r.freeDeliveryOver; }).sort(function (a, b) { return (a.freeDeliveryOver || 0) - (b.freeDeliveryOver || 0); }) }
     ];
     wrap.innerHTML = sections.filter(function (sec) { return sec.items.length; }).map(function (sec) {
       return '<section class="rail" id="rail-' + sec.id + '">' +
