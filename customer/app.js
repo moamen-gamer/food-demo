@@ -839,9 +839,12 @@
   function bannerSlides() {
     var list = RESTO.slice();
     if (!list.length) return [];
-    var top = list.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); })[0];
-    var fast = list.slice().sort(function (a, b) { return deliveryMinutes(a) - deliveryMinutes(b); })[0];
-    var free = list.filter(function (r) { return r.freeDeliveryOver; })
+    /* المخبوزات التجريبية مش بتظهر في بانر الرئيسية — الباقي زي ما هو */
+    var featured = list.filter(function (r) { return r.id !== "bakery-shamy"; });
+    if (!featured.length) return [];
+    var top = featured.slice().sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); })[0];
+    var fast = featured.slice().sort(function (a, b) { return deliveryMinutes(a) - deliveryMinutes(b); })[0];
+    var free = featured.filter(function (r) { return r.freeDeliveryOver; })
       .sort(function (a, b) { return (a.freeDeliveryOver || 0) - (b.freeDeliveryOver || 0); })[0];
     return [
       { cls: "b1", kicker: "", title: free ? free.name : "مطاعم إسكندرية", sub: free ? "توصيل مجاني فوق " + money(free.freeDeliveryOver) : "اطلب ووصلك للبيت", resto: free ? free.id : "", art: slideArt(free) },
