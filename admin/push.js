@@ -11,7 +11,7 @@
      لسه شايل نسخة قديمة من صفحة العميل. */
   var PUSH_SW = "sw-v10.js";
   var PUSH_SCOPE = "./push/";
-  var BUILD = "web-subscription-sync-12";
+  var BUILD = "web-subscription-sync-13";
 
   function $(s) { return document.querySelector(s); }
   function statusEl() { return $("#pushStatus"); }
@@ -109,6 +109,42 @@
       if (!Array.isArray(rows) || !rows.length) throw new Error("الاشتراك ماتسجلش على السيرفر. اضغط الزر تاني.");
       return rows[0];
     });
+  }
+
+  /* بنخزّن رقم المطعم في IndexedDB عشان الـworker نفسه يقدر يصلّح الاشتراك
+     لو كروم غيّر اشتراك الدفع واللوحة مقفولة. الكاش بيتمسح من صفحة العميل،
+     فمش بنستخدم الكاش هنا. */
+  function metaSet(k, v) {
+    try {
+      return new Promise(function (resolve) {
+        var r = indexedDB.open("af-push-meta", 1);
+        r.onupgradeneeded = function () { try { r.result.createObjectStore("kv"); } catch (e) {} };
+        r.onsuccess = function () {
+          try {
+            var t = r.result.transaction("kv", "readwrite");
+            t.objectStore("kv").put(v, k);
+            t.oncomplete = function () { resolve(true); };
+            t.onerror = function () { resolve(false); };
+          } catch (e) { resolve(false); }
+        };
+        r.onerror = function () { resolve(false); };
+      });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
+  /* تشخيص البيئة: إيه التسجيلات الموجودة وإيه حالة الإذن — عشان نعرف
+     الاشتراك بيتمسح بسبب إلغاء تسجيل ولا كروم نفسه شاله. */
+  function logEnv(reason) {
+    try {
+      if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistrations) return;
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        var list = regs.map(function (r) {
+          var w = r.active || r.waiting || r.installing;
+          return String(r.scope || "").replace(location.origin + "/food-demo/", "") + "|" + String((w && w.scriptURL) || "none").split("/").pop();
+        });
+        logDiag("env", { reason: reason, permission: (window.Notification && Notification.permission) || "?", regs: list.join(" , ").slice(0, 220) });
+      }).catch(function () {});
+    } catch (e) {}
   }
 
   function showTest(on) {
@@ -288,6 +324,7 @@
         if (saved.restaurant_id !== rid) throw new Error("الاشتراك مش مربوط بالمطعم الحالي.");
         logDiag("device_state", {permission: Notification.permission, registered: true,
           restaurant_id: rid, rows: 1, reason: reason, build: BUILD});
+        metaSet("restaurant_id", rid);
         say("الإشعارات شغالة على الجهاز ده.", "ok");
         showTest(true);
         diag("الاشتراك: محفوظ على السيرفر" + (saved.last_ok_at ? " · آخر إرسال وصل" : ""));
@@ -349,6 +386,7 @@
     if ($("#pushSelfTest")) $("#pushSelfTest").addEventListener("click", selfTest);
     if ($("#pushCopy")) $("#pushCopy").addEventListener("click", copyOrigin);
     showHelp(false);
+    logEnv("launch");
     refresh("launch");
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") refresh("resume");
