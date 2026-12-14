@@ -5,6 +5,13 @@
   var cfg = window.ADMIN_CONFIG || {};
   var SB = cfg.supabaseUrl || "";
   var KEY = cfg.supabaseAnonKey || "";
+  /* اسم worker الإشعارات. الاسم لازم يحتوي «sw-v10.js» بالحرف: صفحة العميل
+     القديمة كانت بتلغي كل worker على الدومين اسمه مش sw-v10.js، وإلغاء
+     التسجيل بيمسح اشتراك الإشعارات. بالاسم ده الاشتراك بينجو حتى لو الجهاز
+     لسه شايل نسخة قديمة من صفحة العميل. */
+  var PUSH_SW = "sw-v10.js";
+  var PUSH_SCOPE = "./push/";
+  var BUILD = "web-subscription-sync-12";
 
   function $(s) { return document.querySelector(s); }
   function statusEl() { return $("#pushStatus"); }
@@ -245,6 +252,22 @@
   }
 
   var syncInFlight;
+
+  /* بنستنى الـworker الجديد يخلص تفعيل قبل ما نطلب منه اشتراك */
+  function activeRegistration(reg) {
+    if (reg.active) return Promise.resolve(reg);
+    var w = reg.installing || reg.waiting;
+    if (!w) return Promise.resolve(reg);
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin() { if (!done) { done = true; resolve(reg); } }
+      w.addEventListener("statechange", function () {
+        if (w.state === "activated" || w.state === "redundant") fin();
+      });
+      setTimeout(fin, 5000);
+    });
+  }
+
   function browserSubscription(reg) {
     return reg.pushManager.getSubscription().then(function (sub) {
       return sub || reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC)});
@@ -255,8 +278,8 @@
     if (syncInFlight) return syncInFlight;
     syncInFlight = myRestaurant().then(function (rid) {
       if (!rid) throw new Error("الحساب ده مش مربوط بمطعم لسه، أو محتاج تسجل دخول تاني.");
-      return navigator.serviceWorker.register("sw.js", { scope: "./" }).then(function () {
-        return navigator.serviceWorker.ready;
+      return navigator.serviceWorker.register(PUSH_SW, { scope: PUSH_SCOPE, updateViaCache: "none" }).then(function (reg) {
+        return activeRegistration(reg);
       }).then(function (reg) {
         return browserSubscription(reg);
       }).then(function (sub) {
@@ -264,7 +287,7 @@
       }).then(function (saved) {
         if (saved.restaurant_id !== rid) throw new Error("الاشتراك مش مربوط بالمطعم الحالي.");
         logDiag("device_state", {permission: Notification.permission, registered: true,
-          restaurant_id: rid, rows: 1, reason: reason, build: "web-subscription-sync-11"});
+          restaurant_id: rid, rows: 1, reason: reason, build: BUILD});
         say("الإشعارات شغالة على الجهاز ده.", "ok");
         showTest(true);
         diag("الاشتراك: محفوظ على السيرفر" + (saved.last_ok_at ? " · آخر إرسال وصل" : ""));
@@ -278,10 +301,10 @@
     diag();
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
     if (!token() || Notification.permission !== "granted") return;
-    return syncSubscription(reason).catch(function () {
+    return syncSubscription(reason).catch(function (e) {
       showTest(false);
       say("مقدرناش نحفظ اشتراك الإشعارات. اضغط الزر عشان تحاول تاني.", "warn");
-      logDiag("subscription_sync_failed", {reason: reason, build: "web-subscription-sync-11"});
+      logDiag("subscription_sync_failed", {reason: reason, build: BUILD, error: String((e && e.message) || e || "")});
     });
   }
 
@@ -330,6 +353,9 @@
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible") refresh("resume");
     });
+    /* كل 3 دقايق واللوحة مفتوحة: لو المتصفح فقد الاشتراك بنرجّعه من غير ما
+       نستنى المستخدم يدوس أي حاجة. */
+    setInterval(function () { refresh("interval"); }, 180000);
     window.addEventListener("online", function () { refresh("online"); });
     navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function (ev) {
       if (ev.data && ev.data.type === "af-push-subscription-changed") refresh("subscriptionchange");
