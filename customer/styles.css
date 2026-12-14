@@ -2260,3 +2260,4 @@ body {
 }
 .rx-send { width: 100%; }
 .rx-note { margin: 0; font-size: 13px; line-height: 1.7; color: #0b6b3a; background: #eafaf1; border: 1px solid #bfe9d2; padding: 10px 12px; border-radius: 12px; }
+.rx-closed { margin: 0 0 10px; font-size: 13px; line-height: 1.7; color: #8a4b00; background: #fff5e6; border: 1px solid #ffd9a8; padding: 10px 12px; border-radius: 12px; }
