@@ -73,12 +73,67 @@ self.addEventListener("notificationclick", function (e) {
   }));
 });
 
-/* The page owns the authenticated restaurant session. Ask open pages to sync;
-   if none are open, the next launch syncs with the current browser subscription. */
+/* لو كروم غيّر اشتراك الدفع (rotation) واللوحة مقفولة، الـworker بيصلّح نفسه:
+   بيجيب رقم المطعم من IndexedDB، بيعمل اشتراك جديد، وبيحفظه على السيرفر.
+   من غير ده، تغيير الاشتراك بيسيب الجهاز من غير إشعارات لحد ما حد يفتح اللوحة. */
+var VAPID_PUBLIC = "BO6eJtF3FJNR-dLCKUFZaCf-2XRtL3iDkGU1qeUvD0M9WvL-mhSQGyQtL7dPvdd4VGm_8mSc2TIK50V63pRq0wc";
+
+function b64ToU8(b64) {
+  var pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  var s = (b64 + pad).replace(/-/g, "+").replace(/_/g, "/");
+  var raw = atob(s);
+  var out = new Uint8Array(raw.length);
+  for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function metaGet(k) {
+  return new Promise(function (resolve) {
+    try {
+      var r = indexedDB.open("af-push-meta", 1);
+      r.onupgradeneeded = function () { try { r.result.createObjectStore("kv"); } catch (e) {} };
+      r.onsuccess = function () {
+        try {
+          var t = r.result.transaction("kv", "readonly");
+          var g = t.objectStore("kv").get(k);
+          g.onsuccess = function () { resolve(g.result || null); };
+          g.onerror = function () { resolve(null); };
+        } catch (e) { resolve(null); }
+      };
+      r.onerror = function () { resolve(null); };
+    } catch (e) { resolve(null); }
+  });
+}
+
+function saveSub(sub, rid) {
+  var j = sub.toJSON ? sub.toJSON() : { endpoint: sub.endpoint, keys: sub.keys };
+  return fetch(SB + "/rest/v1/push_subscriptions?on_conflict=endpoint", {
+    method: "POST",
+    headers: { apikey: KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({
+      restaurant_id: rid,
+      endpoint: j.endpoint,
+      p256dh: j.keys && j.keys.p256dh,
+      auth: j.keys && j.keys.auth,
+      user_agent: (self.navigator && navigator.userAgent || "").slice(0, 200)
+    })
+  }).then(function (r) { return r.ok; }).catch(function () { return false; });
+}
+
 self.addEventListener("pushsubscriptionchange", function (e) {
-  e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(function (list) {
-    list.filter(function (c) { return c.url.startsWith(self.registration.scope); })
-      .forEach(function (c) { c.postMessage({type: "af-push-subscription-changed"}); });
-    return diag("subscription_changed");
-  }));
+  e.waitUntil((async function () {
+    var rid = await metaGet("restaurant_id");
+    var sub = e.newSubscription || null;
+    if (!sub) {
+      try {
+        sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC) });
+      } catch (err) { sub = null; }
+    }
+    var saved = false;
+    if (sub && rid) saved = await saveSub(sub, rid);
+    await diag("subscription_changed", { renewed: !!sub, saved: saved, rid: rid || null });
+    var list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    list.filter(function (c) { return c.url.indexOf("/food-demo/admin/") > -1; })
+      .forEach(function (c) { c.postMessage({ type: "af-push-subscription-changed" }); });
+  })());
 });
