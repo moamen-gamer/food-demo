@@ -11,7 +11,7 @@
      لسه شايل نسخة قديمة من صفحة العميل. */
   var PUSH_SW = "sw-v10.js";
   var PUSH_SCOPE = "./push/";
-  var BUILD = "web-subscription-sync-13";
+  var BUILD = "web-subscription-sync-14";
 
   function $(s) { return document.querySelector(s); }
   function statusEl() { return $("#pushStatus"); }
@@ -145,6 +145,24 @@
         logDiag("env", { reason: reason, permission: (window.Notification && Notification.permission) || "?", regs: list.join(" , ").slice(0, 220) });
       }).catch(function () {});
     } catch (e) {}
+  }
+
+  function metaGet(k) {
+    try {
+      return new Promise(function (resolve) {
+        var r = indexedDB.open("af-push-meta", 1);
+        r.onupgradeneeded = function () { try { r.result.createObjectStore("kv"); } catch (e) {} };
+        r.onsuccess = function () {
+          try {
+            var t = r.result.transaction("kv", "readonly");
+            var g = t.objectStore("kv").get(k);
+            g.onsuccess = function () { resolve(g.result || null); };
+            g.onerror = function () { resolve(null); };
+          } catch (e) { resolve(null); }
+        };
+        r.onerror = function () { resolve(null); };
+      });
+    } catch (e) { return Promise.resolve(null); }
   }
 
   function showTest(on) {
@@ -319,7 +337,19 @@
       }).then(function (reg) {
         return browserSubscription(reg);
       }).then(function (sub) {
-        return saveSubscription(sub, rid).then(function () { return verifySaved(sub.endpoint); });
+        var ep = String(sub.endpoint || "");
+        return saveSubscription(sub, rid)
+          .then(function () { return verifySaved(ep); })
+          .then(function (saved) {
+            /* كل مرة بنشوف الاشتراك الحالي، بنقارنه باللي حفظناه آخر مرة.
+               لو اتغيّر، بنسجّل السطر ده عشان نعرف إمتى كروم استبدله. */
+            return metaGet("endpoint").then(function (prev) {
+              if (prev && String(prev) !== ep) {
+                logDiag("endpoint_changed", { reason: reason, old: String(prev).slice(-12), now: ep.slice(-12) });
+              }
+              return metaSet("endpoint", ep).then(function () { return saved; });
+            });
+          });
       }).then(function (saved) {
         if (saved.restaurant_id !== rid) throw new Error("الاشتراك مش مربوط بالمطعم الحالي.");
         logDiag("device_state", {permission: Notification.permission, registered: true,
@@ -395,6 +425,7 @@
        نستنى المستخدم يدوس أي حاجة. */
     setInterval(function () { refresh("interval"); }, 180000);
     window.addEventListener("online", function () { refresh("online"); });
+    window.addEventListener("focus", function () { refresh("focus"); });
     navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", function (ev) {
       if (ev.data && ev.data.type === "af-push-subscription-changed") refresh("subscriptionchange");
     });
