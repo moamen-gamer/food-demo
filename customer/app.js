@@ -1621,7 +1621,8 @@
     if (shopNeedsArea(r)) {
       var hasAreaFees = Object.keys(r.areaFees || {}).length > 0;
       var addrEl = $("#fAddress");
-      var detArea = detectAreaFromText(addrEl ? addrEl.value : "");
+      var addrText = addrEl ? addrEl.value : "";
+      var detArea = detectAreaFromText(addrText);
       var effArea = detArea || state.area;
       if (detArea && !areaCovered(r, detArea.id)) {
         /* العنوان واضح وإنه برّه التغطية: بنقول له ونوقف الطلب */
@@ -1631,6 +1632,9 @@
       if (detArea) {
         /* العنوان حدد منطقة مغطاة: بنطبّق رسومها في السكوت */
         state.area = { id: detArea.id, name: detArea.name };
+        write(STORE.area, state.area);
+      } else if (state.areaAnsweredFor === addrText && state.area && areaCovered(r, state.area.id)) {
+        /* العميل اختار منطقته من الشيت لنفس العنوان: الطلب بيكمل برسومها */
         write(STORE.area, state.area);
       } else if (hasAreaFees) {
         /* مش عرفنا نحدد المنطقة من العنوان وفي رسوم مختلفة لكل منطقة:
@@ -2130,6 +2134,7 @@
       if (!b) return;
       var id = b.getAttribute("data-area");
       state.area = { id: id, name: window.areaName(id) };
+      state.areaAnsweredFor = (($("#fAddress") || {}).value || "");
       write(STORE.area, state.area);
       $("#areasBackdrop").hidden = true;
       renderCheckout();
