@@ -698,6 +698,728 @@
 <script src="customer.js?v=53"></script>
 <script src="splash.js?v=4"></script>
 <script src="update.js?v=6" defer></script>
+<script src="app.js?v=89"></script>
+<script>
+  /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
+     كمان بينقذ أي جهاز لسه شايل نسخة قديمة من الـ worker أو من الكاش:
+     بيلغي أي تسجيل مش على المسار الحالي، بيمسح أي كاش مش بتاع النسخة
+     الحالية، وبعدين بيسجّل من جديد ويعمل reload مرة واحدة بس. */
+  (function () {
+    if (!("serviceWorker" in navigator)) return;
+
+    var SW_URL = "sw-v10.js";
+    var CACHE = "alexfood-shell-v94";
+    var RELOAD_KEY = "sw-rescue-v10";
+
+    function clearOldCaches() {
+      if (!window.caches) return Promise.resolve();
+      return caches.keys().then(function (keys) {
+        return Promise.all(keys.map(function (key) {
+          return key === CACHE ? null : caches.delete(key).catch(function () { return null; });
+        }));
+      }).catch(function () { return null; });
+    }
+
+    function register() {
+      // updateViaCache: "none" عشان المتصفح مايستخدمش كاش الـ HTTP لملف الـ worker
+      return navigator.serviceWorker.register(SW_URL, { updateViaCache: "none" })
+        .catch(function () { return null; });
+    }
+
+    function boot() {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        /* getRegistrations() بيرجّع كل تسجيلات الدومين، منها لوحة المطعم (/admin/) —
+           إلغاء تسجيلها بيمسح اشتراك الإشعارات. فبنلمس بس اللي تحت مسار العميل. */
+        var myScope = new URL("./", location.href).href;
+        var stale = regs.filter(function (reg) {
+          if (String(reg.scope || "").indexOf(myScope) !== 0) return false;
+          var w = reg.active || reg.waiting || reg.installing;
+          return !w || w.scriptURL.indexOf(SW_URL) === -1;
+        });
+        if (!stale.length) return false;
+        return Promise.all(stale.map(function (reg) {
+          return reg.unregister().catch(function () { return false; });
+        })).then(clearOldCaches).then(function () { return true; });
+      }).catch(function () { return false; }).then(function (rescued) {
+        if (rescued && !sessionStorage.getItem(RELOAD_KEY)) {
+          sessionStorage.setItem(RELOAD_KEY, "1");
+          location.reload();
+          return;
+        }
+        sessionStorage.removeItem(RELOAD_KEY);
+        clearOldCaches().then(register, register);
+      }).catch(function () { register(); });
+    }
+
+    window.addEventListener("load", boot);
+  })();
+</script>
+</body>
+</html>
+<!-- ===== تنبيه نسخة جديدة من التطبيق (بيظهر جوه التطبيق بس) ===== -->
+<div class="app-update" id="appUpdate" hidden role="status">
+  <span class="au-txt">فيه نسخة جديدة من التطبيق</span>
+  <a class="au-btn" href="#" data-update-link>نزّل التحديث</a>
+  <button class="au-close" type="button" data-update-close aria-label="إغلاق">✕</button>
+</div>
+
+<!-- ===== شريط علوي ===== -->
+<header class="topbar">
+  <div class="brand">
+    <span class="lockup"><img class="lockup-pin" src="assets/pin-mark.png?v=1.0.7.0" alt=""><span class="lockup-txt"><b>Egypt Mart</b><i>سوق مصر</i></span></span>
+    <button class="greet" id="greetBtn" type="button">
+      <span class="greet-line"><span class="greet-hi">أهلا</span> <strong id="greetName">بيك</strong></span>
+      <span class="greet-phone" id="greetPhone">سجّل رقمك وعنوانك</span>
+    </button>
+  </div>
+  <div class="top-icons">
+    <button class="icon-btn" id="homeBell" type="button" aria-label="الإشعارات">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6Z"/><path d="M10.5 19a1.8 1.8 0 0 0 3 0"/></svg>
+      <span class="dot" id="bellDot" hidden></span>
+    </button>
+    <button class="icon-btn" id="headerCartBtn" type="button" aria-label="فتح السلة">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5.6 8h12.8l-1.1 11.1a2.2 2.2 0 0 1-2.2 2H8.9a2.2 2.2 0 0 1-2.2-2L5.6 8Z"/>
+        <path d="M9 8V6.4a3 3 0 0 1 6 0V8"/>
+      </svg>
+      <span class="badge" id="cartBadge" hidden>0</span>
+    </button>
+    <button class="icon-btn" id="homeSearchBtn" type="button" aria-label="بحث">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- رسالة تحميل الحساب: بتظهر لو السيرفر مردش، بدل ما الحساب يبان فاضي -->
+  <div class="load-err" id="loadErr" hidden role="status">
+    <span class="load-err-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>
+    </span>
+    <span class="load-err-text" id="loadErrText"></span>
+    <button class="load-err-btn" id="loadErrRetry" type="button">جرّب تاني</button>
+  </div>
+
+  <!-- ===================== شاشة الترحيب (أول فتح) ===================== -->
+  <section class="view" id="view-welcome" hidden>
+    <div class="welcome">
+      <span class="lockup lockup-lg"><img class="lockup-pin" src="assets/pin-mark.png?v=1.0.7.0" alt=""><span class="lockup-txt"><b>Egypt Mart</b><i>سوق مصر</i></span></span>
+      <h1 class="welcome-title">سجّل حسابك في سوق مصر</h1>
+      <p class="welcome-sub">حسابك على الجهاز ده بيمشي معاك — من غير باسورد ولا كود.</p>
+      <ul class="welcome-benefits">
+        <li><span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg></span><span>تابع طلبك خطوة بخطوة لحد باب البيت</span></li>
+        <li><span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9-9"/><path d="M4 17a5 5 0 0 1 5-5"/><circle cx="5" cy="19" r="1.6"/></svg></span><span>اطلب تاني بضغطة من «طلباتي»</span></li>
+      </ul>
+
+      <button class="btn btn-primary btn-block welcome-btn" id="wlStart" type="button">تسجيل حساب جديد</button>
+      <button class="btn btn-outline btn-block welcome-btn" id="wlHave" type="button">عندي حساب</button>
+      <button class="btn btn-ghost btn-block welcome-btn" id="wlSkip" type="button">تخطي</button>
+    </div>
+
+    <!-- تسجيل حساب جديد -->
+    <div class="welcome-sheet" id="wlStartSheet" hidden>
+      <div class="page-head">
+        <button class="back-btn" id="wlStartBack" type="button" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <h2>تسجيل حساب جديد</h2>
+      </div>
+      <p class="lead">اكتب اسمك ورقم موبايلك، وحسابك بيتعمل على الجهاز ده على طول.</p>
+      <label class="field"><span>الاسم</span>
+        <input id="wlName" type="text" autocomplete="name" placeholder="اكتب اسمك">
+      </label>
+      <label class="field"><span>رقم الموبايل</span>
+        <input id="wlPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </label>
+      <p class="err-block" id="wlStartErr" hidden></p>
+      <button class="btn btn-primary btn-block" id="wlStartSave" type="button">إنشاء الحساب</button>
+    </div>
+
+    <!-- عندي حساب -->
+    <div class="welcome-sheet" id="wlHaveSheet" hidden>
+      <div class="page-head">
+        <button class="back-btn" id="wlHaveBack" type="button" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <h2>عندي حساب</h2>
+      </div>
+      <p class="lead">لو كنت طلبت قبل كده من موبايل تاني: اكتب رقمك وكود الجهاز اللي هتلاقيه في «حسابي» على الموبايل القديم، وطلباتك تتنقل على الجهاز ده.</p>
+      <label class="field"><span>رقم الموبايل</span>
+        <input id="wlOldPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </label>
+      <label class="field"><span>كود الجهاز</span>
+        <input id="wlCode" type="text" dir="ltr" autocapitalize="characters" maxlength="12" placeholder="مثال: B6643C17">
+      </label>
+      <p class="err-block" id="wlHaveErr" hidden></p>
+      <button class="btn btn-primary btn-block" id="wlHaveSave" type="button">نقل حسابي على الجهاز ده</button>
+    </div>
+  </section>
+
+  <!-- ===================== الرئيسية: المطاعم ===================== -->
+  <section class="view" id="view-home">
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+      </svg>
+      <input id="searchInput" type="search" inputmode="search" autocomplete="off"
+             placeholder="دوّر على مطعم أو أكلة... كشري، بيتزا، برجر" aria-label="ابحث في المطاعم والأكل">
+      <button class="search-clear" id="searchClear" hidden aria-label="مسح البحث">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <!-- منطقة التوصيل -->
+    <div class="area-row">
+      <label class="area-pick" for="areaSelect">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        <span class="area-pick-label">بتوصل لمنطقة</span>
+        <select id="areaSelect" aria-label="اختر منطقة التوصيل"></select>
+      </label>
+    </div>
+    <p class="area-notice" id="areaNotice" hidden></p>
+
+    <!-- بانرات العروض -->
+    <div class="banners" id="banners">
+      <div class="banner-track" id="bannerTrack"></div>
+      <div class="banner-dots" id="bannerDots"></div>
+    </div>
+
+    <!-- شبكة الأقسام -->
+    <section class="cat-card" id="catCard" aria-labelledby="catTitle">
+      <div class="cat-head">
+        <h2 id="catTitle">اطلب إيه النهارده؟</h2>
+        <button class="text-btn" id="catAll" type="button">شوف كل المطاعم</button>
+      </div>
+      <div class="cat-grid cat-cards" id="catGrid" role="tablist" aria-label="أقسام المطاعم"></div>
+    </section>
+
+    <!-- شرائط المطاعم -->
+    <div id="rails"></div>
+
+    <div class="section-head">
+      <h2 id="restoTitle">المطاعم</h2>
+      <span class="count" id="restoCount"></span>
+    </div>
+
+    <div class="resto-list" id="restoList"></div>
+
+    <div class="empty" id="restoEmpty" hidden>
+      <p>مفيش نتائج للبحث ده.</p>
+      <button class="link-btn" id="resetFilters">شوف كل المطاعم</button>
+    </div>
+  </section>
+
+  <!-- ===================== صفحة المطعم ===================== -->
+  <section class="view view-flush" id="view-restaurant" hidden>
+    <div class="resto-hero">
+      <img id="restoCover" src="" alt="" width="800" height="420">
+      <button class="back-btn light" id="restoBack" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <div class="resto-head">
+      <h1 class="resto-title" id="restoName">—</h1>
+      <button class="resto-fav" id="restoFav" type="button" aria-pressed="false"></button>
+      <p class="resto-sub" id="restoCuisine">—</p>
+      <div class="resto-stats" id="restoStats"></div>
+      <p class="resto-note" id="restoFreeNote" hidden></p>
+      <p class="resto-note" id="restoPlaceholder" hidden></p>
+    </div>
+
+    <div id="restoMenu"></div>
+  </section>
+
+  <!-- ===================== السلة ===================== -->
+
+  <section class="view" id="view-rx" hidden>
+    <div class="cat-topbar">
+      <button class="back-btn" id="rxBack" type="button" aria-label="رجوع للصيدليات">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <span class="cat-topbar-label">روشتة</span>
+    </div>
+
+    <div class="rx-hero">
+      <h2 class="rx-title">اكتب الأدوية أو ارفع الروشتة</h2>
+      <p class="rx-sub">هنا تقدر تكتب أسماء الأدوية أو ترفع صورة الروشتة، وأول ما تنضم صيدلية للقسم هنفعّل الإرسال.</p>
+    </div>
+
+    <div class="rx-card">
+      <textarea class="rx-text" id="rxText" rows="4" placeholder="مثال: بنادول ٥٠٠، فيتامين سي، شراب كحة للأطفال"></textarea>
+
+      <div class="rx-photo-row">
+        <input id="rxFile" type="file" accept="image/*" hidden>
+        <button class="btn btn-outline rx-pick" id="rxPick" type="button">📷 ارفع صورة الروشتة</button>
+        <span class="rx-file-name" id="rxFileName"></span>
+      </div>
+      <img class="rx-preview" id="rxPreview" alt="" hidden>
+
+      <label class="rx-phone-wrap" id="rxPhoneWrap">
+        <span>رقم موبايلك</span>
+        <input id="rxPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </label>
+
+      <p class="rx-closed" id="rxClosed">الإرسال مقفول دلوقتي: مفيش صيدلية مسجلة في سوق مصر لسه. أول ما تنضم صيدلية هنفعّل الإرسال هنا.</p>
+      <button class="btn btn-primary rx-send" id="rxSend" type="button" disabled>ابعت للصيدلية</button>
+      <p class="rx-note" id="rxNote" hidden></p>
+    </div>
+  </section>
+
+  <section class="view" id="view-donate" hidden>
+    <div class="cat-topbar">
+      <button class="back-btn" id="donateBack" type="button" aria-label="رجوع للرئيسية">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <span class="cat-topbar-label">تبرع</span>
+    </div>
+
+    <div class="don-hero">
+      <span class="don-badge" id="donStatus">قريبًا</span>
+      <div class="don-hero-art"><img src="assets/cat/donate.svg?v=2" alt="" width="128" height="128" loading="eager"></div>
+      <h2 class="don-title">التبرع هيفتح قريبًا</h2>
+      <p class="don-sub">بنجهز خانة التبرع. لسه بنختار الجهة اللي التبرعات هتوصلها، وأول ما تتحدد هنكتب هنا هي مين والفلوس بتتصرف في إيه.</p>
+    </div>
+  </section>
+
+  <section class="view" id="view-cart" hidden>
+    <div class="page-head">
+      <h2>السلة</h2>
+      <button class="text-btn" id="clearCartBtn" hidden>تفريغ السلة</button>
+    </div>
+
+    <div class="empty" id="cartEmpty">
+      <span class="empty-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 7h12l-1.2 12.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/><path d="M9 7V5.6A3 3 0 0 1 12 3a3 3 0 0 1 3 2.6V7"/>
+        </svg>
+      </span>
+      <p>السلة فاضية لحد دلوقتي.</p>
+      <button class="btn btn-outline" id="goMenuBtn">اتفرج على المطاعم</button>
+    </div>
+
+    <div id="cartBody" hidden>
+      <div class="cart-resto" id="cartResto">
+        <img id="cartRestoImg" src="" alt="" width="48" height="48">
+        <div class="cr-text">
+          <span class="cr-label">الطلب من</span>
+          <strong id="cartRestoName">—</strong>
+        </div>
+        <button class="link-btn" id="cartRestoOpen">المنيو</button>
+      </div>
+
+      <ul class="cart-list" id="cartList"></ul>
+      <div class="summary">
+        <div class="sum-row"><span>المجموع</span><span id="sumSubtotal">0 ج.م</span></div>
+        <div class="sum-row"><span>التوصيل</span><span id="sumDelivery">0 ج.م</span></div>
+        <div class="sum-row total"><span>الإجمالي</span><span id="sumTotal">0 ج.م</span></div>
+      </div>
+      <p class="hint" id="minOrderHint" hidden></p>
+      <button class="btn btn-primary btn-block" id="goCheckoutBtn">متابعة الطلب</button>
+      <p class="hint center">الدفع كاش عند الاستلام</p>
+    </div>
+  </section>
+
+  <!-- ===================== إتمام الطلب ===================== -->
+  <section class="view" id="view-checkout" hidden>
+    <div class="page-head">
+      <button class="back-btn" id="checkoutBack" aria-label="رجوع">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+      </button>
+      <h2>إتمام الطلب</h2>
+    </div>
+
+    <div class="cart-resto" id="coResto">
+      <img id="coRestoImg" src="" alt="" width="48" height="48">
+      <div class="cr-text">
+        <span class="cr-label">الطلب من</span>
+        <strong id="coRestoName">—</strong>
+      </div>
+    </div>
+
+    <form id="checkoutForm" novalidate>
+      <div class="field">
+        <label for="fName">الاسم</label>
+        <input id="fName" name="name" type="text" autocomplete="name" placeholder="اكتب اسمك" required>
+        <span class="err" data-err="name"></span>
+      </div>
+      <div class="field">
+        <label for="fPhone">رقم الموبايل</label>
+        <input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required>
+        <span class="err" data-err="phone"></span>
+      </div>
+      <div class="field" id="coAddrField">
+        <label>عنوان التوصيل</label>
+        <div class="co-addr" id="coAddrBlock" hidden>
+          <div class="co-addr-top">
+            <span class="co-addr-title">عناوينك المحفوظة</span>
+            <button class="addr-add" id="coAddrAdd" type="button">+ إضافة عنوان</button>
+          </div>
+          <ul class="co-addr-list" id="coAddrList"></ul>
+          <div class="co-addr-form" id="coAddrForm" hidden>
+            <label class="field"><span>النوع</span>
+              <select id="coAddrLabel">
+                <option value="home">البيت</option>
+                <option value="work">الشغل</option>
+                <option value="other">غيره</option>
+              </select>
+            </label>
+            <label class="field"><span>المنطقة</span>
+              <select id="coAddrArea"></select>
+            </label>
+            <label class="field"><span>التفاصيل</span>
+              <textarea id="coAddrDetails" rows="2" placeholder="الشارع، رقم العمارة، الدور"></textarea>
+            </label>
+            <label class="chk"><input type="checkbox" id="coAddrDefault"><span>خليه العنوان الافتراضي</span></label>
+            <div class="row-2">
+              <button class="btn btn-outline btn-sm" id="coAddrCancel" type="button">إلغاء</button>
+              <button class="btn btn-primary btn-sm" id="coAddrSave" type="button">حفظ العنوان</button>
+            </div>
+          </div>
+        </div>
+        <textarea id="fAddress" name="address" rows="2" placeholder="المنطقة، الشارع، رقم العمارة، الدور" required></textarea>
+        <span class="err" data-err="address"></span>
+        <p class="hint" id="coAddrHint" hidden>لو العنوان مش محفوظ، اكتبه هنا بنفسك.</p>
+      </div>
+      <div class="field">
+        <label for="fNotes">ملاحظات (اختياري)</label>
+        <textarea id="fNotes" name="notes" rows="2" placeholder="مثال: من غير شطة، الجرس بايظ"></textarea>
+      </div>
+
+      <div class="field" id="schedField">
+        <label>وقت التوصيل</label>
+        <div class="chip-row" id="schedChips">
+          <button type="button" class="chip-btn active" data-sched="now">في أقرب وقت</button>
+          <button type="button" class="chip-btn" data-sched="later">أحدد وقت</button>
+        </div>
+        <div class="sched-pick" id="schedPick" hidden>
+          <select id="schedDay">
+            <option value="0">النهاردة</option>
+            <option value="1">بكرة</option>
+          </select>
+          <select id="schedTime"></select>
+        </div>
+        <p class="hint" id="schedNote"></p>
+      </div>
+
+      <div class="summary">
+        <div class="sum-head">ملخص الطلب</div>
+        <ul class="sum-items" id="checkoutItems"></ul>
+        <div class="sum-row"><span>المجموع</span><span id="coSubtotal">0 ج.م</span></div>
+        <div class="sum-row"><span>التوصيل</span><span id="coDelivery">0 ج.م</span></div>
+        <div class="sum-row total"><span>الإجمالي</span><span id="coTotal">0 ج.م</span></div>
+      </div>
+
+      <p class="wa-note" id="areaNote" hidden></p>
+
+      <button type="submit" class="btn btn-primary btn-block" id="sendOrderBtn">إرسال الطلب</button>
+      <p class="hint center" id="sendHint">طلبك بيوصل لتطبيق المطعم على طول.</p>
+    </form>
+
+    <div id="orderDone" hidden class="done">
+      <span class="done-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg>
+      </span>
+      <h2 id="orderDoneTitle">تم إرسال طلبك للمطعم</h2>
+      <p id="orderSavedNote" class="done-note" hidden></p>
+      <p id="orderDoneSub">المطعم استلم الطلب وهيبدأ يجهزه. تقدر تتابع حالته من «طلباتي».</p>
+      <button class="btn btn-outline btn-block" id="newOrderBtn">طلب جديد</button>
+    </div>
+  </section>
+
+  <!-- ===================== صفحة قسم ===================== -->
+  <section class="view" id="view-category" hidden>
+    <div class="cat-topbar">
+      <button class="back-btn" id="catBack" type="button" aria-label="رجوع للرئيسية">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <span class="cat-topbar-label">الأقسام</span>
+    </div>
+
+    <div class="cat-hero" id="catHero">
+      <div class="cat-hero-body">
+        <h2 class="cat-hero-title" id="catPageTitle">القسم</h2>
+        <p class="cat-hero-sub" id="catPageCount"></p>
+      </div>
+      <div class="cat-hero-art"><img id="catHeroArt" src="assets/cat/all.webp" alt="" width="96" height="96" loading="eager"></div>
+    </div>
+
+    <button class="rx-entry" id="rxEntry" type="button" hidden>
+      <span class="rx-entry-ico">💊</span>
+      <span class="rx-entry-body">
+        <b>عندك روشتة؟</b>
+        <i>اكتب الأدوية أو ارفع صورة الروشتة والصيدلية ترد عليك</i>
+      </span>
+      <span class="rx-entry-go">›</span>
+    </button>
+
+    <div class="cat-controls" id="catControls" hidden>
+      <div class="cat-chips" id="catChips" role="tablist" aria-label="ترتيب المتاجر">
+        <button class="cat-chip on" type="button" data-sort="near" role="tab" aria-selected="true">الأقرب</button>
+        <button class="cat-chip" type="button" data-sort="rating" role="tab" aria-selected="false">الأعلى تقييمًا</button>
+        <button class="cat-chip" type="button" data-sort="free" role="tab" aria-selected="false">توصيل مجاني</button>
+      </div>
+      <label class="cat-search">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input id="catSearch" type="search" autocomplete="off" placeholder="دوّر في القسم ده">
+      </label>
+    </div>
+
+    <div class="cat-skel" id="catSkel" hidden>
+      <div class="skel-card"><span class="skel-cover"></span><span class="skel-line w60"></span><span class="skel-line w40"></span></div>
+      <div class="skel-card"><span class="skel-cover"></span><span class="skel-line w60"></span><span class="skel-line w40"></span></div>
+    </div>
+
+    <div class="store-list" id="catPageList"></div>
+
+    <div class="cat-empty" id="catPageEmpty" hidden>
+      <span class="cat-empty-art"><img id="catEmptyArt" src="assets/cat/pharmacy.webp" alt="" width="92" height="92" loading="lazy"></span>
+      <p id="catPageEmptyText">قريبًا</p>
+      <button class="btn btn-outline" id="catPageAll" type="button">شوف كل المطاعم</button>
+    </div>
+  </section>
+
+  <!-- ===================== طلباتي ===================== -->
+  <section class="view" id="view-orders" hidden>
+    <div class="page-head"><h2>طلباتي</h2></div>
+    <div class="empty" id="ordersEmpty">
+      <span class="empty-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>
+      </span>
+      <p>مفيش طلبات سابقة على الجهاز ده.</p>
+      <button class="btn btn-outline" id="ordersGoMenu">اطلب أول حاجة</button>
+    </div>
+    <ul class="orders-list" id="ordersList"></ul>
+  </section>
+
+  <!-- ===================== الدعم الفني ===================== -->
+  <section class="view" id="view-support" hidden>
+    <div class="page-head"><h2>الدعم الفني</h2></div>
+    <div class="sup-card">
+      <div class="sup-hero">
+        <div class="sup-hero-t">👋 معاك فريق Egypt Mart</div>
+        <p>اكتب سؤالك أو مشكلتك وهنرد عليك هنا.</p>
+      </div>
+      <div class="sup-thread" id="supThread">
+        <p class="sup-empty" id="supEmpty">اكتب رسالتك، وفريق Egypt Mart هيرد عليك هنا.</p>
+      </div>
+      <form class="sup-composer" id="supForm">
+        <button class="btn btn-primary sup-send" type="submit" id="supSend">إرسال</button>
+        <textarea id="supInput" rows="1" placeholder="اكتب رسالتك هنا..."></textarea>
+      </form>
+    </div>
+
+    <a class="contact-card" id="supportMail" href="#" hidden>
+      <span class="cc-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/></svg>
+      </span>
+      <span class="cc-text"><strong>إيميل الدعم</strong><span id="supportMailAddr">—</span></span>
+    </a>
+
+    <a class="contact-card" href="privacy.html">
+      <span class="cc-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6l7-3Z"/></svg>
+      </span>
+      <span class="cc-text"><strong>سياسة الخصوصية</strong><span>إيه البيانات اللي بنجمعها ومين بيشوفها</span></span>
+    </a>
+
+    <div class="info-card">
+      <div class="info-row">
+        <span class="info-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </span>
+        <span><strong>مواعيد العمل</strong><br><span id="supportHours">—</span></span>
+      </div>
+      <div class="info-row">
+        <span class="info-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        </span>
+        <span><strong>بنوصل في</strong><br><span id="supportAddress">—</span></span>
+      </div>
+    </div>
+
+    <h3 class="sub-head">أسئلة متكررة</h3>
+    <details class="faq">
+      <summary>الطلب بيروح لمين؟</summary>
+      <p>طلبك بيروح على طول لتطبيق المطعم اللي طلبت منه، وهما بيقبلوه ويجهزوه من هناك. تقدر تتابع الحالة من «طلباتي».</p>
+    </details>
+    <details class="faq">
+      <summary>ينفع أطلب من أكتر من مطعم في نفس السلة؟</summary>
+      <p>السلة بتشتغل مع مطعم واحد كل مرة، عشان كل مطعم بيوصّل بنفسه. لو حبيت تضيف من مطعم تاني، هنقولك تفضي السلة الأول.</p>
+    </details>
+    <details class="faq">
+      <summary>بتوصلوا لفين؟</summary>
+      <p id="faqAreas">—</p>
+    </details>
+    <details class="faq">
+      <summary>الدفع إزاي؟</summary>
+      <p>الدفع كاش عند الاستلام. الدفع أونلاين هيتضاف بعدين لو احتجته.</p>
+    </details>
+  </section>
+
+  <!-- ===================== حسابي ===================== -->
+  <section class="view" id="view-account" hidden>
+    <div class="page-head"><h2>حسابي</h2></div>
+
+    <div class="account-card">
+      <span class="avatar" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+      </span>
+      <div class="account-info">
+        <strong id="accName">زائر</strong>
+        <span id="accPhone">لسه مسجلتش بياناتك</span>
+        <span id="accAddress" class="muted"></span>
+      </div>
+    </div>
+
+    <div id="custSignedIn" hidden>
+      <div class="card-box device-box">
+        <h3 class="box-title">كود الجهاز</h3>
+        <p class="box-sub">حسابك مربوط بالموبايل ده. لو غيّرت الموبايل أو مسحت التطبيق، قول الكود ده للمطعم وهما ينقلوا طلباتك على الجهاز الجديد.</p>
+        <p class="device-code" id="custDeviceCode">…</p>
+      </div>
+      <div class="card-box" id="custProfile">
+        <h3 class="box-title">بياناتي</h3>
+        <p class="box-sub">تقدر تغيّر اسمك ورقم التوصيل. طلباتك وعناوينك بتفضل معاك.</p>
+        <label class="field"><span>الاسم</span>
+          <input id="custPName" type="text" autocomplete="name">
+        </label>
+        <label class="field"><span>رقم الموبايل</span>
+          <input id="custPPhone" type="tel" inputmode="tel" autocomplete="tel">
+        </label>
+        <p class="err" id="custPErr"></p>
+        <button class="btn btn-primary btn-sm" id="custPSave" type="button">حفظ البيانات</button>
+      </div>
+      <div class="sec-head">
+        <h3>عناويني</h3>
+        <button class="addr-add" id="custAddAddr" type="button">+ إضافة عنوان</button>
+      </div>
+      <ul class="addr-list" id="custAddrList"></ul>
+      <p class="muted small" id="custAddrEmpty" hidden>مفيش عناوين محفوظة لسه — ضيف عنوانك مرة واحدة وهتلاقيه في كل طلب.</p>
+    </div>
+
+    <form class="card-box" id="custAddrForm" hidden>
+      <h3 class="box-title" id="custAddrFormTitle">عنوان جديد</h3>
+      <label class="field"><span>النوع</span>
+        <select id="custAddrLabel">
+          <option value="home">البيت</option>
+          <option value="work">الشغل</option>
+          <option value="other">غيره</option>
+        </select>
+      </label>
+      <label class="field"><span>المنطقة</span>
+        <select id="custAddrArea"></select>
+      </label>
+      <label class="field"><span>التفاصيل</span>
+        <textarea id="custAddrDetails" rows="2" placeholder="الشارع، رقم العمارة، الدور"></textarea>
+      </label>
+      <label class="chk"><input type="checkbox" id="custAddrDefault"><span>خليه العنوان الافتراضي</span></label>
+      <div class="row-2">
+        <button class="btn btn-outline" id="custAddrCancel" type="button">إلغاء</button>
+        <button class="btn btn-primary" type="submit">حفظ العنوان</button>
+      </div>
+    </form>
+
+
+
+    <ul class="menu-list">
+      <li><button id="accOrders">طلباتي<span class="li-chev">‹</span></button></li>
+      <li><button id="accFavs">المفضلة<span class="li-chev">‹</span></button></li>
+      <li><button id="accAddressBtn">منطقة التوصيل<span class="li-chev">‹</span></button></li>
+      <li><button id="accSupport">الدعم الفني<span class="li-chev">‹</span></button></li>
+    </ul>
+
+    <div class="info-card about">
+      <strong id="aboutBrand">—</strong>
+      <p>اطلب أكل من مطاعم إسكندرية، وتابع طلباتك من نفس التطبيق.</p>
+    </div>
+    <p class="hint center" id="appVersionLabel">الإصدار —</p>
+  </section>
+
+</main>
+
+<!-- ===== شريط التنقل السفلي ===== -->
+<nav class="tabbar" aria-label="التنقل الرئيسي">
+  <button class="tab" data-tab="home" aria-current="page">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/></svg>
+    <span>الرئيسية</span>
+  </button>
+  <button class="tab" data-tab="cart">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1.2 12.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Z"/><path d="M9 7V5.6A3 3 0 0 1 12 3a3 3 0 0 1 3 2.6V7"/></svg>
+    <span>السلة</span>
+    <span class="tab-badge" id="tabCartBadge" hidden>0</span>
+  </button>
+  <button class="tab" data-tab="orders">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>
+    <span>طلباتي</span>
+  </button>
+  <button class="tab" data-tab="support">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="2.5" y="13" width="4" height="6" rx="2"/><rect x="17.5" y="13" width="4" height="6" rx="2"/><path d="M19.5 19a3.5 3.5 0 0 1-3.5 2.5H13"/></svg>
+    <span>الدعم الفني</span>
+  </button>
+  <button class="tab" data-tab="account">
+    <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+    <span>حسابي</span>
+  </button>
+</nav>
+
+<!-- ===== نافذة الصنف ===== -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetName">
+    <div class="sheet-head">
+      <h3 id="sheetName"></h3>
+      <button class="sheet-close" id="sheetClose" aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <img class="sheet-img" id="sheetImg" src="" alt="">
+    <p class="sheet-desc" id="sheetDesc"></p>
+    <div class="sheet-opts" id="sheetOpts" hidden></div>
+    <label class="sheet-note"><span>ملاحظة على الصنف (اختياري)</span>
+      <input id="sheetNote" type="text" placeholder="مثال: من غير بصل، شطة على الجنب">
+    </label>
+    <div class="sheet-foot">
+      <div class="stepper">
+        <button type="button" id="sheetMinus" aria-label="تقليل">−</button>
+        <span id="sheetQty">1</span>
+        <button type="button" id="sheetPlus" aria-label="زيادة">+</button>
+      </div>
+      <button class="btn btn-primary" id="sheetAdd">أضف للسلة · <span id="sheetPrice"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== نافذة تغيير المطعم ===== -->
+<div class="sheet-backdrop" id="switchBackdrop" hidden>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="switchTitle">
+    <h3 id="switchTitle">السلة فيها أصناف من مطعم تاني</h3>
+    <p class="sheet-desc" id="switchDesc">—</p>
+    <button class="btn btn-primary btn-block" id="switchConfirm">امسح السلة وأضف من المطعم الجديد</button>
+    <button class="btn btn-outline btn-block" id="switchCancel">سيب السلة زي ما هي</button>
+  </div>
+</div>
+
+<!-- ===== نافذة مناطق التوصيل ===== -->
+<div class="sheet-backdrop" id="areasBackdrop" hidden>
+  <div class="sheet sheet-small" role="dialog" aria-modal="true" aria-labelledby="areasTitle">
+    <h3 id="areasTitle">مناطق التوصيل</h3>
+    <p class="sheet-desc">رسوم التوصيل بتختلف من مطعم للتاني، وممكن تبقى مجانية لو الطلب فوق حد معين.</p>
+    <ul class="area-list" id="areasList"></ul>
+    <button class="btn btn-outline btn-block" id="areasClose">تمام</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js?v=26"></script>
+<script src="data-config.js?v=26"></script>
+<script src="restaurants.js?v=31"></script>
+<script src="data-loader.js?v=30"></script>
+<script src="areas.js?v=30"></script>
+<script src="customer.js?v=53"></script>
+<script src="splash.js?v=4"></script>
+<script src="update.js?v=6" defer></script>
 <script src="app.js?v=88"></script>
 <script>
   /* تسجيل service worker عشان الموقع يفتح من غير نت ويتثبّت على الشاشة.
