@@ -77,7 +77,7 @@
 
   /* ---------------- منطقة التوصيل ---------------- */
   function areaFeeFor(r) {
-    var a = state.area;
+    var a = effectiveArea(r);
     if (!r || !a) return Number(r && r.deliveryFee || 0);
     var fees = r.areaFees || {};
     if (fees[a.id] != null && fees[a.id] !== "") return Number(fees[a.id]);
@@ -95,6 +95,107 @@
 
   function areaLabel() {
     return state.area ? state.area.name : "";
+  }
+
+  /* ---- تحديد المنطقة من العنوان المكتوب ----
+     المطعم اللي رسومه أو مناطقه بتختلف حسب المنطقة مش بنسأل العميل في الأول:
+     بنقرا العنوان اللي كتبه ونستنتج المنطقة منه. لو العنوان برّه تغطية المطعم
+     بنقولها له بصراحة ونخليه يصحّح، ولو مش عرفنا نحدد بنسأله وقتها بس. */
+  function normAr(v) {
+    return String(v || "")
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+      .replace(/[أإآا]/g, "ا")
+      .replace(/[ىي]/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/[^\u0600-\u06FF0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function areaKeys(a) {
+    var keys = [];
+    var n = normAr(a.name);
+    if (n) keys.push(n);
+    var g = normAr(a.groupName || "");
+    if (g) {
+      keys.push(g);
+      var short = g.replace(/\s*وضواحيها\s*$/, "").trim();
+      if (short && short !== g) keys.push(short);
+    }
+    return keys.filter(function (k) { return k.length >= 3; });
+  }
+
+  function detectAreaFromText(text) {
+    var t = " " + normAr(text) + " ";
+    if (t.trim().length < 3) return null;
+    var best = null, bestLen = 0;
+    (window.ALEX_AREA_FLAT || []).forEach(function (a) {
+      areaKeys(a).forEach(function (k) {
+        if (t.indexOf(k) !== -1 && k.length > bestLen) { best = a; bestLen = k.length; }
+      });
+    });
+    return best ? { id: best.id, name: best.name } : null;
+  }
+
+  /* المطعم محتاج منطقة؟ (عنده مناطق محددة أو رسوم مختلفة لكل منطقة) */
+  function shopNeedsArea(r) {
+    if (!r) return false;
+    var fees = r.areaFees || {};
+    return (r.areas || []).length > 0 || Object.keys(fees).length > 0;
+  }
+
+  function areaCovered(r, id) {
+    var list = (r && r.areas) || [];
+    return !list.length || list.indexOf(id) !== -1;
+  }
+
+  function effectiveArea(r) {
+    if (state.area) return state.area;
+    if (!shopNeedsArea(r)) return null;
+    var el = $("#fAddress");
+    return detectAreaFromText(el ? el.value : "");
+  }
+
+  function coveredNames(r) {
+    return ((r && r.areas) || []).map(function (id) { return window.areaName(id) || ""; }).filter(Boolean);
+  }
+
+  /* لو العنوان برّه التغطية أو مش واضح: بنقول له بالظبط ويصحّح */
+  function showAreaProblem(r, kind, area) {
+    var title = $("#areasTitle");
+    var desc = $("#areasBackdrop") ? $("#areasBackdrop").querySelector(".sheet-desc") : null;
+    var list = $("#areasList");
+    var names = coveredNames(r);
+    var pickable = false;
+    if (kind === "out") {
+      toast("العنوان ده برّه مناطق التوصيل بتاعة " + r.name + " — صحّح العنوان");
+      if (title) title.textContent = "برّه مناطق التوصيل";
+      if (desc) desc.textContent = r.name + " مش بيوصّل لمنطقة " + (area ? area.name : "دي") +
+        ". المناطق اللي بيوصلها: " + (names.join("، ") || "كل المناطق") + ". صحّح العنوان وجرب تاني.";
+    } else {
+      toast("مش عرفنا نحدد منطقتك من العنوان — اختار منطقتك");
+      if (title) title.textContent = "اختار منطقة التوصيل";
+      if (desc) desc.textContent = "مش عرفنا نحدد المنطقة من العنوان اللي كتبته. اختار منطقتك من اللي تحت" +
+        (names.length ? "، ولو مش موجودة يبقى " + r.name + " مش بيوصّل لها." : ".");
+      pickable = true;
+    }
+    if (list) {
+      if (pickable) {
+        var src = (window.ALEX_AREA_FLAT || []).filter(function (a) {
+          if (names.length && !areaCovered(r, a.id)) return false;
+          return window.isAreaActive ? window.isAreaActive(a.id) : true;
+        });
+        list.innerHTML = src.map(function (a) {
+          return '<li><button type="button" class="area-pick" data-area="' + a.id + '">' + a.name + "</button></li>";
+        }).join("");
+      } else {
+        var shown = names.length ? names : (window.ALEX_AREA_FLAT || []).filter(function (a) {
+          return window.isAreaActive ? window.isAreaActive(a.id) : true;
+        }).map(function (a) { return a.name; });
+        list.innerHTML = shown.map(function (n) { return "<li>" + n + "</li>"; }).join("");
+      }
+    }
+    if ($("#areasBackdrop")) $("#areasBackdrop").hidden = false;
   }
 
   // سطر صغير تحت اختيار المنطقة: بيقول للعميل إيه المتاح دلوقتي
@@ -1370,11 +1471,26 @@
     $("#coTotal").textContent = money(t.total);
     var areaNote = $("#areaNote");
     if (areaNote) {
-      var miss = r && !deliversTo(r);
-      areaNote.hidden = !miss;
-      if (miss) areaNote.textContent = r.name + " مش بيوصّل لمنطقة " + areaLabel() + " دلوقتي. غيّر منطقتك من فوق أو اختار مطعم تاني — الطلب هيتسجل زي ما هو.";
+      var missTxt = "";
+      if (r && shopNeedsArea(r)) {
+        var effNow = effectiveArea(r);
+        if (effNow && !areaCovered(r, effNow.id)) {
+          missTxt = r.name + " مش بيوصّل لمنطقة " + effNow.name + ". صحّح العنوان أو اختار منطقة تانية.";
+        }
+      }
+      areaNote.hidden = !missTxt;
+      if (missTxt) areaNote.textContent = missTxt;
     }
 
+    var addrEl = $("#fAddress");
+    if (addrEl && !addrEl.dataset.wired) {
+      addrEl.dataset.wired = "1";
+      addrEl.addEventListener("input", function () {
+        /* الرسوم والملاحظة بتتغير مع العنوان، فبنعيد رسم الملخص */
+        clearTimeout(addrEl._t);
+        addrEl._t = setTimeout(function () { renderCheckout(); }, 350);
+      });
+    }
     var cust = state.customer || {};
     if (cust.name && !$("#fName").value) $("#fName").value = cust.name;
     if (cust.phone && !$("#fPhone").value) $("#fPhone").value = cust.phone;
@@ -1496,9 +1612,22 @@
     var r = cartResto();
     if (!lines.length || !r) { toast("السلة فاضية — اختار مطعم وأكلك الأول"); go("cart"); return; }
     if (!isOpenNow(r)) { toast(r.name + " مقفول دلوقتي — " + closedNote(r) + ". جرّب تطلب لما يفتح."); return; }
-    /* المنطقة مش شرط للطلب: العنوان المكتوب كفاية، ومفيش رسوم مختلفة لكل منطقة
-       على المطاعم اللي area_fees بتاعتها فاضية. لو المنطقة متحددة بنبعتها مع الطلب
-       زي ما هي، ولو مش متحددة بنبعت null. */
+    /* المنطقة مش شرط لكل المطاعم: المطعم اللي رسومه ثابتة ومناطقه مفتوحة
+       العنوان المكتوب كفاية. المطعم اللي عنده رسوم أو مناطق محددة: بنحدد
+       المنطقة من العنوان، ولو برّه التغطية بنرفض ونقول السبب، ولو مش واضح
+       بنسأله وقتها بس. */
+    if (shopNeedsArea(r)) {
+      var effArea = effectiveArea(r);
+      if (effArea && areaCovered(r, effArea.id)) {
+        if (!state.area) { state.area = { id: effArea.id, name: effArea.name }; write(STORE.area, state.area); }
+      } else if (effArea) {
+        showAreaProblem(r, "out", effArea);
+        return;
+      } else {
+        showAreaProblem(r, "unknown", null);
+        return;
+      }
+    }
 
     var t = totals();
     if (t.subtotal < t.minOrder) {
@@ -1981,6 +2110,16 @@
       if (card) go("restaurant", card.dataset.resto);
     });
     $("#areasClose").addEventListener("click", function () { $("#areasBackdrop").hidden = true; });
+    if ($("#areasList")) $("#areasList").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-area]") : null;
+      if (!b) return;
+      var id = b.getAttribute("data-area");
+      state.area = { id: id, name: window.areaName(id) };
+      write(STORE.area, state.area);
+      $("#areasBackdrop").hidden = true;
+      renderCheckout();
+      toast("منطقة التوصيل: " + state.area.name);
+    });
     $("#areasBackdrop").addEventListener("click", function (e) {
       if (e.target === $("#areasBackdrop")) $("#areasBackdrop").hidden = true;
     });
