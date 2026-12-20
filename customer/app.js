@@ -1618,15 +1618,19 @@
        بنسأله وقتها بس. */
     if (shopNeedsArea(r)) {
       var effArea = effectiveArea(r);
+      var hasAreaFees = Object.keys(r.areaFees || {}).length > 0;
       if (effArea && areaCovered(r, effArea.id)) {
         if (!state.area) { state.area = { id: effArea.id, name: effArea.name }; write(STORE.area, state.area); }
       } else if (effArea) {
+        /* العنوان واضح وإنه برّه التغطية: بنقول له ونوقف الطلب */
         showAreaProblem(r, "out", effArea);
         return;
-      } else {
+      } else if (hasAreaFees) {
+        /* مش عرفنا نحدد المنطقة وفي رسوم مختلفة: هنا بس بنسأله */
         showAreaProblem(r, "unknown", null);
         return;
       }
+      /* منطقة مش واضحة ومفيش رسوم مختلفة (زي چني الشام): الطلب بيكمل بالعنوان */
     }
 
     var t = totals();
