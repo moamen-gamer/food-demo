@@ -150,10 +150,12 @@
   }
 
   function effectiveArea(r) {
-    if (state.area) return state.area;
-    if (!shopNeedsArea(r)) return null;
+    if (!shopNeedsArea(r)) return state.area;
+    /* العنوان المكتوب بيكسب على المنطقة المحفوظة: العميل بيكتب مكانه الحقيقي،
+       والمحفوظ مجرد تلميح من مرة قديمة. */
     var el = $("#fAddress");
-    return detectAreaFromText(el ? el.value : "");
+    var det = detectAreaFromText(el ? el.value : "");
+    return det || state.area;
   }
 
   function coveredNames(r) {
