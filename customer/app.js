@@ -1496,15 +1496,9 @@
     var r = cartResto();
     if (!lines.length || !r) { toast("السلة فاضية — اختار مطعم وأكلك الأول"); go("cart"); return; }
     if (!isOpenNow(r)) { toast(r.name + " مقفول دلوقتي — " + closedNote(r) + ". جرّب تطلب لما يفتح."); return; }
-    if (!state.area) {
-      toast("اختار منطقة التوصيل الأول عشان نعرف نوصّلك");
-      if ($("#areasBackdrop")) $("#areasBackdrop").hidden = false;
-      return;
-    }
-    if (window.isAreaActive && !window.isAreaActive(state.area.id)) {
-      toast("منطقة " + areaLabel() + " لسه مش متاحة للتوصيل — اختار منطقة متاحة من فوق");
-      return;
-    }
+    /* المنطقة مش شرط للطلب: العنوان المكتوب كفاية، ومفيش رسوم مختلفة لكل منطقة
+       على المطاعم اللي area_fees بتاعتها فاضية. لو المنطقة متحددة بنبعتها مع الطلب
+       زي ما هي، ولو مش متحددة بنبعت null. */
 
     var t = totals();
     if (t.subtotal < t.minOrder) {
