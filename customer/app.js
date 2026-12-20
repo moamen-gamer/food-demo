@@ -1618,8 +1618,8 @@
        العنوان المكتوب كفاية. المطعم اللي عنده رسوم أو مناطق محددة: بنحدد
        المنطقة من العنوان، ولو برّه التغطية بنرفض ونقول السبب، ولو مش واضح
        بنسأله وقتها بس. */
-    if (shopNeedsArea(r)) {
-      var hasAreaFees = Object.keys(r.areaFees || {}).length > 0;
+    if (shopNeedsArea(r) && Object.keys(r.areaFees || {}).length > 0) {
+      var hasAreaFees = true;
       var addrEl = $("#fAddress");
       var addrText = addrEl ? addrEl.value : "";
       var detArea = detectAreaFromText(addrText);
