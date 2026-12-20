@@ -10,6 +10,15 @@ const VAPID_SUBJECT = (Deno.env.get("VAPID_SUBJECT") || "mailto:support@alexfood
 
 const SB_URL = Deno.env.get("SUPABASE_URL") || "https://fpbekhovhyivnwioximc.supabase.co";
 
+/* بصمة قصيرة للمفتاح العام (١٢ حرف من SHA-256). المفتاح العام مش سر، بس
+   بنرجّع البصمة عشان نقدر نقارن مفتاح الصفحة بمفتاح السيرفر من غير ما
+   نطبع المفتاح في كل رد. */
+let VAPID_FP = "";
+try {
+  const dg = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(VAPID_PUBLIC));
+  VAPID_FP = Array.from(new Uint8Array(dg)).slice(0, 6).map((x) => x.toString(16).padStart(2, "0")).join("");
+} catch (_) { VAPID_FP = "err"; }
+
 function serviceKey(): string {
   const raw = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SB_SECRET_KEY") ||
     Deno.env.get("SUPABASE_SECRET_KEYS") || "";
@@ -71,7 +80,7 @@ async function callerId(req: Request): Promise<string> {
 
 async function subsFor(restaurantId: string) {
   const res = await sb(
-    `push_subscriptions?select=id,endpoint,p256dh,auth,fail_count&restaurant_id=eq.${encodeURIComponent(restaurantId)}`
+    `push_subscriptions?select=id,endpoint,p256dh,auth,fail_count,created_at&restaurant_id=eq.${encodeURIComponent(restaurantId)}`
   );
   if (!res.ok) throw new Error("subs read failed: " + res.status);
   const rows = await res.json();
@@ -80,36 +89,53 @@ async function subsFor(restaurantId: string) {
 
 async function sendAll(restaurantId: string, payload: string) {
   const subs = await subsFor(restaurantId);
-  let sent = 0, gone = 0, failed = 0;
+  let sent = 0, gone = 0, failed = 0, retried = 0;
   for (const s of subs) {
-    try {
-      await webpush.sendNotification(
-        { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        payload,
-        { TTL: 900 }
-      );
-      sent++;
-      await sb(`push_subscriptions?id=eq.${s.id}`, {
-        method: "PATCH",
-        headers: { Prefer: "return=minimal" },
-        body: JSON.stringify({ last_ok_at: new Date().toISOString(), fail_count: 0 })
-      });
-    } catch (e) {
-      const status = (e as { statusCode?: number })?.statusCode;
-      if (status === 404 || status === 410) {
-        gone++;
-        await sb(`push_subscriptions?id=eq.${s.id}`, { method: "DELETE" });
-      } else {
-        failed++;
+    let ok = false;
+    for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+      try {
+        await webpush.sendNotification(
+          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          payload,
+          { TTL: 900 }
+        );
+        ok = true;
+        sent++;
         await sb(`push_subscriptions?id=eq.${s.id}`, {
           method: "PATCH",
           headers: { Prefer: "return=minimal" },
-          body: JSON.stringify({ fail_count: (s.fail_count || 0) + 1 })
+          body: JSON.stringify({ last_ok_at: new Date().toISOString(), fail_count: 0 })
         });
+      } catch (e) {
+        const status = (e as { statusCode?: number })?.statusCode;
+        if (status === 404 || status === 410) {
+          /* محاولة تانية قبل ما نعتبره ميت: الرفض ساعات بيكون لحظي */
+          if (attempt === 0) { retried++; continue; }
+          gone++;
+          /* مش بنحذف الصف على طول. بنحذفه بس لو فيه اشتراك تاني للمطعم
+             (يعني الجهاز سجّل واحد جديد)، عشان ما نسيبهوش بصفر اشتراكات. */
+          if (subs.filter((x) => x.id !== s.id).length > 0) {
+            await sb(`push_subscriptions?id=eq.${s.id}`, { method: "DELETE" });
+          } else {
+            await sb(`push_subscriptions?id=eq.${s.id}`, {
+              method: "PATCH",
+              headers: { Prefer: "return=minimal" },
+              body: JSON.stringify({ fail_count: (s.fail_count || 0) + 1 })
+            });
+          }
+        } else {
+          failed++;
+          await sb(`push_subscriptions?id=eq.${s.id}`, {
+            method: "PATCH",
+            headers: { Prefer: "return=minimal" },
+            body: JSON.stringify({ fail_count: (s.fail_count || 0) + 1 })
+          });
+          break;
+        }
       }
     }
   }
-  return { subs: subs.length, sent, gone, failed };
+  return { subs: subs.length, sent, gone, failed, retried, vapid_fp: VAPID_FP };
 }
 
 Deno.serve(async (req) => {
