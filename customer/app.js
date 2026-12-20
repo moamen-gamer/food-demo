@@ -1474,7 +1474,9 @@
     var areaNote = $("#areaNote");
     if (areaNote) {
       var missTxt = "";
-      if (r && shopNeedsArea(r)) {
+      /* الملاحظة دي بس للمطاعم اللي عندها رسوم لكل منطقة: المطعم اللي رسومه
+         ثابتة بيقبل الطلب من أي عنوان، فمينفعش نقول له في نفس الوقت إنه مش بيوصّل */
+      if (r && Object.keys(r.areaFees || {}).length > 0) {
         var effNow = effectiveArea(r);
         if (effNow && !areaCovered(r, effNow.id)) {
           missTxt = r.name + " مش بيوصّل لمنطقة " + effNow.name + ". صحّح العنوان أو اختار منطقة تانية.";
