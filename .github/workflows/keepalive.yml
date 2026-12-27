@@ -1,0 +1,23 @@
+name: keepalive
+
+# Supabase free projects are paused after a week without API activity.
+# This pings the public REST endpoint once a day so the Egypt Mart project
+# stays awake. Remove this file to stop it.
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" \
+            "https://fpbekhovhyivnwioximc.supabase.co/rest/v1/restaurants?select=id&limit=1" \
+            -H "apikey: sb_publishable_gIoGtSamiHU9qWJb__uWCQ_5BUY6XY1" \
+            -H "Authorization: Bearer sb_publishable_gIoGtSamiHU9qWJb__uWCQ_5BUY6XY1")
+          echo "status: $code"
+          test "$code" = "200"
