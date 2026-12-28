@@ -910,7 +910,8 @@
     butcher: "assets/cat/butcher.webp",
     bakery: "assets/cat/bakery.svg",
     donate: "assets/cat/donate.svg?v=2",
-    offers: "assets/cat/offers.webp"
+    offers: "assets/cat/offers.webp",
+    accessories: "assets/cat/accessories.webp"
   };
 
   function catCardHtml(attr, art, label, on) {
